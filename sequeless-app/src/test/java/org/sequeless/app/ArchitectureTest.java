@@ -130,12 +130,12 @@ class ArchitectureTest {
                     + "adapter or client without pulling in anything beyond the JDK, the released "
                     + "sequeless-kernel types they are built on, the released ontology contracts they name "
                     + "(ontology-core, schema-contract, behaviour-contract and automation-contract, in their "
-                    + "api, spi, schema, behaviour and automation packages), and its own port types.");
+                    + "api, spi, schema, behaviour and automation packages), and their own port types.");
 
     /**
      * {@code org.slf4j} (the facade, not any concrete provider) is allowed alongside the JDK: it is
      * a logging API with no implementation of its own and no adapter-specific technology behind it
-     * — the first direct SLF4J usage in {@code sequeless-core} was DefaultActionExecutor#applyAction,
+     * — the first direct SLF4J usage in the retired {@code sequeless-core} module was DefaultActionExecutor#applyAction,
      * which moved to sequeless-automation in spec 17 P4; the rule stays for any later one. This is
      * narrower than the blanket {@code java..} exemption: only the {@code org.slf4j} package itself is allowed, so a
      * concrete logging backend (Logback, Log4j2, ...) pulled in transitively would still violate
