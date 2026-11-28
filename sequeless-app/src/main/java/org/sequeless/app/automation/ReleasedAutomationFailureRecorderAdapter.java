@@ -7,9 +7,10 @@ import org.springframework.beans.factory.ObjectProvider;
 
 /**
  * The host's adapter to the released {@code org.sequeless.automation.api.AutomationFailureRecorder} port (sequeless-automation
- * 0.1.1, ADR 0003). The released transition-action workflow calls the port once, after its activity has used its retries,
- * for the three failure cases of spec 17, section 9: activity-level refusals, webhook delivery failures and a final
- * {@code resolveWebhookAction} failure.
+ * 0.1.1, ADR 0003). The released transition-action workflow calls the port for each final failure of its activity, after the
+ * activity has used its retries, or on a non-retryable failure. That covers the three cases of spec 17, section 9
+ * (activity-level refusals, webhook delivery failures and a final {@code resolveWebhookAction} failure), and also the other
+ * final failures the port's javadoc lists, such as a {@code StartToClose} timeout.
  *
  * <p>It delegates to the host store recorder and keeps no state of its own. The store's insert is
  * {@code ON CONFLICT (workflow_id) DO NOTHING}, so a repeat call for the same workflow id leaves the first row. The cause is

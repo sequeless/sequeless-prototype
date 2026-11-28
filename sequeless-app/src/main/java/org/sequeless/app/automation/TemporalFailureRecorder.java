@@ -10,9 +10,10 @@ import org.springframework.beans.factory.ObjectProvider;
 
 /**
  * Writes the host's {@code sq_automation_failure} record for a Temporal automation failure that Temporal has given
- * up on. The released automation has no failure port (spec 15 has none), so the record is written from the host's
- * wrappers around {@code ActionExecutor} and {@code TriggerEvaluator}, which run inside the activities (spec 17,
- * section 10, Q2).
+ * up on, in the cases the released port does not cover: a failed {@code applyAction}, and an {@code onChange} or timer
+ * failure. The released transition-action workflow records its own failures through the port, which
+ * {@code ReleasedAutomationFailureRecorderAdapter} implements. This writer is called from the host's wrappers around
+ * {@code ActionExecutor} and {@code TriggerEvaluator}, which run inside the activities (spec 17, sections 9 and 10).
  *
  * <p>The prototype's workflows recorded a failure once their activity had used its retries. The wrappers do the same
  * test: {@link #isFinalAttempt()} reads Temporal's attempt number inside the activity. Outside an activity there are

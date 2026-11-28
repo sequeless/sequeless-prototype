@@ -326,11 +326,11 @@ class TemporalAutomationEndToEndTest extends TemporalTestcontainersSupport {
      * Spec 17, section 9, case 1: a {@code TransitionFired} row whose stamp the activity refuses. The relay checks the same
      * stamp at ingest and refuses such a row there, before any workflow starts, so the port never sees that path. This test
      * starts the transition-action workflow directly, as the port would for a row that got past ingest. The activity refuses
-     * the row as a non-retryable failure before any action runs; the workflow records it through the released port once, and
+     * the row as a non-retryable failure before any action runs; the workflow records it through the released port, and
      * then fails.
      */
     @Test
-    void aStampRefusedInTheActivityIsRecordedOnceAndTheWorkflowFails() {
+    void aStampRefusedInTheActivityIsRecordedAndTheWorkflowFails() {
         servedAutomationSource.serve(automation(
                 "stampRefused", new WebhookAction("http://localhost:9/never-called", "POST", Optional.empty())));
         BusinessObjectResponse project = createProject("Stamp mismatch project");
@@ -361,10 +361,10 @@ class TemporalAutomationEndToEndTest extends TemporalTestcontainersSupport {
 
     /**
      * Spec 17, section 9, case 2: a webhook delivery that never succeeds. The activity is retried until its retries are
-     * used up, and only the final failure is recorded, once, before the workflow fails.
+     * used up, and only the final failure is recorded, before the workflow fails.
      */
     @Test
-    void aWebhookThatNeverDeliversIsRecordedOnceAfterItsRetriesAndTheWorkflowFails() throws IOException {
+    void aWebhookThatNeverDeliversIsRecordedAfterItsRetriesAndTheWorkflowFails() throws IOException {
         AtomicInteger requestCount = new AtomicInteger();
         webhookServer = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
         webhookServer.createContext("/hook", exchange -> {
@@ -401,10 +401,10 @@ class TemporalAutomationEndToEndTest extends TemporalTestcontainersSupport {
 
     /**
      * Spec 17, section 9, case 3: a final failure of {@code resolveWebhookAction}. The released workflow records it
-     * through the port, once, and then fails. The host wrapper no longer records it, so the stored row is the port's.
+     * through the port, and then fails. The host wrapper does not record it; FailureRecordingActionExecutorTest pins that.
      */
     @Test
-    void aFinalResolveWebhookFailureIsRecordedOnceAndTheWorkflowFails() {
+    void aFinalResolveWebhookFailureIsRecordedAndTheWorkflowFails() {
         servedAutomationSource.serve(automation(
                 "resolveBroken", new WebhookAction("http://localhost:9/resolve-broke", "POST", Optional.empty())));
         BusinessObjectResponse project = createProject("Resolve failure project");
