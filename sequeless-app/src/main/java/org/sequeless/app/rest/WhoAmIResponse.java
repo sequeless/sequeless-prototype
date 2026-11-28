@@ -8,7 +8,7 @@ import org.sequeless.app.admin.WhoAmIResult;
  *
  * <p>This is a transport-layer shape, deliberately distinct from {@link WhoAmIResult}: it exists so
  * a future change to the wire format (renaming a field, restructuring the decision) never forces a
- * change to sequeless-core's own result type, and vice versa. {@link #from(WhoAmIResult)} is the
+ * change to the use case's own result type, {@link WhoAmIResult}, and vice versa. {@link #from(WhoAmIResult)} is the
  * single place that maps between the two.
  *
  * @param tenant the tenant identifier the request was scoped to
