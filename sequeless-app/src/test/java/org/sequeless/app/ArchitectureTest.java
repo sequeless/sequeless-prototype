@@ -125,9 +125,10 @@ class ArchitectureTest {
                             BEHAVIOUR_PACKAGE,
                             AUTOMATION_PACKAGE)
                     .or(PRIMITIVE_OR_ARRAY))
-            .because("sequeless-spi is the outermost layer of the hexagon: it must be usable by any "
+            .because("The SPI packages (org.sequeless.spi, org.sequeless.store.spi and org.sequeless.store.api) "
+                    + "are the outermost layer of the hexagon: they must be usable by any "
                     + "adapter or client without pulling in anything beyond the JDK, the released "
-                    + "sequeless-kernel types it is built on, the released ontology contracts it names "
+                    + "sequeless-kernel types they are built on, the released ontology contracts they name "
                     + "(ontology-core, schema-contract, behaviour-contract and automation-contract, in their "
                     + "api, spi, schema, behaviour and automation packages), and its own port types.");
 
@@ -164,8 +165,9 @@ class ArchitectureTest {
                             BEHAVIOUR_PACKAGE,
                             AUTOMATION_PACKAGE)
                     .or(PRIMITIVE_OR_ARRAY))
-            .because("sequeless-core holds the use cases and orchestration logic; it may depend on the JDK, "
-                    + "the ports it calls through (sequeless-spi), the released sequeless-kernel identity "
+            .because("The org.sequeless.store.core package holds the use cases and orchestration logic; it may "
+                    + "depend on the JDK, "
+                    + "the ports it calls through (the SPI packages), the released sequeless-kernel identity "
                     + "and values types, "
                     + "the released ontology contracts it uses (ontology-core, schema-contract, "
                     + "behaviour-contract and automation-contract, in their api, spi, schema, behaviour and "
@@ -184,7 +186,7 @@ class ArchitectureTest {
             .should()
             .dependOnClassesThat()
             .resideInAPackage("org.springframework..")
-            .because("sequeless-spi and sequeless-core form the framework-agnostic hexagon; Spring is a "
+            .because("The SPI packages and org.sequeless.store.core form the framework-agnostic hexagon; Spring is a "
                     + "wiring concern that belongs to adapters' auto-configurations and to the app, "
                     + "never to the ports or use cases themselves, or the hexagon could not be run "
                     + "or tested outside a Spring context.");
@@ -282,9 +284,10 @@ class ArchitectureTest {
             .should()
             .dependOnClassesThat()
             .resideInAPackage("lombok..")
-            .because("sequeless-spi and sequeless-core are plain, Lombok-free Java by design (no Lombok "
-                    + "compiler plugin is configured for either module); adapters may use Lombok to "
-                    + "cut boilerplate, but the hexagon's core layers may not depend on it.");
+            .because(
+                    "The SPI packages and org.sequeless.store.core are plain, Lombok-free Java by design (sequeless-app's "
+                            + "pom declares no Lombok dependency); adapters may use Lombok to "
+                            + "cut boilerplate, but the hexagon's core layers may not depend on it.");
 
     @ArchTest
     static final ArchRule coreDoesNotDependOnAdapterSpecificLibraries = noClasses()
@@ -293,9 +296,10 @@ class ArchitectureTest {
             .should()
             .dependOnClassesThat()
             .resideInAnyPackage("org.apache.jena..", "java.sql..", "javax.sql..", "io.temporal..")
-            .because("sequeless-core must stay ignorant of which concrete technology backs each port at "
-                    + "runtime; referencing Jena, JDBC or Temporal types directly would leak adapter "
-                    + "implementation details into the use cases the ports exist to hide.");
+            .because(
+                    "The org.sequeless.store.core package must stay ignorant of which concrete technology backs each port at "
+                            + "runtime; referencing Jena, JDBC or Temporal types directly would leak adapter "
+                            + "implementation details into the use cases the ports exist to hide.");
 
     private static final String TEMPORAL_ADAPTER_PACKAGE = "org.sequeless.automation.temporal..";
 
@@ -312,7 +316,7 @@ class ArchitectureTest {
             .resideInAPackage("io.temporal..")
             .because("io.temporal is the released automation-temporal-adapter's own implementation library "
                     + "(spec 17 P3: org.sequeless.automation.temporal and its autoconfiguration). Confining it there "
-                    + "(stronger than coreDoesNotDependOnAdapterSpecificLibraries, which only guards sequeless-core) "
+                    + "(stronger than coreDoesNotDependOnAdapterSpecificLibraries, which only guards org.sequeless.store.core) "
                     + "keeps every other module free to swap or omit the Temporal adapter. The one exception is the "
                     + "host's TemporalFailureRecorder, which reads Temporal's attempt number inside an activity.");
 
@@ -323,13 +327,14 @@ class ArchitectureTest {
             .should()
             .dependOnClassesThat()
             .resideInAPackage("org.apache.jena..")
-            .because("org.apache.jena is sequeless-adapter-ontology-jena's own implementation library, "
+            .because("org.apache.jena is the implementation library of ontology-jena-adapter, the released "
+                    + "Jena adapter that sequeless-app declares, "
                     + "not part of the framework-agnostic hexagon. The meta-model the core consumes "
                     + "is deliberately a set of plain SPI records reached through the SPI read ports, so "
                     + "that replacing Jena with another RDF toolkit, or with a static test double, "
                     + "stays an adapter-level decision. This is stated separately from the broader "
                     + "coreDoesNotDependOnAdapterSpecificLibraries rule above because it also "
-                    + "covers sequeless-spi, where a leaked Jena type would be worse still: it "
+                    + "covers the SPI packages, where a leaked Jena type would be worse still: it "
                     + "would force every adapter of every port to drag Jena onto its classpath.");
 
     @ArchTest
