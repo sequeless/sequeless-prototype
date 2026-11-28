@@ -19,9 +19,8 @@ import org.sequeless.ontology.automation.api.WebhookAction;
  * <p>{@link #applyAction} is the case the prototype covered. Its final failure is recorded and then swallowed, so the
  * activity, and the workflow, end normally. A non-final failure is rethrown, so Temporal retries the activity.
  *
- * <p>{@link #resolveWebhookAction} has to return a request, so a final failure there is recorded and then rethrown:
- * the workflow fails. This differs from the prototype. Webhook delivery itself happens in the released activity,
- * outside this wrapper, so its final failure is not recorded (spec 17, section 9).
+ * <p>{@link #resolveWebhookAction} is not recorded here. A final failure of it fails the released workflow, and the
+ * released port records that (spec 17, section 9, case 3).
  */
 final class FailureRecordingActionExecutor implements ActionExecutor {
 
@@ -54,21 +53,13 @@ final class FailureRecordingActionExecutor implements ActionExecutor {
         }
     }
 
+    /**
+     * Delegates without recording. A final failure here fails the released workflow, which records it through the
+     * released port (see {@code ReleasedAutomationFailureRecorderAdapter}), so recording it here too would write it twice.
+     */
     @Override
     public ResolvedWebhookRequest resolveWebhookAction(
             Scope scope, StoreEventRow transitionFired, WebhookAction action, int actionIndex) {
-        try {
-            return delegate.resolveWebhookAction(scope, transitionFired, action, actionIndex);
-        } catch (RuntimeException failure) {
-            if (failures.isFinalAttempt()) {
-                failures.record(
-                        scope,
-                        transitionFired.id() + ":" + actionIndex,
-                        TemporalFailureRecorder.TRANSITION_ACTION_WORKFLOW,
-                        TemporalFailureRecorder.transitionOf(transitionFired),
-                        failure);
-            }
-            throw failure;
-        }
+        return delegate.resolveWebhookAction(scope, transitionFired, action, actionIndex);
     }
 }

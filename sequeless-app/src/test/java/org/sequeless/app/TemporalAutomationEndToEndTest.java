@@ -1,11 +1,16 @@
 package org.sequeless.app;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.boot.test.context.SpringBootTest.WebEnvironment.RANDOM_PORT;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpServer;
+import io.temporal.client.WorkflowClient;
+import io.temporal.client.WorkflowFailedException;
+import io.temporal.client.WorkflowOptions;
+import io.temporal.client.WorkflowStub;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.time.Duration;
@@ -16,6 +21,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
@@ -23,8 +29,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.sequeless.app.rest.BusinessObjectResponse;
 import org.sequeless.app.support.TemporalTestcontainersSupport;
+import org.sequeless.automation.api.ActionExecutor;
+import org.sequeless.automation.api.AutomationFailureRecorder;
 import org.sequeless.automation.api.AutomationPort;
+import org.sequeless.automation.api.ResolvedWebhookRequest;
+import org.sequeless.automation.api.StoreEventRow;
 import org.sequeless.automation.api.TransitionFiredEvent;
+import org.sequeless.automation.temporal.TransitionActionWorkflow;
 import org.sequeless.kernel.identity.Principal;
 import org.sequeless.kernel.identity.Scope;
 import org.sequeless.kernel.identity.TenantId;
@@ -46,13 +57,18 @@ import org.sequeless.spi.object.Update;
 import org.sequeless.spi.outbox.OutboxEntry;
 import org.sequeless.store.spi.ObjectStorePort;
 import org.sequeless.store.spi.OutboxPort;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.config.BeanPostProcessor;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
+import org.springframework.core.Ordered;
+import org.springframework.core.PriorityOrdered;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
 /**
@@ -99,6 +115,10 @@ import org.springframework.test.web.servlet.client.RestTestClient;
 class TemporalAutomationEndToEndTest extends TemporalTestcontainersSupport {
 
     private static final Scope SCOPE = new Scope(TenantId.DEFAULT, Principal.ANONYMOUS);
+
+    /** The task queue the application's Temporal worker polls, the default of {@code sequeless.automation.temporal}. */
+    private static final String TASK_QUEUE = "sequeless-actions";
+
     private static final String TASK_TYPE_IRI = "https://sequeless.dev/ns/ref#Task";
     private static final String TITLE_PROPERTY_IRI = "https://sequeless.dev/ns/ref#title";
     private static final int ONTOLOGY_VERSION = 1;
@@ -144,6 +164,59 @@ class TemporalAutomationEndToEndTest extends TemporalTestcontainersSupport {
         }
     }
 
+    /**
+     * Makes {@code resolveWebhookAction} throw for the one webhook whose URL ends in {@code /resolve-broke}, and
+     * delegates every other call. It is ordered ahead of the host's failure-recording post-processor, so the failing
+     * executor sits inside the host wrapper, as {@code ChangeEventFailureRecordIT} arranges for {@code onChange}.
+     */
+    @TestConfiguration(proxyBeanMethods = false)
+    static class ResolveFailureConfiguration {
+
+        @Bean
+        static ResolveFailingPostProcessor resolveFailingPostProcessor() {
+            return new ResolveFailingPostProcessor();
+        }
+
+        static final class ResolveFailingPostProcessor implements BeanPostProcessor, PriorityOrdered {
+
+            @Override
+            public int getOrder() {
+                return Ordered.HIGHEST_PRECEDENCE;
+            }
+
+            @Override
+            public Object postProcessAfterInitialization(Object bean, String beanName) {
+                if (bean instanceof ActionExecutor executor) {
+                    return new ResolveFailingActionExecutor(executor);
+                }
+                return bean;
+            }
+        }
+
+        static final class ResolveFailingActionExecutor implements ActionExecutor {
+
+            private final ActionExecutor delegate;
+
+            ResolveFailingActionExecutor(ActionExecutor delegate) {
+                this.delegate = delegate;
+            }
+
+            @Override
+            public void applyAction(Scope scope, StoreEventRow transitionFired, Action action, int actionIndex) {
+                delegate.applyAction(scope, transitionFired, action, actionIndex);
+            }
+
+            @Override
+            public ResolvedWebhookRequest resolveWebhookAction(
+                    Scope scope, StoreEventRow transitionFired, WebhookAction action, int actionIndex) {
+                if (action.url().endsWith("/resolve-broke")) {
+                    throw new IllegalStateException("resolve broke");
+                }
+                return delegate.resolveWebhookAction(scope, transitionFired, action, actionIndex);
+            }
+        }
+    }
+
     @LocalServerPort
     private int port;
 
@@ -158,6 +231,15 @@ class TemporalAutomationEndToEndTest extends TemporalTestcontainersSupport {
 
     @Autowired
     private ServedAutomationSource servedAutomationSource;
+
+    @Autowired
+    private JdbcClient jdbcClient;
+
+    @Autowired
+    private WorkflowClient workflowClient;
+
+    @Autowired
+    private ObjectProvider<AutomationFailureRecorder> failureRecorders;
 
     private RestTestClient restTestClient;
     private final ObjectMapper objectMapper = new ObjectMapper();
@@ -240,6 +322,155 @@ class TemporalAutomationEndToEndTest extends TemporalTestcontainersSupport {
         awaitExactlyOneTaskTitled(uniqueTitle);
     }
 
+    /**
+     * Spec 17, section 9, case 1: a {@code TransitionFired} row whose stamp the activity refuses. The relay checks the same
+     * stamp at ingest and refuses such a row there, before any workflow starts, so the port never sees that path. This test
+     * starts the transition-action workflow directly, as the port would for a row that got past ingest. The activity refuses
+     * the row as a non-retryable failure before any action runs; the workflow records it through the released port once, and
+     * then fails.
+     */
+    @Test
+    void aStampRefusedInTheActivityIsRecordedOnceAndTheWorkflowFails() {
+        servedAutomationSource.serve(automation(
+                "stampRefused", new WebhookAction("http://localhost:9/never-called", "POST", Optional.empty())));
+        BusinessObjectResponse project = createProject("Stamp mismatch project");
+        BusinessObject existing =
+                objectStorePort.find(SCOPE, new ObjectId(project.id())).orElseThrow();
+        UUID rowId = UUID.randomUUID();
+        OutboxEntry transitionFired = transitionFiredEntry(rowId, existing, "stampRefused", 99);
+        StoreEventRow row = new StoreEventRow(
+                rowId, StoreEventRow.KIND_TRANSITION_FIRED, transitionFired.payload(), transitionFired.occurredAt());
+
+        String workflowId = rowId + ":0";
+        TransitionActionWorkflow workflow = workflowClient.newWorkflowStub(
+                TransitionActionWorkflow.class,
+                WorkflowOptions.newBuilder()
+                        .setWorkflowId(workflowId)
+                        .setTaskQueue(TASK_QUEUE)
+                        .build());
+        WorkflowClient.start(workflow::execute, row, 0);
+
+        List<FailureRow> rows = awaitFailureRows(workflowId);
+        assertThat(rows).hasSize(1);
+        assertThat(rows.get(0).workflowType()).isEqualTo("TransitionActionWorkflow");
+        assertThat(rows.get(0).cause())
+                .isEqualTo("TransitionFiredStampMismatch: Automation is at ontology version " + ONTOLOGY_VERSION
+                        + " but TransitionFired row " + rowId + " was written at version 99");
+        assertWorkflowFailed(workflowId);
+    }
+
+    /**
+     * Spec 17, section 9, case 2: a webhook delivery that never succeeds. The activity is retried until its retries are
+     * used up, and only the final failure is recorded, once, before the workflow fails.
+     */
+    @Test
+    void aWebhookThatNeverDeliversIsRecordedOnceAfterItsRetriesAndTheWorkflowFails() throws IOException {
+        AtomicInteger requestCount = new AtomicInteger();
+        webhookServer = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
+        webhookServer.createContext("/hook", exchange -> {
+            requestCount.incrementAndGet();
+            exchange.getRequestBody().readAllBytes();
+            exchange.sendResponseHeaders(500, -1);
+            exchange.close();
+        });
+        webhookServer.start();
+        String webhookUrl = "http://localhost:" + webhookServer.getAddress().getPort() + "/hook";
+        servedAutomationSource.serve(
+                automation("webhookNeverDelivers", new WebhookAction(webhookUrl, "POST", Optional.of("never"))));
+        BusinessObjectResponse project = createProject("Webhook never delivers project");
+        BusinessObject existing =
+                objectStorePort.find(SCOPE, new ObjectId(project.id())).orElseThrow();
+        UUID rowId = UUID.randomUUID();
+        OutboxEntry transitionFired = transitionFiredEntry(rowId, existing, "webhookNeverDelivers");
+
+        objectStorePort.commit(SCOPE, new ChangeSet(List.<Mutation>of(touch(existing)), List.of(transitionFired)));
+
+        String workflowId = rowId + ":0";
+        List<FailureRow> rows = awaitFailureRows(workflowId);
+        assertThat(rows).hasSize(1);
+        assertThat(rows.get(0).workflowType()).isEqualTo("TransitionActionWorkflow");
+        assertThat(rows.get(0).cause())
+                .isEqualTo("org.sequeless.automation.temporal.WebhookActivityException: Webhook delivery to "
+                        + webhookUrl + " received non-2xx status 500");
+        assertThat(requestCount.get())
+                .as("the record is written only after the activity's five attempts")
+                .isEqualTo(5);
+        assertWorkflowFailed(workflowId);
+        awaitOutboxDrained();
+    }
+
+    /**
+     * Spec 17, section 9, case 3: a final failure of {@code resolveWebhookAction}. The released workflow records it
+     * through the port, once, and then fails. The host wrapper no longer records it, so the stored row is the port's.
+     */
+    @Test
+    void aFinalResolveWebhookFailureIsRecordedOnceAndTheWorkflowFails() {
+        servedAutomationSource.serve(automation(
+                "resolveBroken", new WebhookAction("http://localhost:9/resolve-broke", "POST", Optional.empty())));
+        BusinessObjectResponse project = createProject("Resolve failure project");
+        BusinessObject existing =
+                objectStorePort.find(SCOPE, new ObjectId(project.id())).orElseThrow();
+        UUID rowId = UUID.randomUUID();
+        OutboxEntry transitionFired = transitionFiredEntry(rowId, existing, "resolveBroken");
+
+        objectStorePort.commit(SCOPE, new ChangeSet(List.<Mutation>of(touch(existing)), List.of(transitionFired)));
+
+        String workflowId = rowId + ":0";
+        List<FailureRow> rows = awaitFailureRows(workflowId);
+        assertThat(rows).hasSize(1);
+        assertThat(rows.get(0).workflowType()).isEqualTo("TransitionActionWorkflow");
+        assertThat(rows.get(0).cause()).isEqualTo("java.lang.IllegalStateException: resolve broke");
+        assertWorkflowFailed(workflowId);
+        awaitOutboxDrained();
+    }
+
+    /**
+     * The adapter's dedupe, through the real store insert: a second record for the same workflow id leaves the first row
+     * and writes nothing else.
+     */
+    @Test
+    void aRepeatRecordForTheSameWorkflowIdKeepsTheFirstRow() {
+        String workflowId = "dedupe-" + UUID.randomUUID() + ":0";
+        AutomationFailureRecorder recorder = failureRecorders.getObject();
+
+        recorder.record(new org.sequeless.automation.api.AutomationFailure(
+                SCOPE, workflowId, "TransitionActionWorkflow", null, "first cause"));
+        recorder.record(new org.sequeless.automation.api.AutomationFailure(
+                SCOPE, workflowId, "TransitionActionWorkflow", null, "second cause"));
+
+        List<FailureRow> rows = rowsFor(workflowId);
+        assertThat(rows).hasSize(1);
+        assertThat(rows.get(0).cause()).isEqualTo("first cause");
+    }
+
+    /** Polls, bounded, until the failure record for {@code workflowId} exists, and returns its rows. */
+    private List<FailureRow> awaitFailureRows(String workflowId) {
+        Instant deadline = Instant.now().plus(Duration.ofSeconds(20));
+        List<FailureRow> rows = rowsFor(workflowId);
+        while (rows.isEmpty() && Instant.now().isBefore(deadline)) {
+            sleep(Duration.ofMillis(100));
+            rows = rowsFor(workflowId);
+        }
+        return rows;
+    }
+
+    /** The workflow ended with a failure, so the record was followed by the workflow's failure, not a normal end. */
+    private void assertWorkflowFailed(String workflowId) {
+        WorkflowStub stub = workflowClient.newUntypedWorkflowStub(workflowId);
+        assertThatThrownBy(() -> stub.getResult(30, TimeUnit.SECONDS, Void.class))
+                .isInstanceOf(WorkflowFailedException.class);
+    }
+
+    private List<FailureRow> rowsFor(String workflowId) {
+        return jdbcClient
+                .sql("SELECT workflow_type, cause FROM sq_automation_failure WHERE workflow_id = :id")
+                .param("id", workflowId)
+                .query((rs, rowNum) -> new FailureRow(rs.getString("workflow_type"), rs.getString("cause")))
+                .list();
+    }
+
+    private record FailureRow(String workflowType, String cause) {}
+
     private Update touch(BusinessObject existing) {
         Instant now = Instant.now();
         Audit audit = new Audit(
@@ -267,6 +498,12 @@ class TemporalAutomationEndToEndTest extends TemporalTestcontainersSupport {
 
     /** A {@code TransitionFired} row carrying the keys {@code DefaultTransitionService} writes on one. */
     private static OutboxEntry transitionFiredEntry(UUID id, BusinessObject existing, String transitionName) {
+        return transitionFiredEntry(id, existing, transitionName, ONTOLOGY_VERSION);
+    }
+
+    /** As above, with the ontology-version stamp given, so a test can write a row the automation must refuse. */
+    private static OutboxEntry transitionFiredEntry(
+            UUID id, BusinessObject existing, String transitionName, int stamp) {
         Map<String, Object> payload = new HashMap<>();
         payload.put("objectId", existing.id().value().toString());
         payload.put("tenantId", SCOPE.tenantId().value());
@@ -274,7 +511,7 @@ class TemporalAutomationEndToEndTest extends TemporalTestcontainersSupport {
         payload.put("transitionName", transitionName);
         payload.put("fromState", FROM_STATE_IRI);
         payload.put("toState", TO_STATE_IRI);
-        payload.put("ontologyVersion", ONTOLOGY_VERSION);
+        payload.put("ontologyVersion", stamp);
         payload.put("machineIri", MACHINE_IRI);
         payload.put("typeIri", existing.type().iri());
         payload.put("self", Map.of());

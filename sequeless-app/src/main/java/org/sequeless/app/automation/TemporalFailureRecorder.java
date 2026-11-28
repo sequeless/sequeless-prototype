@@ -98,7 +98,15 @@ final class TemporalFailureRecorder {
     /** The class name and message of {@code failure}, as the prototype's workflow recorded an activity failure. */
     static String describe(Throwable failure) {
         String message = failure.getMessage();
-        String text = failure.getClass().getName() + (message == null || message.isBlank() ? "" : ": " + message);
+        return truncate(failure.getClass().getName() + (message == null || message.isBlank() ? "" : ": " + message));
+    }
+
+    /**
+     * Caps {@code text} at {@link #MAX_CAUSE_LENGTH} code points, the longest cause the host stores.
+     *
+     * @return {@code text} itself if it is within the cap, otherwise its prefix of the cap's length
+     */
+    static String truncate(String text) {
         if (text.codePointCount(0, text.length()) <= MAX_CAUSE_LENGTH) {
             return text;
         }
