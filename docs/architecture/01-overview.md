@@ -17,7 +17,7 @@ Edit, Add and Delete through a generic REST API. Any type may declare derived pr
 machine. Transitions are interpreted in the core, guarded by JEXL expressions behind an expression
 port, and their actions are recorded in a transactional outbox and executed durably by Temporal.
 
-Every external concern is a port in the SPI module with one default adapter, selected by a
+Every external concern is a port in the SPI packages with one default adapter, selected by a
 configuration property, discovered by Spring Boot auto-configuration, and verified by a shared
 contract test kit. ArchUnit and Maven dependencies enforce the boundaries.
 
@@ -28,12 +28,12 @@ flowchart LR
   subgraph inbound[Inbound adapters]
     REST[REST API<br/>sequeless-app]
   end
-  subgraph core[sequeless-core]
+  subgraph core[Domain core]
     UC[Use cases:<br/>Browse Read Edit Add Delete<br/>Transition, Derive]
     SM[State machine interpreter]
     DV[Derivation planner]
   end
-  subgraph spi[sequeless-spi: ports + value types]
+  subgraph spi[Ports + value types]
     P1[OntologyAdministration, SchemaSource,<br/>BehaviourSource, AutomationSource]
     P2[ValidationPort]
     P3[ObjectStorePort]
@@ -71,25 +71,19 @@ compile-time dependencies.
 | Module | Responsibility | May depend on |
 |---|---|---|
 | `sequeless-prototype` | Root POM: parent `sequeless-build-parent`, versions, convergence pins, module list, japicmp config | none |
-| `sequeless-spi` | Outbound port interfaces, immutable value types (records), `AdapterDescriptor` for ServiceLoader, `SpiVersion` | `kernel-identity`, `kernel-values`, `ontology-core`, `schema-contract` (JUnit 5 and AssertJ at test scope) |
-| `sequeless-spi-testkit` | Abstract JUnit 5 contract tests per port, plus general test fixtures (the reference ontology fixture is in sequeless-ontology's `ontology-testfixtures`) | `kernel-identity`, `kernel-values`, `sequeless-spi`, `schema-contract`, `behaviour-contract`, `ontology-core`, `ontology-testfixtures`, `filter-core`, `jackson-databind`, `junit-jupiter-api`, `assertj-core` |
-| `sequeless-core` | Use cases (inbound API in `…core.api`), BREAD orchestration, structural validation, state machine interpreter, derivation planner, event emission. Pure Java, records, no Lombok | `kernel-identity`, `kernel-values`, `sequeless-spi`, `ontology-core`, `schema-contract`, `behaviour-contract`, `automation-contract`, `expression-api`, `filter-core`, `jackson-databind`, `slf4j-api` (JUnit 5 and AssertJ at test scope) |
-| `sequeless-adapter-ontology-jena` | Prototype wiring around the released `ontology-jena-adapter`: `JenaOntologyAutoConfiguration`, `JenaOntologyProperties`, `JenaOntologyAdapterDescriptorProvider` and `ShaclValidationAdapterDescriptorProvider` (ServiceLoader descriptors), `ShaclValidationAutoConfiguration`, `ShaclValidationPort` (the SHACL validation adapter) and `ValidationSchemaAdapter`. The Jena 6 ontapi, built-in OWL reasoner, jena-shacl and Turtle import/export are in the released adapter | `kernel-identity`, `kernel-values`, `sequeless-spi`, `ontology-jena-adapter`, `ontology-core`, `schema-contract`, `spring-boot-autoconfigure` (optional), `spring-context`, `spring-beans`, `spring-boot` |
-| `sequeless-adapter-expression-jexl` | `ExpressionPort` via Commons JEXL 3 in a sandboxed, side-effect-free configuration | `sequeless-spi`, JEXL |
-| `sequeless-adapter-automation-temporal` | `AutomationPort` via Temporal Java SDK: outbox relay, action workflows, timers | `sequeless-spi`, Temporal SDK, Spring Boot starter |
-| `sequeless-adapter-automation-inprocess` | `AutomationPort` test/dev adapter: synchronous executor over the outbox | `sequeless-spi` |
-| `sequeless-adapter-authz-permitall` | `AuthorizationPort` that allows everything | `sequeless-spi` |
-| `sequeless-app` | Spring Boot application: REST inbound adapter, wiring, Actuator, OpenAPI, ArchUnit tests, end-to-end tests with Testcontainers | everything above |
+| `sequeless-app` | Spring Boot application: REST inbound adapter, wiring, Actuator, OpenAPI, the host-side adapters and SPI types (`org.sequeless.adapter.*`, `org.sequeless.store.postgres`, `org.sequeless.spi`), ArchUnit tests, end-to-end tests with Testcontainers | the released kernel, ontology, store, query, expression and automation artifacts (see its `pom.xml`) |
+
+The released artifacts are versioned and published from their own repositories; this repository consumes them.
 
 Rules enforced by ArchUnit in `sequeless-app` and by Maven scopes:
 
-- `sequeless-spi` imports only `java.*`, the kernel (`org.sequeless.kernel`), and two released ontology packages: `org.sequeless.ontology.schema.api` and `org.sequeless.ontology.spi`.
-- `sequeless-core` imports only `java.*`, `sequeless-spi`, the kernel, the released ontology (`org.sequeless.ontology.*`), the expression and filter `api` packages, `jackson-databind` and `slf4j-api`.
-- No adapter imports another adapter or `sequeless-core`.
-- Only `sequeless-app` may reference Spring MVC, and only the REST package may reference core use cases.
-- Lombok is banned from `sequeless-spi` and `sequeless-core` (compiler plugin not configured there).
+- The SPI packages (`org.sequeless.spi`, `org.sequeless.store.spi` and `org.sequeless.store.api`) import only `java.*`, the kernel (`org.sequeless.kernel`), and the released ontology packages (`org.sequeless.ontology.api`, `.spi`, `.schema`, `.behaviour` and `.automation`).
+- `org.sequeless.store.core` imports only `java.*`, the SPI packages, the kernel, the released ontology packages, the expression and filter `api` packages, `jackson-databind` and `slf4j-api`.
+- No adapter imports another adapter or `org.sequeless.store.core`.
+- Only `sequeless-app` may reference Spring MVC, and within it only the REST and config packages, plus a few named admin, query and automation classes, may reach the core use cases.
+- Lombok is banned from the SPI packages and `org.sequeless.store.core`.
 
-Inbound use-case interfaces live in `sequeless-core` package `…core.api`, not in the SPI. The SPI is
+Inbound use-case interfaces live in the `…core.api` packages (for example `org.sequeless.store.core.api`), not in the SPI. The SPI is
 for adapter writers; inbound adapters are rarer and may depend on core.
 
 ## Port catalogue
@@ -97,7 +91,7 @@ for adapter writers; inbound adapters are rarer and may depend on core.
 | Port | Purpose | Default adapter | Plausible alternatives | Property |
 |---|---|---|---|---|
 | `OntologyAdministration`, `SchemaSource`, `BehaviourSource`, `AutomationSource` | Parse, reason, resolve and activate the ontology; import/export Turtle; read the Schema, Behaviour and Automation halves of the active version. One adapter bean implements all four | `jena` | `rdf4j`, external DL reasoner, static YAML for tests | `sequeless.ontology.adapter=jena` |
-| `ValidationPort` | Validate a business object against shapes | `shacl` (Jena module) | `noop`, JSON Schema | `sequeless.validation.adapter=shacl` |
+| `ValidationPort` | Validate a business object against shapes | `shacl` (Jena adapter in `sequeless-app`) | `noop`, JSON Schema | `sequeless.validation.adapter=shacl` |
 | `ObjectStorePort` | Atomic commit of object mutations plus outbox rows; read by id; ontology document storage | `postgres` | `inmemory`, MongoDB, Neo4j | `sequeless.persistence.adapter=postgres` |
 | `ReadPort`, `BrowsePort`, `IndexPreparationPort`, `QueryPort` | Read one object by id; filtered, sorted, paged browse with facet counts and text search; prepare query indexes after an ontology activation; aggregations for rollups | `postgres` | OpenSearch, SPARQL endpoint | `sequeless.query.adapter=postgres` |
 | `ExpressionPort` | Evaluate guard expressions against an object context | `jexl` | SpEL, GraalJS | `sequeless.expression.adapter=jexl` |
@@ -166,12 +160,12 @@ Startup fails with a clear message if a property names an adapter that is not on
 **Registration.** Exactly one bean per port must exist. `sequeless-app` contains a
 `PortRegistry` check that fails fast on zero or multiple candidates.
 
-**Versioning.** `sequeless-spi` follows semantic versioning independently of the app. A
-`SpiVersion` constant is exposed; descriptors declare a compatible range; the japicmp Maven plugin
-fails the build on a binary-incompatible change without a major bump.
+**Versioning.** The SPI types in `sequeless-app` (`org.sequeless.spi`) expose a `SpiVersion` constant,
+and descriptors declare a compatible range. The released artifacts version independently of the app.
+japicmp is configured in the root POM, but no module declares it at present.
 
-**Compliance.** `sequeless-spi-testkit` publishes one abstract contract test class per port (for
-example `ObjectStoreContract`, `BrowseContract`, `OntologyContract`, `AutomationContract`). An
+**Compliance.** The released testkits (for example `store-testkit`) publish one abstract contract test
+class per port (for example `ObjectStoreContract` and `AuthorizationContract`). An
 adapter test extends the class and supplies a factory. Contracts cover the reference domain,
 optimistic locking, atomicity of commit with outbox rows, facet counts, and idempotent dispatch.
 An adapter is compliant when it passes the kit.

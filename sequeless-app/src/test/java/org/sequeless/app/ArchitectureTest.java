@@ -28,12 +28,13 @@ import org.sequeless.spi.query.IndexPreparationPort;
  * drifting in unnoticed.
  *
  * <p>{@code importOptions = ImportOption.DoNotIncludeTests.class} only. {@code DoNotIncludeJars}
- * must NOT be added: every module other than {@code sequeless-app} reaches this test's classpath
- * solely as a reactor jar (they are regular compile dependencies of this module, not sources), so
- * excluding jar-origin classes would leave this suite analyzing only {@code sequeless-app}'s own
- * sources and silently disable rules 1, 2, 3 (for spi/core), 6, 7, 8 and 9 — the suite would stay
- * green over a completely broken core. {@link #suiteActuallyAnalyzesEveryModule(JavaClasses)}
- * guards against exactly that regression.
+ * must NOT be added: the released Sequeless artifacts outside {@code sequeless-app} (kernel, store,
+ * ontology, query, automation, expression and filter) reach this test's classpath as jars, because
+ * they are regular Maven dependencies of this module, not reactor modules or sources. Excluding
+ * jar-origin classes would leave this suite analyzing only {@code sequeless-app}'s own sources and
+ * silently disable the SPI, core, adapter and automation rules — the suite would stay green over a
+ * completely broken core.
+ * {@link #suiteActuallyAnalyzesEveryModule(JavaClasses)} guards against exactly that regression.
  */
 @AnalyzeClasses(packages = "org.sequeless", importOptions = ImportOption.DoNotIncludeTests.class)
 class ArchitectureTest {
@@ -285,9 +286,13 @@ class ArchitectureTest {
             .dependOnClassesThat()
             .resideInAPackage("lombok..")
             .because(
-                    "The SPI packages and org.sequeless.store.core are plain, Lombok-free Java by design (sequeless-app's "
-                            + "pom declares no Lombok dependency); adapters may use Lombok to "
-                            + "cut boilerplate, but the hexagon's core layers may not depend on it.");
+                    "The SPI packages and org.sequeless.store.core are plain, Lombok-free Java by design. "
+                            + "The host's own org.sequeless.spi types (the descriptors, SpiVersion and "
+                            + "org.sequeless.spi.query) are in sequeless-app, whose pom declares no Lombok dependency; "
+                            + "org.sequeless.spi.object, org.sequeless.spi.outbox, org.sequeless.store.spi, "
+                            + "org.sequeless.store.api and "
+                            + "org.sequeless.store.core come from the released store-core jar. Adapters may use Lombok "
+                            + "to cut boilerplate, but the hexagon's core layers may not depend on it.");
 
     @ArchTest
     static final ArchRule coreDoesNotDependOnAdapterSpecificLibraries = noClasses()
