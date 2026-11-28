@@ -5,7 +5,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * The version of this SPI module, and the compatibility check adapters and the port registry use
+ * The version of this module's SPI ({@code org.sequeless.spi}, formerly the separate sequeless-spi module), and the
+ * compatibility check adapters and the port registry use
  * to decide whether an adapter built against an older (or newer) SPI may be loaded.
  *
  * <p>An adapter declares the SPI versions it was built against as a range string in its {@link

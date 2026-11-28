@@ -48,8 +48,8 @@ import org.sequeless.store.spi.Violation;
 
 /**
  * Reference implementation of {@link ObjectQueryService}: the browse and read use cases over ontology-typed business
- * objects. Both moved out of {@code sequeless-core} in spec 18 U6 (D1), with the helpers that resolve and coerce a
- * {@link BrowseQuery} against the schema.
+ * objects. Both moved into this package from the retired sequeless-core module in spec 18 U6 (D1), with the helpers
+ * that resolve and coerce a {@link BrowseQuery} against the schema.
  *
  * <p>Both methods resolve {@code type} against the current schema first, then authorize {@link Operation#BROWSE} or
  * {@link Operation#READ} against the resolved type's IRI before any port is called. The three checks they share with

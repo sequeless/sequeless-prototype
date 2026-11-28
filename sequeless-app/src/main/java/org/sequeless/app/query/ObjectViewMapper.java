@@ -17,7 +17,8 @@ import org.sequeless.spi.query.ObjectView;
  * org.sequeless.query.api}; the Command side keeps copies in {@code spi.object} (spec 17 decision Q1). The released to
  * prototype mapping happens here, at the host boundary, and nowhere else. The prototype view and the business object
  * carry the same eight components, so {@link #toView} and {@link #toBusinessObject} are exact and a round trip returns
- * an equal object. They moved here from {@code sequeless-core} in spec 18 U6 (D2), with the browse and read use cases.
+ * an equal object. They moved here from the retired sequeless-core module in spec 18 U6 (D2), with the browse and read
+ * use cases.
  */
 final class ObjectViewMapper {
 

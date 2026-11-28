@@ -18,7 +18,7 @@ import org.sequeless.spi.object.PropertyRef;
 import org.sequeless.spi.query.ObjectView;
 
 /**
- * Maps sequeless-core's {@code org.sequeless.spi.object} types onto {@link ObjectsController}'s
+ * Maps the released store-core {@code org.sequeless.spi.object} types onto {@link ObjectsController}'s
  * {@link BusinessObjectResponse} wire representation. Factored out of {@link ObjectsController}
  * itself, mirroring {@link TypeResponseMapper}'s factoring-out from {@link TypesController}.
  *

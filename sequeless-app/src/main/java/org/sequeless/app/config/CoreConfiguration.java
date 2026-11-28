@@ -42,7 +42,8 @@ import org.springframework.transaction.support.TransactionOperations;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Wires sequeless-core's use cases into the Spring context.
+ * Wires the application's use cases into the Spring context, including the released store-core command
+ * use cases such as {@code BusinessObjectService}.
  *
  * <p>{@code proxyBeanMethods = false} is safe here: {@link #whoAmI(AuthorizationPort)} never calls
  * another {@code @Bean} method on {@code this}, so there is nothing for CGLIB inter-bean-call
@@ -322,7 +323,7 @@ public class CoreConfiguration {
      * materialised derived property, before that row is dispatched to the automation port.
      * {@code DerivationRecomputer} is not consumed by a REST controller in this module. The relay
      * lives in this module, so this bean is the wiring seam between that relay and the core
-     * implementation, which {@code sequeless-core} provides.
+     * implementation, which the released store-core artifact provides.
      *
      * <p>{@link DefaultDerivationRecomputer} takes the {@link #derivationPlanner} bean built above
      * rather than constructing its own, so a recompute driven by a domain event resolves {@code

@@ -4,10 +4,10 @@ Sequeless is a hexagonal, ontology-driven business-object platform: an OWL ontol
 Turtle, loaded into Apache Jena) describes which business object types exist, their properties,
 relationships, validation shapes and state machines, and the platform serves generic Browse,
 Read, Edit, Add and Delete behaviour for every type it describes — no per-type code. This
-repository is **phase 0**: a walking skeleton that proves the module boundaries, the port/adapter
-wiring, and the build/CI shape. It contains no ontology loading, no persistence, and no business
-object code — only a `/api/whoami` endpoint, Actuator health, and the port-registry machinery that
-later phases will hang real adapters off.
+repository is the Sequeless API: a Spring Boot application that loads the ontology into Jena,
+validates objects against its SHACL shapes, stores them in PostgreSQL, and serves them over REST
+under `/api`. Each outbound port is bound to an adapter by configuration (see "Swapping an adapter
+by property" below), and Actuator health and OpenAPI docs are served alongside.
 
 See [docs/architecture/](docs/architecture/) for the full design; this file only covers building,
 running, and swapping adapters.
@@ -73,7 +73,9 @@ and an anonymous principal — that's expected, not a bug.
 
 ### Develop the UI
 
-The API module depends on its sibling modules, so install them once before the first run:
+The API module has no sibling modules in this repository, and its Sequeless dependencies are released
+artifacts that Maven resolves, so the first run needs no prior install. To install the module into your
+local Maven repository anyway:
 
 ```
 mvn -B -DskipTests install
@@ -108,10 +110,23 @@ npm run start:api   # the API on http://localhost:8080
 
 ## Swapping an adapter by property
 
-Every outbound port is bound to exactly one adapter at startup by a `sequeless.<port>.adapter`
-property. There is currently one port wired this way: `AuthorizationPort`, via
-`sequeless.authz.adapter`, with `permit-all` as its only shipped adapter. The same convention will
-apply to every other port as its adapters land in later phases.
+Each outbound port is bound to an adapter at startup by a `sequeless.<port>.adapter` property. These
+are the properties this application wires and the adapters each accepts:
+
+| Property | Adapters | Notes |
+|---|---|---|
+| `sequeless.authz.adapter` | `permit-all` | checked at startup |
+| `sequeless.ontology.adapter` | `jena` | checked at startup |
+| `sequeless.validation.adapter` | `shacl` | checked at startup; requires the `jena` ontology adapter |
+| `sequeless.persistence.adapter` | `postgres` | checked at startup |
+| `sequeless.query.adapter` | `postgres` | defaults to `postgres` when unset; only with `sequeless.persistence.adapter=postgres` |
+| `sequeless.outbox.adapter` | `postgres` | defaults to `postgres` when unset; only with `sequeless.persistence.adapter=postgres` |
+| `sequeless.expression.adapter` | `jexl` | set in `application.yaml` |
+| `sequeless.automation.adapter` | `inprocess`, `temporal` | optional; unset wires no automation adapter |
+
+The port registry checks the four properties marked "checked at startup" when the context starts: each
+must be set, must name a known adapter compatible with the SPI, and must match exactly one bean. The
+examples below use `sequeless.authz.adapter`.
 
 The property can be set the same way as any Spring Boot property — pick one:
 
