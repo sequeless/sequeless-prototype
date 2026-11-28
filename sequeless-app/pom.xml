@@ -159,6 +159,18 @@
       <artifactId>query-testkit</artifactId>
       <scope>test</scope>
     </dependency>
+    <!-- Released knowledge autoconfiguration (spec 19), used only by the ordering test against query-core's real
+         QueryServiceAutoConfiguration. Version from sequeless-bom. -->
+    <dependency>
+      <groupId>org.sequeless</groupId>
+      <artifactId>knowledge-spring-boot-autoconfig</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.sequeless</groupId>
+      <artifactId>knowledge-testkit</artifactId>
+      <scope>test</scope>
+    </dependency>
 
     <dependency>
       <groupId>org.springframework.boot</groupId>
