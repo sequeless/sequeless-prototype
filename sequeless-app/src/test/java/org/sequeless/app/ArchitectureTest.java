@@ -136,8 +136,8 @@ class ArchitectureTest {
     /**
      * {@code org.slf4j} (the facade, not any concrete provider) is allowed alongside the JDK: it is
      * a logging API with no implementation of its own and no adapter-specific technology behind it
-     * — the first direct SLF4J usage in the retired {@code sequeless-core} module was DefaultActionExecutor#applyAction,
-     * which moved to sequeless-automation in spec 17 P4; the rule stays for any later one. This is
+     * — the first direct SLF4J usage, DefaultActionExecutor#applyAction, moved to the released
+     * automation artifact in spec 17 P4; the rule stays for any later one. This is
      * narrower than the blanket {@code java..} exemption: only the {@code org.slf4j} package itself is allowed, so a
      * concrete logging backend (Logback, Log4j2, ...) pulled in transitively would still violate
      * this rule if referenced directly from core.

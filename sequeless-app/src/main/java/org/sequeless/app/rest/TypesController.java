@@ -23,8 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
  * short-name-vs-IRI disambiguation. REST stays a thin shim, mirroring {@link WhoAmIController}.
  *
  * <p>Every method scopes its call to {@link TenantId#DEFAULT} and {@link Principal#ANONYMOUS}, for
- * the same reason {@link WhoAmIController} does: Phase 0 has no inbound identity provider wired up
- * yet.
+ * the same reason {@link WhoAmIController} does: no inbound identity provider is wired up yet.
  */
 @RestController
 public class TypesController {

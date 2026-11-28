@@ -6,7 +6,7 @@ import org.sequeless.store.spi.AuthorizationPort;
 
 /**
  * Reports the caller's own tenant, principal, and authorization decision. This is the first use
- * case Sequeless defines, and Phase 0's end-to-end proof that a request reaches the {@link
+ * case Sequeless defines, and the end-to-end proof that a request reaches the {@link
  * AuthorizationPort} SPI through core rather than around it: every implementation must consult the
  * port for each call, never answer from cached or hardcoded state.
  *
