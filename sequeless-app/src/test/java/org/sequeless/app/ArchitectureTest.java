@@ -285,14 +285,13 @@ class ArchitectureTest {
             .should()
             .dependOnClassesThat()
             .resideInAPackage("lombok..")
-            .because(
-                    "The SPI packages and org.sequeless.store.core are plain, Lombok-free Java by design. "
-                            + "The host's own org.sequeless.spi types (the descriptors, SpiVersion and "
-                            + "org.sequeless.spi.query) are in sequeless-app, whose pom declares no Lombok dependency; "
-                            + "org.sequeless.spi.object, org.sequeless.spi.outbox, org.sequeless.store.spi, "
-                            + "org.sequeless.store.api and "
-                            + "org.sequeless.store.core come from the released store-core jar. Adapters may use Lombok "
-                            + "to cut boilerplate, but the hexagon's core layers may not depend on it.");
+            .because("The SPI packages and org.sequeless.store.core are plain, Lombok-free Java by design. "
+                    + "The host's own org.sequeless.spi types (the descriptors, SpiVersion and "
+                    + "org.sequeless.spi.query) are in sequeless-app, whose pom declares no Lombok dependency; "
+                    + "org.sequeless.spi.object, org.sequeless.spi.outbox, org.sequeless.store.spi, "
+                    + "org.sequeless.store.api and "
+                    + "org.sequeless.store.core come from the released store-core jar. Adapters may use Lombok "
+                    + "to cut boilerplate, but the hexagon's core layers may not depend on it.");
 
     @ArchTest
     static final ArchRule coreDoesNotDependOnAdapterSpecificLibraries = noClasses()
