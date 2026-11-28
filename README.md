@@ -68,8 +68,8 @@ $ curl localhost:8080/actuator/health
 {"groups":["liveness","readiness"],"status":"UP"}
 ```
 
-Phase 0 has no inbound identity provider, so every request is reported against the default tenant
-and an anonymous principal — that's expected, not a bug.
+No inbound identity provider is wired up yet, so every request is reported against the default
+tenant and an anonymous principal — that's expected, not a bug.
 
 ### Develop the UI
 
@@ -176,9 +176,11 @@ Set 'sequeless.authz.adapter' to one of: permit-all
    or in `org.sequeless.spi.query` in `sequeless-app`; the [port catalogue](docs/architecture/01-overview.md#port-catalogue)
    names each one.
 2. Ship a Spring `@AutoConfiguration` class, guarded by
-   `@ConditionalOnProperty(name = "sequeless.<port>.adapter", havingValue = "<name>")` and with no
-   `matchIfMissing` — the port registry, not Spring, decides what happens when the property is
-   absent or ambiguous.
+   `@ConditionalOnProperty(name = "sequeless.<port>.adapter", havingValue = "<name>")`. Leave out
+   `matchIfMissing` for a port the registry checks at startup: the port registry, not Spring,
+   decides what happens when its property is absent or ambiguous. Add `matchIfMissing = true` only
+   where the adapter should be the default when the property is unset, as the Postgres query and
+   outbox adapters do.
 3. Register that class in
    `src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports`.
 4. Register an `AdapterDescriptorProvider` in
@@ -207,7 +209,8 @@ and the boundary rules ArchUnit enforces.
 docker compose up -d
 ```
 
-Starts PostgreSQL 18 (port 5432) and a Temporal dev server (gRPC on 7233, UI on 8233). Nothing in
-the application talks to either service yet — they exist so the persistence and automation phases
-have infrastructure ready to build against. `docker compose down -v` tears both down along with
-their volumes.
+Starts PostgreSQL 18 (port 5432) and a Temporal dev server (gRPC on 7233, UI on 8233). The application
+uses PostgreSQL by default: `application.yaml` sets `sequeless.persistence.adapter` to `postgres` and
+points it at `localhost:5432`. It uses the Temporal server only when `sequeless.automation.adapter`
+is set to `temporal`, which `application.yaml` does not do. `docker compose down -v` tears both down
+along with their volumes.

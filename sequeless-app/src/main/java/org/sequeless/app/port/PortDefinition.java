@@ -7,10 +7,11 @@ import java.util.Objects;
  * property whose value selects an adapter implementing a given port interface.
  *
  * <p>{@link PortRegistry} is constructed with a {@code List<PortDefinition>} — one per port the
- * application exposes for adapter selection. Phase 0 declares exactly one, for {@code
- * sequeless.authz.adapter} / {@link org.sequeless.store.spi.AuthorizationPort}, in {@code
- * org.sequeless.app.config.PortRegistryConfiguration}; later phases add more without changing
- * {@link PortRegistry} itself.
+ * application exposes for adapter selection. The application declares four, in {@code
+ * org.sequeless.app.config.PortRegistryConfiguration}: {@code sequeless.authz.adapter}, {@code
+ * sequeless.ontology.adapter}, {@code sequeless.persistence.adapter} and {@code
+ * sequeless.validation.adapter}. A new port is one more entry there, without changing {@link
+ * PortRegistry} itself.
  *
  * @param property the configuration property whose value names the adapter to use for {@link
  *     #portType()}; must not be blank

@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * Exposes {@link WhoAmI} over HTTP as {@code GET /whoami}.
  *
- * <p>Phase 0 has no inbound identity provider wired up yet, so every request is reported against
+ * <p>No inbound identity provider is wired up yet, so every request is reported against
  * {@link TenantId#DEFAULT} and {@link Principal#ANONYMOUS} — never against the literal strings
  * {@code "default"} or {@code "anonymous"}, so the single-tenant, unauthenticated assumption has
  * exactly one place (the SPI constants themselves) to change later.
