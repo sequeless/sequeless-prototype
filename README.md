@@ -157,7 +157,9 @@ Set 'sequeless.authz.adapter' to one of: permit-all
 
 ### Writing an adapter
 
-1. Implement the port interface from `sequeless-spi`.
+1. Implement the port interface. The port is in a released artifact (for example `org.sequeless.store.spi`)
+   or in `org.sequeless.spi.query` in `sequeless-app`; the [port catalogue](docs/architecture/01-overview.md#port-catalogue)
+   names each one.
 2. Ship a Spring `@AutoConfiguration` class, guarded by
    `@ConditionalOnProperty(name = "sequeless.<port>.adapter", havingValue = "<name>")` and with no
    `matchIfMissing` — the port registry, not Spring, decides what happens when the property is
@@ -167,30 +169,21 @@ Set 'sequeless.authz.adapter' to one of: permit-all
 4. Register an `AdapterDescriptorProvider` in
    `src/main/resources/META-INF/services/org.sequeless.spi.AdapterDescriptorProvider`, so the
    adapter is discoverable via `ServiceLoader` outside of Spring too.
-5. Extend the matching abstract contract test in `sequeless-spi-testkit` — an adapter is
-   considered compliant once it passes the kit.
+5. Extend the matching abstract contract test in the released testkit, for example `AuthorizationContract`
+   in `store-testkit` — an adapter is considered compliant once it passes the kit.
 
-`sequeless-adapter-authz-permitall` is a complete, minimal example of all five steps.
+The permit-all adapter, `org.sequeless.adapter.authz.permitall` in `sequeless-app`, is a complete, minimal
+example of all five steps.
 
 ## Module map
 
 | Module | Responsibility | May depend on |
 |---|---|---|
 | `sequeless-prototype` | Root POM: parent `sequeless-build-parent`, versions, convergence pins, module list, japicmp config | none |
-| `sequeless-spi` | Outbound port interfaces, immutable value types (records), `AdapterDescriptor` for ServiceLoader, `SpiVersion` | `kernel-identity`, `kernel-values`, `ontology-core`, `schema-contract` (JUnit 5 and AssertJ at test scope) |
-| `sequeless-spi-testkit` | Abstract JUnit 5 contract tests per port, plus general test fixtures (the reference ontology fixture is in sequeless-ontology's `ontology-testfixtures`) | `kernel-identity`, `kernel-values`, `sequeless-spi`, `schema-contract`, `behaviour-contract`, `ontology-core`, `ontology-testfixtures`, `filter-core`, `jackson-databind`, `junit-jupiter-api`, `assertj-core` |
-| `sequeless-core` | Use cases (inbound API in `…core.api`), BREAD orchestration, structural validation, state machine interpreter, derivation planner, event emission. Pure Java, records, no Lombok | `kernel-identity`, `kernel-values`, `sequeless-spi`, `ontology-core`, `schema-contract`, `behaviour-contract`, `automation-contract`, `expression-api`, `filter-core`, `jackson-databind`, `slf4j-api` (JUnit 5 and AssertJ at test scope) |
-| `sequeless-adapter-ontology-jena` | Prototype wiring around the released `ontology-jena-adapter`: `JenaOntologyAutoConfiguration`, `JenaOntologyProperties`, `JenaOntologyAdapterDescriptorProvider` and `ShaclValidationAdapterDescriptorProvider` (ServiceLoader descriptors), `ShaclValidationAutoConfiguration`, `ShaclValidationPort` (the SHACL validation adapter) and `ValidationSchemaAdapter`. The Jena 6 ontapi, built-in OWL reasoner, jena-shacl and Turtle import/export are in the released adapter | `kernel-identity`, `kernel-values`, `sequeless-spi`, `ontology-jena-adapter`, `ontology-core`, `schema-contract`, `spring-boot-autoconfigure` (optional), `spring-context`, `spring-beans`, `spring-boot` |
-| `sequeless-adapter-expression-jexl` | `ExpressionPort` via Commons JEXL 3 in a sandboxed, side-effect-free configuration | `sequeless-spi`, JEXL |
-| `sequeless-adapter-authz-permitall` | `AuthorizationPort` that allows everything | `sequeless-spi` |
-| `sequeless-app` | Spring Boot application: REST inbound adapter, wiring, Actuator, OpenAPI, ArchUnit tests, end-to-end tests with Testcontainers | everything above |
+| `sequeless-app` | Spring Boot application: REST inbound adapter, wiring, Actuator, OpenAPI, the host-side adapters and SPI types (`org.sequeless.adapter.*`, `org.sequeless.store.postgres`, `org.sequeless.spi`), ArchUnit tests, end-to-end tests with Testcontainers | the released kernel, ontology, store, query, expression and automation artifacts (see its `pom.xml`) |
 
-In phase 0, `sequeless-spi`, `sequeless-spi-testkit`, `sequeless-core`,
-`sequeless-adapter-authz-permitall` and `sequeless-app` carry real code (the `WhoAmI` use case,
-its `AuthorizationPort` contract test, the permit-all adapter, and the REST/wiring layer that
-serves it). The other five adapter modules are empty shells — a POM and a `package-info.java` —
-reserving their place in the module graph for the phases that give them content. See
-[docs/architecture/01-overview.md](docs/architecture/01-overview.md) for the full port catalogue
+The reactor has one module, `sequeless-app`. Its released Sequeless dependencies are listed in its `pom.xml`.
+See [docs/architecture/01-overview.md](docs/architecture/01-overview.md) for the full port catalogue
 and the boundary rules ArchUnit enforces.
 
 ## Local infrastructure
