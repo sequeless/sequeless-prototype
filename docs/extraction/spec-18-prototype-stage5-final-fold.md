@@ -130,7 +130,7 @@ The target shape, as planned. Each dependency is verified when its unit lands, n
 
 - `store-core`: JDK, `kernel-identity`, `kernel-values`, `ontology-core` 0.1.0 (G2), `schema-contract`, `automation-contract`. No Spring, no Postgres. Its ArchUnit rules move from the host (G3, U8).
 - `store-testkit`: `store-core`, and the contract tests it publishes. No Spring.
-- `store-postgres-jsonb-adapter`: `store-core`, JDBC, Flyway. Owns `db/migration/sequeless/postgres` (V1 to V12). No Spring.
+- `store-postgres-jsonb-adapter`: `store-core`, JDBC, Flyway. Owns `db/migration/sequeless/postgres` (V1 to V12). Spring JDBC and Spring TX are declared at compile scope, and the public constructors of its object, query and outbox stores take `JdbcClient` and `PlatformTransactionManager`.
 - `ontology-postgres-adapter` (in `sequeless-ontology`, U13): `ontology-core`. Test scope only: `store-postgres-jsonb-adapter` 0.1.0 (Q-F). No migration.
 - `sequeless-app` (the host, after the fold): Spring wiring for the store adapter (Q8), the permit-all adapter (Q-C), the Jena adapter, and the Query and automation autoconfigurations.
 - `sequeless-spi` (root): `AdapterDescriptor`, `AdapterDescriptorProvider` and `SpiVersion` until U12d (Q22). Deleted in U12d.
