@@ -13,6 +13,7 @@ import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.Iterator;
 import java.util.jar.JarFile;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -104,8 +105,9 @@ class FatJarServesUiAndApiIT extends PostgresTestcontainersSupport {
             return Path.of(configured);
         }
         try (DirectoryStream<Path> jars = Files.newDirectoryStream(Path.of("target"), "*-exec.jar")) {
-            for (Path jar : jars) {
-                return jar;
+            Iterator<Path> found = jars.iterator();
+            if (found.hasNext()) {
+                return found.next();
             }
         }
         throw new IllegalStateException("No target/*-exec.jar; set -Dsequeless.it.jar");
