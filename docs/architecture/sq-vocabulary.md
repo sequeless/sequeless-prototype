@@ -210,6 +210,22 @@ Notes:
   `"EXTERNAL_SIGNAL"`) — the same casing this table's individuals are matched against on the way
   in, not a separately chosen client-facing spelling.
 
+## Query capability hints (filter and sort)
+
+Two boolean hints decide whether `sequeless-query` lets a property be used as a filter or as a sort key.
+Both are property-only annotations, like `sq:facet` and `sq:searchable`. They are not tied to a numbered phase.
+
+| IRI | RDF type | Domain | Range | Default | Snapshot field |
+|---|---|---|---|---|---|
+| `sq:filterable` | `owl:AnnotationProperty` | `rdf:Property` | `xsd:boolean` | `true` when absent | `PropertyDefinition.filterable()` |
+| `sq:sortable` | `owl:AnnotationProperty` | `rdf:Property` | `xsd:boolean` | absent: `true` exactly when the cardinality maximum is 1 | `PropertyDefinition.sortable()` |
+
+Notes:
+- An asserted hint overrides its default in either direction. `sq:sortable true` makes a multi-valued property sortable; `sq:sortable false` makes a single-valued property unsortable.
+- The sort default is the spec 17 sort rule: a property is sortable when its cardinality maximum is exactly 1 (`docs/extraction/spec-17-prototype-stage4-cutover.md`, line 202). `Cardinality.maxIsExactlyOne()` in `schema-contract` implements it. `sequeless-ontology` issue #21 proposed a default of `false` for `sq:sortable`; the merged rule follows spec 17 instead.
+- Over several subtype definitions of one property that agree, `filterable` and `sortable` hold only when every definition allows them. `query-schema-adapter` applies this rule in `PropertyMapper` (`sequeless-query` PR #29, merged as `3a1437de`).
+- The terms are declared in `sq-schema.ttl`, which `sequeless-ontology` owns (`sequeless-ontology` PR #29, merged as `8e89720`). The adapter reads them into `PropertyDefinition` (schema-contract 0.3.0).
+
 ## Two terms added beyond the brief
 
 The phase-1 brief lists `sq:label`, `sq:displayOrder`, `sq:displayGroup`, `sq:facet`, `sq:indexed`,
@@ -256,6 +272,7 @@ construct on the left, the snapshot field it produces on the right.
 | `sq:label` / `rdfs:label` / IRI local name (in that priority order) | `label()` |
 | `sq:displayOrder` / `sq:displayGroup` / `sq:hidden` | `DisplayHints` |
 | `sq:facet` / `sq:indexed` / `sq:searchable` / `sq:readOnly` / `sq:displayLabel` | matching `PropertyDefinition` boolean flags |
+| `sq:filterable` / `sq:sortable` | `PropertyDefinition.filterable()` / `sortable()`; an absent `sq:filterable` gives `true`, an absent `sq:sortable` gives `Cardinality.maxIsExactlyOne()` (see "Query capability hints") |
 | `sq:abstract` | `TypeDefinition.isAbstract()` |
 | Ontology IRI (`owl:Ontology` subject) | `Schema.ontologyIri()` |
 | `owl:versionIRI` | `Schema.versionIri()` |
