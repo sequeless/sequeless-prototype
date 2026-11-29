@@ -15,7 +15,7 @@ import org.sequeless.store.core.statemachine.TransitionAvailability;
 public record TransitionResponse(String name, boolean available, String reason) {
 
     /**
-     * @param availability the core's computed availability; must not be {@code null}
+     * @param availability the store core's computed availability; must not be {@code null}
      * @return the {@link TransitionResponse} rendering of {@code availability}
      */
     static TransitionResponse from(TransitionAvailability availability) {

@@ -1,8 +1,9 @@
-# Local infrastructure for Sequeless phase 0 and beyond.
+# Local infrastructure for Sequeless: PostgreSQL 18 and a Temporal dev server.
 #
-# Nothing in the application talks to either of these services today. They exist so the
-# infrastructure Phases 2 (PostgreSQL persistence) and 5 (Temporal automation) will need is
-# already in place and verified working; sequeless-app has no wiring to either yet.
+# The application uses PostgreSQL by default: application.yaml sets
+# sequeless.persistence.adapter to postgres and points it at localhost:5432. It uses Temporal only
+# when sequeless.automation.adapter is temporal, which application.yaml does not set, so a default
+# run does not need the temporal service. See the "Local infrastructure" section of README.md.
 #
 # Notes verified empirically against the actual images (do not "fix" these without re-checking):
 #   - PostgreSQL 18 moved its data directory. The image declares VOLUME /var/lib/postgresql (not
