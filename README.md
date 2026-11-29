@@ -16,8 +16,9 @@ running, and swapping adapters.
 
 - JDK 25
 - Maven 3.9+
-- Docker (only needed for the local infrastructure in `docker-compose.yml`; the app does not talk
-  to it yet)
+- Docker: for the local infrastructure in `docker-compose.yml` (PostgreSQL 18, which the app uses by
+  default, and a Temporal dev server, which only `sequeless.automation.adapter=temporal` uses), and
+  for the Testcontainers tests
 
 ## Build
 

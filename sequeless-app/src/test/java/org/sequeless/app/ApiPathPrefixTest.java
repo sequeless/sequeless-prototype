@@ -27,11 +27,10 @@ import org.springframework.test.web.servlet.client.RestTestClient;
  * package-scoped predicate over {@code org.sequeless.app.rest} rather than to every {@code
  * @RestController} in the application.
  *
- * <p>These tests currently FAIL: the prefixing behaviour they assert is not implemented yet. They
- * are written test-first on purpose so that when the later implementation lands, the full contract
- * (prefixed endpoints resolve; legacy unprefixed paths are gone; encoded-IRI, bracket-filter,
- * springdoc, and actuator behaviour are preserved under the prefix) is already executable and
- * enforced. Do not "fix" these tests by weakening the assertions; implement the behaviour.
+ * <p>These tests pin the path-prefix contract implemented by {@code ApiPathPrefixConfiguration}:
+ * prefixed endpoints resolve; legacy unprefixed paths are gone; encoded-IRI, bracket-filter,
+ * springdoc, and actuator behaviour are preserved under the prefix. Do not "fix" these tests by
+ * weakening the assertions.
  *
  * <p>Extends {@link PostgresTestcontainersSupport} for the same reason every other {@code
  * @SpringBootTest} in this module does: {@code sequeless.persistence.adapter=postgres} is baked
@@ -80,8 +79,8 @@ class ApiPathPrefixTest extends PostgresTestcontainersSupport {
                 .returnResult()
                 .getResponseBody();
 
-        // WhoAmIController is single-tenant in Phase 0: tenant is always TenantId.DEFAULT ("default"),
-        // as WhoAmIEndToEndTest asserts for the unprefixed URL this test replaces.
+        // WhoAmIController is single-tenant: tenant is always TenantId.DEFAULT ("default"), as
+        // WhoAmIEndToEndTest also asserts.
         // Read as String and parse with a Jackson 2 ObjectMapper, as the sibling end-to-end tests do:
         // Boot 4's RestTestClient converts bodies with Jackson 3 (tools.jackson), which cannot
         // construct the Jackson 2 JsonNode type this module's tests use.
