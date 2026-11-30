@@ -1,16 +1,10 @@
 # Sequeless
 
-Sequeless is a hexagonal, ontology-driven business-object platform: an OWL ontology (stored as
-Turtle, loaded into Apache Jena) describes which business object types exist, their properties,
-relationships, validation shapes and state machines, and the platform serves generic Browse,
-Read, Edit, Add and Delete behaviour for every type it describes — no per-type code. This
-repository is the Sequeless API: a Spring Boot application that loads the ontology into Jena,
-validates objects against its SHACL shapes, stores them in PostgreSQL, and serves them over REST
-under `/api`. Each outbound port is bound to an adapter by configuration (see "Swapping an adapter
-by property" below), and Actuator health and OpenAPI docs are served alongside.
+Sequeless is a platform for business objects. An Ontology defines the object types, their properties, relationships and rules. The platform keeps the state of the objects and serves Browse, Read, Edit, Add and Delete for every type. You do not write code for each type.
 
-See [docs/architecture/](docs/architecture/) for the full design; this file only covers building,
-running, and swapping adapters.
+This repository is the Sequeless API, a Spring Boot application. It loads the Ontology, checks each object against its rules and stores objects in PostgreSQL. It serves them over REST under `/api`. Each outbound port uses one adapter, which you choose by configuration.
+
+See [docs/architecture/](docs/architecture/) for the full design.
 
 ## Prerequisites
 
@@ -150,12 +144,12 @@ mvn -pl sequeless-app spring-boot:run -Dspring-boot.run.arguments=--sequeless.au
 `sequeless.authz.adapter`):
 
 ```
-SEQUELESS_AUTHZ_ADAPTER=permit-all java -jar sequeless-app/target/sequeless-app-0.1.0-SNAPSHOT.jar
+SEQUELESS_AUTHZ_ADAPTER=permit-all java -jar sequeless-app/target/sequeless-app-0.1.0-SNAPSHOT-exec.jar
 ```
 
 Naming an adapter that isn't on the classpath fails startup fast, with a Spring Boot failure
 analysis report instead of a raw stack trace. Actual output from
-`java -jar sequeless-app/target/sequeless-app-0.1.0-SNAPSHOT.jar --sequeless.authz.adapter=missing`:
+`java -jar sequeless-app/target/sequeless-app-0.1.0-SNAPSHOT-exec.jar --sequeless.authz.adapter=missing`:
 
 ```
 ***************************
@@ -180,13 +174,13 @@ Set 'sequeless.authz.adapter' to one of: permit-all
    `@ConditionalOnProperty(name = "sequeless.<port>.adapter", havingValue = "<name>")`. Leave out
    `matchIfMissing` for a port the registry checks at startup: the port registry, not Spring,
    decides what happens when its property is absent or ambiguous. Add `matchIfMissing = true` only
-   where the adapter should be the default when the property is unset, as the Postgres query and
+   where the adapter is the default when the property is unset, as the Postgres query and
    outbox adapters do.
 3. Register that class in
    `src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports`.
 4. Register an `AdapterDescriptorProvider` in
    `src/main/resources/META-INF/services/org.sequeless.spi.AdapterDescriptorProvider`, so the
-   adapter is discoverable via `ServiceLoader` outside of Spring too.
+   adapter is discoverable by `ServiceLoader` outside of Spring too.
 5. Extend the matching abstract contract test in the released testkit, for example `AuthorizationContract`
    in `store-testkit` — an adapter is considered compliant once it passes the kit.
 
@@ -195,12 +189,20 @@ example of all five steps.
 
 ## Module map
 
-| Module | Responsibility | May depend on |
-|---|---|---|
-| `sequeless-prototype` | Root POM: parent `sequeless-build-parent`, versions, convergence pins, module list, japicmp config | none |
-| `sequeless-app` | Spring Boot application: REST inbound adapter, wiring, Actuator, OpenAPI, the host-side adapters and SPI types (`org.sequeless.adapter.*`, `org.sequeless.store.postgres`, `org.sequeless.spi`), ArchUnit tests, end-to-end tests with Testcontainers | the released kernel, ontology, store, query, expression and automation artifacts (see its `pom.xml`) |
+The root reactor has one module, `sequeless-app`. It is a Spring Boot application. The `sequeless-bom` import in the root `pom.xml` sets the versions of the released artifacts below.
 
-The reactor has one module, `sequeless-app`. Its released Sequeless dependencies are listed in its `pom.xml`.
+`sequeless-app` depends on these released artifacts of the `org.sequeless` group, grouped by artifact prefix:
+
+| Prefix | Artifacts |
+|---|---|
+| `kernel-*` | `kernel-identity`, `kernel-values` |
+| `ontology-*` | `ontology-core`, `ontology-jena-adapter`, `ontology-testfixtures` (test scope) |
+| `store-*` | `store-core`, `store-postgres-jsonb-adapter`, `store-testkit` (test scope) |
+| `query-*` | `query-core`, `query-field`, `query-schema-adapter`, `query-postgres-jsonb-adapter`, `query-spring-boot-autoconfig`, `query-testkit` (test scope) |
+| `automation-*` | `automation-api`, `automation-core`, `automation-contract`, `automation-inprocess-adapter`, `automation-temporal-adapter`, `automation-spring-boot-autoconfig` |
+| `expression-*` | `expression-api`, `expression-spring-boot-autoconfig` |
+| Other | `schema-contract`, `behaviour-contract` |
+
 See [docs/architecture/01-overview.md](docs/architecture/01-overview.md) for the full port catalogue
 and the boundary rules ArchUnit enforces.
 
@@ -215,3 +217,12 @@ uses PostgreSQL by default: `application.yaml` sets `sequeless.persistence.adapt
 points it at `localhost:5432`. It uses the Temporal server only when `sequeless.automation.adapter`
 is set to `temporal`, which `application.yaml` does not do. `docker compose down -v` tears both down
 along with their volumes.
+
+## Documentation
+
+- [Overview index](docs/overview/index.md): the reading map for the project overview.
+- [Ontology](docs/overview/ontology.md): the business concepts and how they map to technical terms.
+- [SPI contract](docs/overview/contracts/spi.md): the ports, their adapters and their test coverage.
+- [REST API contract](docs/overview/contracts/rest-api.md): the endpoints, the ETag rules and the errors.
+- [Repository landscape](docs/overview/repository-landscape.md): the repositories and how they depend on each other.
+- [Direction](docs/overview/direction.md): the current state of the project and its open work.
