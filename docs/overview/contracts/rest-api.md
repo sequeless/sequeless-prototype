@@ -1,0 +1,216 @@
+# REST API contract
+
+Status: this page shows origin/main at df7cb6b.
+
+Four controllers serve the REST API. They are in `sequeless-app/src/main/java/org/sequeless/app/rest/`. Every path has the prefix `/api` by default. The prefix is set by `sequeless.api.base-path` (`sequeless-app/src/main/resources/application.yaml:9`).
+
+The line numbers in the endpoint table point at the controller method's mapping annotation.
+
+## Endpoints
+
+The rows follow the controller method order: Objects, Types, Ontology and WhoAmI. The status codes come only from each method's `@ApiResponse` annotations and the codes that its body returns directly. The global codes are in the next section.
+
+| Method | Path | Controller method | Request | Response | Status codes |
+|---|---|---|---|---|---|
+| GET | `/api/objects/{type}` | `ObjectsController.browse` (line 152) | Query parameters `page`, `size`, `q`, `sort`, `facets` and `filter[<property>][<op>]` | `QueryResultResponse` | 200, 400, 404 |
+| GET | `/api/objects/{type}/{id}` | `ObjectsController.read` (line 272) | None | `BusinessObjectResponse`, with `ETag` | 200, 404 |
+| POST | `/api/objects/{type}` | `ObjectsController.add` (line 298) | `CreateObjectRequest` | `BusinessObjectResponse`, with `Location` and `ETag` | 201, 400, 404 |
+| PUT | `/api/objects/{type}/{id}` | `ObjectsController.edit` (line 340) | `UpdateObjectRequest`, and optional `If-Match` | `BusinessObjectResponse`, with `ETag` | 200, 400, 404, 409, 428 |
+| DELETE | `/api/objects/{type}/{id}` | `ObjectsController.delete` (line 375) | Optional `If-Match` | None | 204, 404, 409 |
+| GET | `/api/objects/{type}/{id}/transitions` | `ObjectsController.transitions` (line 408) | None | `List<TransitionResponse>` | 200, 404 |
+| POST | `/api/objects/{type}/{id}/transitions/{name}` | `ObjectsController.fireTransition` (line 476) | Optional `TransitionRequest`, and optional `If-Match` | `BusinessObjectResponse`, with `ETag` | 200, 404, 409, 428 |
+| POST | `/api/objects/{type}/{id}/signals/{name}` | `ObjectsController.signal` (line 525) | Optional JSON object. The body is accepted but not used. | None | 202, 400, 404, 409 |
+| GET | `/api/types` | `TypesController.listTypes` (line 44) | None | `List<TypeSummaryResponse>` | 200 (return value, no annotation) |
+| GET | `/api/types/{nameOrIri}` | `TypesController.describeType` (line 60) | None | `TypeDetailResponse` | 200 (return value, no annotation) |
+| POST | `/api/types/reload` | `TypesController.reload` (line 71) | None | `OntologyReportResponse` | 200 (return value, no annotation) |
+| POST | `/api/ontology` | `OntologyController.importOntology` (line 64) | `text/turtle` body | `OntologyImportResponse` | 200, 422 |
+| GET | `/api/ontology` | `OntologyController.exportOntology` (line 78) | None | `text/turtle` | 200 |
+| GET | `/api/whoami` | `WhoAmIController.whoAmi` (line 37) | None | `WhoAmIResponse` | 200 (return value, no annotation) |
+
+## Global errors
+
+Every endpoint can return the global codes below, because `ApiExceptionAdvice` applies to all four controllers.
+
+The advice class is `sequeless-app/src/main/java/org/sequeless/app/rest/ApiExceptionAdvice.java`. Each `ProblemDetail` row names its problem type as a suffix of `https://sequeless.dev/problems/`.
+
+| Exception | Status | Body |
+|---|---|---|
+| `OntologyException` | 422 | `OntologyReportResponse`, built from the exception report |
+| `TypeNotFoundException` | 404 | `ErrorResponse` with the exception message |
+| `AuthorizationException` | 403 | `ErrorResponse` with the decision reason |
+| `ValidationException` | 400 | `ProblemDetail`, type `validation`, with `source` (`structural` or `shacl`) and a `violations` array |
+| `InvalidQueryException` (store core API) | 400 | `ProblemDetail`, type `invalid-query`, with a `violations` array |
+| `InvalidQueryException` (query API) | 400 | `ProblemDetail`, type `invalid-query`, with a `violations` array that has no property names |
+| `ObjectNotFoundException` | 404 | `ProblemDetail`, type `object-not-found` |
+| `StaleObjectException` | 409 | `ProblemDetail`, type `stale-object`, with `expectedVersion` |
+| `PreconditionRequiredException` | 428 | `ProblemDetail`, type `precondition-required` |
+| `PreconditionMismatchException` | 400 | `ProblemDetail`, type `bad-request` |
+| `TransitionNotAvailableException` | 409 | `ProblemDetail`, type `transition-not-available`, with `transitionName` |
+| `UnknownSignalException` | 400 | `ProblemDetail`, type `unknown-signal`, with `typeIri` and `signalName` |
+
+## ETag and If-Match
+
+These rules describe the controllers as they are implemented on origin/main.
+
+1. An object response carries an `ETag` header. The header value is the version in decimal. GET by id, POST, PUT and the transition POST set it. The browse GET and the transition list GET do not.
+2. The client sends the expected version in the body or in `If-Match`. The body field is `version` for PUT and `expectedVersion` for the transition POST. The controller removes one pair of surrounding double quotes from `If-Match`, then reads the rest as a decimal number.
+3. If the body version and the `If-Match` value both exist and differ, the request fails with 400.
+4. PUT and the transition POST return 428 when neither a body version nor `If-Match` is present.
+5. DELETE does not require a version. Without `If-Match`, it deletes the stored version. With `If-Match`, a stored version that differs gives 409.
+6. A stored version that differs from the expected version gives 409 with the problem type `stale-object`.
+7. POST returns the `ETag` of the created version. The method Javadoc says that this version is always 1.
+8. The signal POST neither reads nor returns a version. It returns 202 with no `ETag`.
+
+## Sequence diagrams
+
+### Browse and Read
+
+Browse and Read both read the schema and behaviour sources. The browse port and the read port then answer the query.
+
+```mermaid
+sequenceDiagram
+    participant OC as "Objects Controller"
+    participant OQS as "Object Query Service"
+    participant MMS as "Meta Model Service"
+    participant SS as "Schema Source"
+    participant BS as "Behaviour Source"
+    participant AP as "Authorization Port"
+    participant BP as "Browse Port"
+    participant RP as "Read Port"
+
+    Note over OC: "GET /api/objects/{type}"
+    OC->>OQS: "browse(scope, type, browseQuery)"
+    OQS->>SS: "read by SchemaAndBehaviour.read"
+    OQS->>BS: "read by SchemaAndBehaviour.read"
+    OQS->>BP: "browse(scope, schema, spiQuery)"
+    BP-->>OQS: "QueryResult"
+    OQS-->>OC: "QueryResult"
+    OC->>MMS: "describeType(scope, type)"
+    MMS->>SS: "read by SchemaAndBehaviour.read"
+    MMS->>BS: "read by SchemaAndBehaviour.read"
+    MMS->>AP: "decide(scope, READ, type IRI)"
+    AP-->>MMS: "AccessDecision"
+    MMS-->>OC: "TypeDescription"
+    Note over OC: "200 with QueryResultResponse"
+
+    Note over OC: "GET /api/objects/{type}/{id}"
+    OC->>OQS: "read(scope, type, ObjectId)"
+    OQS->>SS: "read by SchemaAndBehaviour.read"
+    OQS->>BS: "read by SchemaAndBehaviour.read"
+    OQS->>RP: "read(scope, ReadRequest)"
+    RP-->>OQS: "ObjectView"
+    OQS-->>OC: "ObjectView"
+    OC->>MMS: "describeType(scope, type)"
+    MMS->>AP: "decide(scope, READ, type IRI)"
+    AP-->>MMS: "AccessDecision"
+    MMS-->>OC: "TypeDescription"
+    Note over OC: "200 with ETag"
+```
+
+### Add and Edit
+
+Add and Edit call the Business Object Service. The service applies the write. The controller then reads the type description to render the response.
+
+```mermaid
+sequenceDiagram
+    participant OC as "Objects Controller"
+    participant BOS as "Business Object Service"
+    participant MMS as "Meta Model Service"
+    participant AP as "Authorization Port"
+
+    Note over OC: "POST /api/objects/{type}"
+    OC->>BOS: "add(scope, type, properties)"
+    BOS-->>OC: "BusinessObject"
+    OC->>MMS: "describeType(scope, type)"
+    MMS->>AP: "decide(scope, READ, type IRI)"
+    AP-->>MMS: "AccessDecision"
+    MMS-->>OC: "TypeDescription"
+    Note over OC: "201 with Location and ETag"
+
+    Note over OC: "PUT /api/objects/{type}/{id}"
+    Note over OC: "resolveExpectedVersion(body version, If-Match)"
+    OC->>BOS: "edit(scope, type, ObjectId, expectedVersion, properties)"
+    BOS-->>OC: "BusinessObject"
+    OC->>MMS: "describeType(scope, type)"
+    MMS->>AP: "decide(scope, READ, type IRI)"
+    AP-->>MMS: "AccessDecision"
+    MMS-->>OC: "TypeDescription"
+    Note over OC: "200 with ETag"
+```
+
+### Transition with outbox
+
+The transition call writes the object update and the outbox row in one commit. The outbox relay then reads that row in a later poll. The relay is a scheduled host class, so it is not a participant of the request.
+
+```mermaid
+sequenceDiagram
+    participant OC as "Objects Controller"
+    participant TS as "Transition Service"
+    participant MMS as "Meta Model Service"
+    participant AP as "Authorization Port"
+
+    Note over OC: "POST /api/objects/{type}/{id}/transitions/{name}"
+    Note over OC: "resolveExpectedVersion(body version, If-Match)"
+    OC->>TS: "fire(scope, type, ObjectId, name, expectedVersion)"
+    Note over TS: "Object update and TransitionFired row commit together"
+    TS-->>OC: "BusinessObject"
+    OC->>MMS: "describeType(scope, type)"
+    MMS->>AP: "decide(scope, READ, type IRI)"
+    AP-->>MMS: "AccessDecision"
+    MMS-->>OC: "TypeDescription"
+    Note over OC: "200 with ETag"
+    Note over TS: "Later, OutboxRelay calls claimNext, recompute and ingest on the row"
+```
+
+### Signal 202
+
+The signal call returns before its actions run. The controller returns 202 when the call returns.
+
+```mermaid
+sequenceDiagram
+    participant OC as "Objects Controller"
+    participant TS as "Transition Service"
+
+    Note over OC: "POST /api/objects/{type}/{id}/signals/{name}"
+    OC->>TS: "signal(scope, type, ObjectId, name, body)"
+    Note over TS: "Transition applied, and its TransitionFired row committed"
+    TS-->>OC: "returns after the transition is applied"
+    Note over OC: "202 with no body"
+    Note over TS: "Actions run after the reply"
+```
+
+## Transition request lifecycle
+
+This diagram shows the lifecycle of one transition request. It does not show the state machine of an object type.
+
+```mermaid
+stateDiagram-v2
+    state "Request Received" as Received
+    state "Version Missing" as VersionMissing
+    state "Version Mismatch" as VersionMismatch
+    state "Version Resolved" as VersionResolved
+    state "Conflict or Unavailable" as Conflict
+    state "Transition Applied" as Applied
+    state "Outbox Row Claimed" as OutboxClaimed
+    state "Event Ingested" as Ingested
+
+    [*] --> Received
+    Received --> VersionMissing: PUT or transition POST with no body version and no If-Match (428)
+    Received --> VersionMismatch: body version differs from If-Match (400)
+    Received --> VersionResolved: one expected version present
+    Received --> Applied: signal POST with a known signal name (202)
+    VersionResolved --> Conflict: stored version differs or transition not available (409)
+    VersionResolved --> Applied: transition fires (200)
+    Applied --> OutboxClaimed: OutboxRelay claims the TransitionFired row
+    OutboxClaimed --> Ingested: AutomationPort ingests the event
+    VersionMissing --> [*]
+    VersionMismatch --> [*]
+    Conflict --> [*]
+    Ingested --> [*]
+```
+
+## OpenAPI
+
+The OpenAPI document is generated at runtime by springdoc, at `/v3/api-docs`. The build declares `springdoc-openapi-starter-webmvc-ui` (`pom.xml:137-139`).
+
+origin/main sets no path override. `application.yaml` has only a comment near line 8. The comment says that springdoc is not affected by the `/api` prefix.
