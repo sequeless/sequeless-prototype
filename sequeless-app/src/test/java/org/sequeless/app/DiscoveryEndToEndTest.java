@@ -99,14 +99,14 @@ class DiscoveryEndToEndTest extends PostgresTestcontainersSupport {
     void entryPointLinksToApiDocumentation() throws Exception {
         JsonNode apiDocumentation = fetchJson(ENTRY_PATH).get("hydra:apiDocumentation");
 
-        assertThat(apiDocumentation.get("@id").asText()).endsWith(DOC_PATH);
+        assertThat(apiDocumentation.get("@id").asText()).isEqualTo(DOC_PATH);
     }
 
     @Test
     void apiDocumentationLinksToEntryPoint() throws Exception {
         JsonNode entrypoint = fetchJson(DOC_PATH).get("hydra:entrypoint");
 
-        assertThat(entrypoint.get("@id").asText()).endsWith(ENTRY_PATH);
+        assertThat(entrypoint.get("@id").asText()).isEqualTo(ENTRY_PATH);
     }
 
     private void assertServedAsJsonLd(String path) {
