@@ -1,8 +1,8 @@
 # Sequeless
 
-Sequeless is a platform for business objects. An Ontology defines the object types, their properties, relationships and rules. The platform keeps the state of the objects and serves Browse, Read, Edit, Add and Delete for every type. You do not write code for each type.
+Sequeless is a platform for business objects. An Ontology defines the object types, their properties, relationships and rules. The platform keeps the state of the objects and serves Browse, Read, Edit, Add and Delete for every type through one generic REST API.
 
-This repository is the Sequeless API, a Spring Boot application. It loads the Ontology, checks each object against its rules and stores objects in PostgreSQL. It serves them over REST under `/api`. Each outbound port uses one adapter, which you choose by configuration.
+This repository is the Sequeless API, a Spring Boot application. It loads the Ontology, checks each object against its SHACL shapes and stores objects in PostgreSQL. It serves them over REST under `/api`. Each outbound port uses one adapter, which you choose by configuration.
 
 See [docs/architecture/](docs/architecture/) for the full design.
 
@@ -20,7 +20,7 @@ See [docs/architecture/](docs/architecture/) for the full design.
 mvn -B verify
 ```
 
-`mvn -B verify` alone builds an API-only jar. To serve the UI from the same jar, build the UI first:
+`mvn -B verify` alone builds the API without the UI, and non-API paths return a plain 404. To serve the UI from the same jar, build the UI first:
 
 ```
 npm run build:ui && mvn -B verify
@@ -60,11 +60,12 @@ $ curl localhost:8080/api/whoami
 {"tenant":"default","principal":"anonymous","displayName":"anonymous","roles":[],"decision":{"allowed":true,"reason":"permit-all adapter: all requests are allowed"}}
 
 $ curl localhost:8080/actuator/health
-{"groups":["liveness","readiness"],"status":"UP"}
 ```
 
+Actuator exposes only the `health` endpoint.
+
 No inbound identity provider is wired up yet, so every request is reported against the default
-tenant and an anonymous principal — that's expected, not a bug.
+tenant and an anonymous principal. This is the single-tenant, unauthenticated assumption.
 
 ### Develop the UI
 
@@ -92,7 +93,7 @@ you already have one):
 </settings>
 ```
 
-Without that entry, Maven cannot download the parent.
+Maven uses this entry to download the parent.
 
 Then run the API and the Angular dev server in two terminals. The dev server proxies `/api`, `/actuator`
 and `/v3/api-docs` to the API on port 8080 (`sequeless-ui/proxy.conf.json`). The API needs PostgreSQL
@@ -125,8 +126,7 @@ examples below use `sequeless.authz.adapter`.
 
 The property can be set the same way as any Spring Boot property — pick one:
 
-**`application.yaml`** (this is what ships in `sequeless-app/src/main/resources/application.yaml`
-today):
+**`application.yaml`** (the shipped `sequeless-app/src/main/resources/application.yaml` sets it this way):
 
 ```yaml
 sequeless:
@@ -140,27 +140,19 @@ sequeless:
 mvn -pl sequeless-app spring-boot:run -Dspring-boot.run.arguments=--sequeless.authz.adapter=permit-all
 ```
 
-**Environment variable** (Spring's relaxed binding maps `SEQUELESS_AUTHZ_ADAPTER` to
-`sequeless.authz.adapter`):
+**Environment variable**:
 
 ```
 SEQUELESS_AUTHZ_ADAPTER=permit-all java -jar sequeless-app/target/sequeless-app-0.1.0-SNAPSHOT-exec.jar
 ```
 
-Naming an adapter that isn't on the classpath fails startup fast, with a Spring Boot failure
-analysis report instead of a raw stack trace. Actual output from
-`java -jar sequeless-app/target/sequeless-app-0.1.0-SNAPSHOT-exec.jar --sequeless.authz.adapter=missing`:
+Naming an adapter the registry does not know fails startup fast. Spring Boot's failure analysis
+reports the problem instead of a raw stack trace. Run
+`java -jar sequeless-app/target/sequeless-app-0.1.0-SNAPSHOT-exec.jar --sequeless.authz.adapter=missing`.
+The description and the action are:
 
 ```
-***************************
-APPLICATION FAILED TO START
-***************************
-
-Description:
-
 Property 'sequeless.authz.adapter' is set to 'missing', which is not a known AuthorizationPort adapter. Available adapters: [permit-all]
-
-Action:
 
 Set 'sequeless.authz.adapter' to one of: permit-all
 ```
@@ -182,7 +174,7 @@ Set 'sequeless.authz.adapter' to one of: permit-all
    `src/main/resources/META-INF/services/org.sequeless.spi.AdapterDescriptorProvider`, so the
    adapter is discoverable by `ServiceLoader` outside of Spring too.
 5. Extend the matching abstract contract test in the released testkit, for example `AuthorizationContract`
-   in `store-testkit` — an adapter is considered compliant once it passes the kit.
+   in `store-testkit`. The contract lists the requirements every adapter must meet.
 
 The permit-all adapter, `org.sequeless.adapter.authz.permitall` in `sequeless-app`, is a complete, minimal
 example of all five steps.
@@ -217,12 +209,3 @@ uses PostgreSQL by default: `application.yaml` sets `sequeless.persistence.adapt
 points it at `localhost:5432`. It uses the Temporal server only when `sequeless.automation.adapter`
 is set to `temporal`, which `application.yaml` does not do. `docker compose down -v` tears both down
 along with their volumes.
-
-## Documentation
-
-- [Overview index](docs/overview/index.md): the reading map for the project overview.
-- [Ontology](docs/overview/ontology.md): the business concepts and how they map to technical terms.
-- [SPI contract](docs/overview/contracts/spi.md): the ports, their adapters and their test coverage.
-- [REST API contract](docs/overview/contracts/rest-api.md): the endpoints, the ETag rules and the errors.
-- [Repository landscape](docs/overview/repository-landscape.md): the repositories and how they depend on each other.
-- [Direction](docs/overview/direction.md): the current state of the project and its open work.
