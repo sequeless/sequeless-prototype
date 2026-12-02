@@ -99,6 +99,8 @@ The edges come from the direct dependencies in each repository's `pom.xml` files
 
 ## BOM pins
 
+This section reads from outside the snapshot. The 0.6.0 pins come from the `sequeless-bom` tag `sequeless-bom-v0.6.0` in `sequeless-build`. The tags and tag dates come from the GitHub tags API, read on 2026-12-02. Maven Central was not checked.
+
 The prototype imports `sequeless-bom` in its root `pom.xml` (lines 53 to 57). It pins sequeless-bom **0.6.0**. That is the BOM version the prototype uses.
 
 The latest sequeless-bom tag is **sequeless-bom-v0.9.0**. The prototype does not use it. The table below compares the 0.6.0 pins with the highest tags, not with 0.9.0.
@@ -123,11 +125,11 @@ The table lists each consumed artifact whose 0.6.0 pin differs from its highest 
 | `store-postgres-jsonb-adapter` | `sequeless-store` | compile | 0.1.0 | 0.2.0 | 2026-11-29 |
 | `store-testkit` | `sequeless-store` | test | 0.1.0 | 0.2.0 | 2026-11-29 |
 
-Consumed artifacts are the 24 `org.sequeless` artifacts that `sequeless-app/pom.xml` declares. The prototype does not set their versions, so the BOM sets them. Thirteen of the 24 differ from their highest tag. The other 11 pins equal their highest tag.
+Consumed artifacts are the 24 `org.sequeless` dependencies that `sequeless-app/pom.xml` declares on df7cb6b (counted in that file). The prototype does not set their versions, so the BOM sets them. Thirteen of the 24 differ from their highest tag. The other 11 pins equal their highest tag.
 
 Dates are committer dates of the tagged commit, in UTC. The tags API gives no tag date.
 
-The tag `sequeless-bom-v0.9.0` also pins five `sequeless-ontology` artifacts at versions that no tag names. Those artifacts are `automation-contract`, `behaviour-contract`, `ontology-core` and `ontology-testfixtures` at 0.2.1, and `ontology-postgres-adapter` at 0.1.1.
+The tag `sequeless-bom-v0.9.0` also pins five `sequeless-ontology` artifacts at versions that no tag names. Those artifacts are `automation-contract`, `behaviour-contract`, `ontology-core` and `ontology-testfixtures` at 0.2.1, and `ontology-postgres-adapter` at 0.1.1. This describes the 0.9.0 BOM, not the prototype. "No tag names" means the named tag (for example `ontology-core-v0.2.1`) does not exist in `sequeless-ontology`, checked on 2026-12-02 with the GitHub refs API. `ontology-postgres-adapter` is not one of the 24 artifacts the prototype consumes.
 
 The root `pom.xml` sets the parent `sequeless-build-parent` to 0.1.2 (lines 7 and 8). The highest tag is 0.1.3. A parent is not a BOM pin, so the table omits it.
 
