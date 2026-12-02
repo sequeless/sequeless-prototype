@@ -37,4 +37,4 @@ These were open on the 2026-11-14 record and are still open on main. They are no
 
 ## Kept docs
 
-The spec 13 plan files and `prefactor-plan.md` are kept, because live pointers name each one. The handoff lists each file and its pointer.
+The spec 13 plan files and `resume-plan-spec13.md` were removed as landed plans. The handoff links each last version. `prefactor-plan.md` is kept: it was superseded and never built.
