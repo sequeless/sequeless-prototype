@@ -137,14 +137,14 @@ Each row names the type that origin/main uses for one business concept. Released
 | Source | no code counterpart | None | Not named in spec 18 |
 | Integration flow | no code counterpart | None | Not named in spec 18 |
 | Side effect | `Action`. `ActionExecutor` applies it through `applyAction`. The action kinds are `sq:SetProperty`, `sq:CreateObject`, `sq:Webhook` and `sq:Log` (`docs/architecture/sq-vocabulary.md:109-111`) | Released `automation-contract`, package `org.sequeless.ontology.automation.api` (spec 11, line 82). Import: `sequeless-app/src/main/java/org/sequeless/app/automation/FailureRecordingActionExecutor.java:8`. `ActionExecutor` comes from released `automation-api`, import at `FailureRecordingActionExecutor.java:4`. `applyAction` takes an `Action` at line 40 | Not named in spec 18 |
-| Expression | `ExpressionPort`, which has `evaluate(String, ExpressionContext)` | Released `expression-api`, package `org.sequeless.expression.api` (spec 09, line 41). Import: `sequeless-app/src/main/java/org/sequeless/app/config/CoreConfiguration.java:14`. Method shape: `sequeless-app/src/test/java/org/sequeless/app/automation/CreateObjectRetryProofTest.java:324` | Not named in spec 18 |
+| Expression | `ExpressionPort`, which has `evaluate(String, ExpressionContext)` | Released `expression-api` (spec 09, line 25), package `org.sequeless.expression.api` (spec 09, line 41). Import: `sequeless-app/src/main/java/org/sequeless/app/config/CoreConfiguration.java:14`. Method shape: `sequeless-app/src/test/java/org/sequeless/app/automation/CreateObjectRetryProofTest.java:324` | Not named in spec 18 |
 | Template | no code counterpart | None | Not named in spec 18 |
 | Signature | no code counterpart | None | Not named in spec 18 |
 | Dialect | no code counterpart | None | Not named in spec 18 |
 
 Q numbers refer to section 2 of [spec 18](../extraction/spec-18-prototype-stage5-final-fold.md). Spec 18 lists units U2 to U14 as done (lines 157 to 175). The last column shows "Not named in spec 18" where the spec names no target.
 
-The package-to-artifact pairs come from [spec 09](../extraction/spec-09-prototype-stage2-cutover.md) (line 41, `expression-api`), [spec 11](../extraction/spec-11-sequeless-ontology.md) (lines 80 to 83, the contract modules and `ontology-core`), [spec 17](../extraction/spec-17-prototype-stage4-cutover.md) (lines 27, 50, 134 and 137) and [spec 18](../extraction/spec-18-prototype-stage5-final-fold.md) (lines 24, 28 and 101). The pair for `query-field` is not confirmed. No document at df7cb6b names it.
+The package-to-artifact pairs come from [spec 09](../extraction/spec-09-prototype-stage2-cutover.md) (lines 25 and 41, `expression-api`), [spec 11](../extraction/spec-11-sequeless-ontology.md) (lines 80 to 83, the contract modules and `ontology-core`), [spec 17](../extraction/spec-17-prototype-stage4-cutover.md) (lines 27, 50, 134 and 137) and [spec 18](../extraction/spec-18-prototype-stage5-final-fold.md) (lines 24, 28 and 101). The pair for `query-field` is not confirmed. No document at df7cb6b names it.
 
 ## Terms with no code counterpart
 
