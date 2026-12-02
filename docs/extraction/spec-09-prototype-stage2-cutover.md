@@ -102,7 +102,7 @@ Quoted from issue #37, with status at this branch's base:
 ## 8. ADRs
 
 - None new in this spec.
-- The decisions it relies on are recorded in [spec 8](spec-08-sequeless-expression.md) and in issue [#23](https://github.com/sequeless/sequeless-prototype/issues/23).
+- The decisions it relies on are recorded in [spec 8](https://github.com/sequeless/sequeless-prototype/blob/df7cb6b2e3a894caafc3c8b3ed11a80cd712bc91/docs/extraction/spec-08-sequeless-expression.md) and in issue [#23](https://github.com/sequeless/sequeless-prototype/issues/23).
 
 ## 9. Open questions
 

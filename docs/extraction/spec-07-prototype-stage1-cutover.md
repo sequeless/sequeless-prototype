@@ -46,7 +46,7 @@ The list is from `git diff --diff-filter=D` between `5d2df27` and `193d0b8`.
 
 ### 3.2 `Principal` shape (spec 4, already on `main`)
 
-`Principal` is `(id, roles)`. That was done in [spec 4](spec-04-prototype-stage1-prepare.md) ([#32](https://github.com/sequeless/sequeless-prototype/issues/32)). Nothing changes here.
+`Principal` is `(id, roles)`. That was done in [spec 4](https://github.com/sequeless/sequeless-prototype/blob/df7cb6b2e3a894caafc3c8b3ed11a80cd712bc91/docs/extraction/spec-04-prototype-stage1-prepare.md) ([#32](https://github.com/sequeless/sequeless-prototype/issues/32)). Nothing changes here.
 
 ### 3.3 Javadoc-only commits on this branch
 
@@ -57,7 +57,7 @@ The list is from `git diff --diff-filter=D` between `5d2df27` and `193d0b8`.
 
 ## 4. Package renames
 
-The renames happened in the kernel ([spec 5](spec-05-sequeless-kernel.md), section 4), in place. The prototype does not rename anything. It deletes the old classes and imports the new packages.
+The renames happened in the kernel ([spec 5](https://github.com/sequeless/sequeless-prototype/blob/df7cb6b2e3a894caafc3c8b3ed11a80cd712bc91/docs/extraction/spec-05-sequeless-kernel.md), section 4), in place. The prototype does not rename anything. It deletes the old classes and imports the new packages.
 
 | From | To | Types |
 |---|---|---|
@@ -80,7 +80,7 @@ The renames happened in the kernel ([spec 5](spec-05-sequeless-kernel.md), secti
 ## 6. Release config (first version, tags, BOM change)
 
 - **Prototype release:** none in this spec.
-- **First version of the moved types:** `kernel-identity` 0.1.0 and `kernel-values` 0.1.0, released from `sequeless-kernel` in [spec 5](spec-05-sequeless-kernel.md). The tags `kernel-identity-v0.1.0` and `kernel-values-v0.1.0` exist in `sequeless/sequeless-kernel` (checked with the GitHub API).
+- **First version of the moved types:** `kernel-identity` 0.1.0 and `kernel-values` 0.1.0, released from `sequeless-kernel` in [spec 5](https://github.com/sequeless/sequeless-prototype/blob/df7cb6b2e3a894caafc3c8b3ed11a80cd712bc91/docs/extraction/spec-05-sequeless-kernel.md). The tags `kernel-identity-v0.1.0` and `kernel-values-v0.1.0` exist in `sequeless/sequeless-kernel` (checked with the GitHub API).
 - **BOM change in `193d0b8`:** `pom.xml` gains a 9-line `sequeless-bom` 0.1.1 import in `dependencyManagement`. The root `pom.xml` at `5d2df27` has no `sequeless-bom` import.
 - **BOM tags:** `sequeless-bom-v0.1.0` and `sequeless-bom-v0.1.1` exist in `sequeless/sequeless-build` (checked with the GitHub API). `remaining-work.md` records the 0.1.1 release as sequeless-build [#35](https://github.com/sequeless/sequeless-build/pull/35) and release [#36](https://github.com/sequeless/sequeless-build/pull/36).
 - **BOM CI state in `sequeless-build`:** not verified in this spec.
@@ -98,7 +98,7 @@ The renames happened in the kernel ([spec 5](spec-05-sequeless-kernel.md), secti
 
 Quoted from issue #35, with the status at this HEAD:
 
-- "The new repo's CI is green." Status: not verified in this spec. This is the `sequeless-kernel` CI from [spec 5](spec-05-sequeless-kernel.md), section 10.
+- "The new repo's CI is green." Status: not verified in this spec. This is the `sequeless-kernel` CI from [spec 5](https://github.com/sequeless/sequeless-prototype/blob/df7cb6b2e3a894caafc3c8b3ed11a80cd712bc91/docs/extraction/spec-05-sequeless-kernel.md), section 10.
 - "The prototype's CI is green against *released* artifacts (never a SNAPSHOT on `main`)." Status: open. The local release verify is green. The CI run is not done yet.
 - "The BOM's CI, which runs every testkit contract, is green." Status: not verified in this spec.
 - "The release and the BOM re-release are done." Status: kernel 0.1.0 is released (tags present). The BOM 0.1.1 tag is present in `sequeless-build`, and `remaining-work.md` records the release.
@@ -107,4 +107,4 @@ Quoted from issue #35, with the status at this HEAD:
 ## 8. ADRs
 
 - None new in this spec.
-- The decisions this spec relies on are recorded in issue [#12](https://github.com/sequeless/sequeless-prototype/issues/12), in [#23](https://github.com/sequeless/sequeless-prototype/issues/23), and in [spec 5](spec-05-sequeless-kernel.md) (sections 3.1 and 4).
+- The decisions this spec relies on are recorded in issue [#12](https://github.com/sequeless/sequeless-prototype/issues/12), in [#23](https://github.com/sequeless/sequeless-prototype/issues/23), and in [spec 5](https://github.com/sequeless/sequeless-prototype/blob/df7cb6b2e3a894caafc3c8b3ed11a80cd712bc91/docs/extraction/spec-05-sequeless-kernel.md) (sections 3.1 and 4).
