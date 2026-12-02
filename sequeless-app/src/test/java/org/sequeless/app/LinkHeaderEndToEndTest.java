@@ -14,7 +14,6 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.client.EntityExchangeResult;
-import org.springframework.test.web.servlet.client.ExchangeResult;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
 /**
@@ -109,16 +108,22 @@ class LinkHeaderEndToEndTest extends PostgresTestcontainersSupport {
 
     @Test
     void actuatorHealthAndOpenApiDocsDoNotCarryTheLinkHeader() {
-        ExchangeResult health =
-                restTestClient.get().uri("/actuator/health").exchange().returnResult();
-        assertThat(health.getResponseHeaders().containsHeader(HttpHeaders.LINK))
-                .as("Link on /actuator/health (status %s)", health.getStatus())
-                .isFalse();
+        restTestClient
+                .get()
+                .uri("/actuator/health")
+                .exchange()
+                .expectStatus()
+                .isOk()
+                .expectHeader()
+                .doesNotExist(HttpHeaders.LINK);
 
-        ExchangeResult apiDocs =
-                restTestClient.get().uri("/v3/api-docs").exchange().returnResult();
-        assertThat(apiDocs.getResponseHeaders().containsHeader(HttpHeaders.LINK))
-                .as("Link on /v3/api-docs (status %s)", apiDocs.getStatus())
-                .isFalse();
+        restTestClient
+                .get()
+                .uri("/v3/api-docs")
+                .exchange()
+                .expectStatus()
+                .isOk()
+                .expectHeader()
+                .doesNotExist(HttpHeaders.LINK);
     }
 }
