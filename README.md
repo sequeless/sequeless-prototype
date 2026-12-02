@@ -209,3 +209,12 @@ uses PostgreSQL by default: `application.yaml` sets `sequeless.persistence.adapt
 points it at `localhost:5432`. It uses the Temporal server only when `sequeless.automation.adapter`
 is set to `temporal`, which `application.yaml` does not do. `docker compose down -v` tears both down
 along with their volumes.
+
+## Documentation
+
+- [Overview index](docs/overview/index.md): the reading map for the project overview.
+- [Ontology](docs/overview/ontology.md): the business concepts and how they map to technical terms.
+- [SPI contract](docs/overview/contracts/spi.md): the ports, their adapters and their test coverage.
+- [REST API contract](docs/overview/contracts/rest-api.md): the endpoints, the ETag rules and the errors.
+- [Repository landscape](docs/overview/repository-landscape.md): the repositories and how they depend on each other.
+- [Direction](docs/overview/direction.md): the current state of the project and its open work.
