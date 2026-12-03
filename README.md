@@ -4,7 +4,7 @@ Sequeless is a platform for business objects. An Ontology defines the object typ
 
 This repository is the Sequeless API, a Spring Boot application. It loads the Ontology, checks each object against its SHACL shapes and stores objects in PostgreSQL. It serves them over REST under `/api`. Each outbound port uses one adapter, which you choose by configuration.
 
-See [docs/architecture/](docs/architecture/) for the full design.
+See [docs/architecture/](docs/architecture/index.md) for the full design.
 
 ## Prerequisites
 
