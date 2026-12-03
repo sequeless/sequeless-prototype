@@ -49,7 +49,7 @@ describe('provideSequeless', () => {
     expect(TestBed.inject(SEQUELESS_API_BASE_URL)).toBe('https://api.example.test/v1');
   });
 
-  it('defaults SEQUELESS_FEATURES.serverSideOntologyDiff to false (client-side diff until the server dry-run exists)', () => {
+  it('defaults SEQUELESS_FEATURES.serverSideOntologyDiff to false (client-side diff until the Phase 7 server dry-run exists)', () => {
     TestBed.configureTestingModule({ providers: [provideSequeless()] });
 
     expect(TestBed.inject(SEQUELESS_FEATURES).serverSideOntologyDiff).toBe(false);
