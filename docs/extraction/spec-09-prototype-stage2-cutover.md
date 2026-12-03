@@ -5,7 +5,7 @@ Issue: [#37](https://github.com/sequeless/sequeless-prototype/issues/37). Map: [
 ## 1. Identity, stage and dependencies
 
 - Stage 2, cut-over. Spec 9 of 19. The prototype stops carrying the expression port, its JEXL adapter, its Spring autoconfiguration and its contract. It consumes them from `sequeless-expression` 0.1.1 through `sequeless-bom` 0.1.2.
-- Waits for spec 8 ([#36](https://github.com/sequeless/sequeless-prototype/issues/36), `sequeless-expression`). Spec 8 is done and its issue is closed (`remaining-work.md`, Done; `gh issue view 36`).
+- Waits for the expression move ([#36](https://github.com/sequeless/sequeless-prototype/issues/36), `sequeless-expression`). The expression move is done and its issue is closed (`remaining-work.md`, Done; `gh issue view 36`).
 - Unblocks spec 10 ([#38](https://github.com/sequeless/sequeless-prototype/issues/38)), which waits for this spec.
 - Branch `spec-09-prototype-stage2-cutover`, cut from `origin/main` at `de9ebfc`.
 
@@ -14,7 +14,7 @@ Issue: [#37](https://github.com/sequeless/sequeless-prototype/issues/37). Map: [
 Provenance:
 
 - **Source repo:** `sequeless/sequeless-prototype`.
-- **Source SHA:** `fda7c3e`, the last commit on `main` that changes the moved paths (`git log d53d3f1..origin/main -- <paths>`). It is one javadoc line in `ExpressionException.java`. The moved content at `fda7c3e` is the content that spec 8's import, `017b292dd`, copied.
+- **Source SHA:** `fda7c3e`, the last commit on `main` that changes the moved paths (`git log d53d3f1..origin/main -- <paths>`). It is one javadoc line in `ExpressionException.java`. The moved content at `fda7c3e` is the content that the import, `017b292dd`, copied.
 - **Import commit (in `sequeless-expression`, not in this repo):** `017b292dd687d2f4bd0d587428d46601a17f6a91`, "feat(expression): import the expression port, JEXL adapter and contract (#36)". Checked with the GitHub API.
 - **Date of the move:** the author date of the cut-over commit.
 
@@ -30,7 +30,7 @@ The rest of `sequeless-spi-testkit` stays. Nothing in the prototype is added in 
 
 ## 3. Prerequisite refactors
 
-None. The one javadoc change the moved code needed (`ExpressionException`, `fda7c3e`) is already on `main`. Spec 8 section 3.1 recorded it.
+None. The one javadoc change the moved code needed (`ExpressionException`, `fda7c3e`) is already on `main`.
 
 ## 4. Package renames
 
@@ -79,8 +79,8 @@ Javadoc-only references, which break javadoc once the types leave the module, so
 ## 6. Release config (first version, tags, BOM change)
 
 - **Prototype release:** none in this spec.
-- **First version of the expression artifacts:** 0.1.1 for all four modules. The owner chose it (`remaining-work.md`, spec 8). The 0.1.0 tag exists but is GitHub-only.
-- **BOM:** `sequeless-bom` 0.1.2 lists `expression-api`, `expression-testkit`, `expression-jexl-adapter` and `expression-spring-boot-autoconfig` at 0.1.1. Spec 8 released it. Nothing changes here except the root POM's import, which moves from 0.1.1 to 0.1.2.
+- **First version of the expression artifacts:** 0.1.1 for all four modules. The 0.1.0 tag exists but is GitHub-only.
+- **BOM:** `sequeless-bom` 0.1.2 lists `expression-api`, `expression-testkit`, `expression-jexl-adapter` and `expression-spring-boot-autoconfig` at 0.1.1. Nothing changes here except the root POM's import, which moves from 0.1.1 to 0.1.2.
 - **BOM CI:** `sequeless/sequeless-build` `bom-contracts` runs one test, `BomListsOnlyReleasesTest` (checked in the repo's tree on `main`). No testkit contract runs there. Its `pom.xml` (lines 42 and 43) says the `sequeless-bom` import returns "with the first testkit contract this module runs against the BOM". The expression contract would be that first contract. See section 9.
 
 ## 7. CI and workflows
@@ -96,15 +96,15 @@ Quoted from issue #37, with status at this branch's base:
 - "The new repo's CI is green." Not applicable: this spec creates no repo.
 - "The prototype's CI is green against *released* artifacts (never a SNAPSHOT on `main`)." Open. The CI run on the PR is the proof.
 - "The BOM's CI, which runs every testkit contract, is green." Open. The BOM CI is green today (`sequeless-build` CI on `main`), but it runs no testkit contract. Section 9, item 1.
-- "The release and the BOM re-release are done." Done in spec 8: `expression` 0.1.1 is released, and `sequeless-bom` 0.1.2 lists it.
+- "The release and the BOM re-release are done." Done: `expression` 0.1.1 is released, and `sequeless-bom` 0.1.2 lists it.
 - "For cut-over specs: the prototype deleted the moved code in a commit that names the target repo and the import commit's SHA." Met by the cut-over commit, which names `sequeless-expression` and `017b292dd687d2f4bd0d587428d46601a17f6a91`.
 
 ## 8. ADRs
 
 - None new in this spec.
-- The decisions it relies on are recorded in [spec 8](https://github.com/sequeless/sequeless-prototype/blob/df7cb6b2e3a894caafc3c8b3ed11a80cd712bc91/docs/extraction/spec-08-sequeless-expression.md) and in issue [#23](https://github.com/sequeless/sequeless-prototype/issues/23).
+- The decisions it relies on are recorded in issue [#23](https://github.com/sequeless/sequeless-prototype/issues/23).
 
 ## 9. Open questions
 
-1. **BOM CI contract gap.** The DoD clause "the BOM's CI, which runs every testkit contract" cannot be met until the expression contract is wired into `sequeless-build` `bom-contracts`. The spec 8 draft (section 6) said that wiring returns the `sequeless-bom` import in the same change. It was not done in the 0.1.2 release. Decide: (a) add the expression contract to `bom-contracts` in a `sequeless-build` PR, as part of this spec; (b) leave it to a later spec and mark the clause open here; (c) something else.
+1. **BOM CI contract gap.** The DoD clause "the BOM's CI, which runs every testkit contract" cannot be met until the expression contract is wired into `sequeless-build` `bom-contracts`. The planned design returned the `sequeless-bom` import with that wiring. It was not done in the 0.1.2 release. Decide: (a) add the expression contract to `bom-contracts` in a `sequeless-build` PR, as part of this spec; (b) leave it to a later spec and mark the clause open here; (c) something else.
 2. **Explicit `expression-api` dependency in `sequeless-app`.** Drafted as explicit, although the autoconfig pulls it in transitively.
