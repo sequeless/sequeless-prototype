@@ -213,7 +213,7 @@ classDiagram
 
 ### Persistence tables
 
-The live migrations are not in the tree. No `db/migration` path exists at df7cb6b. The diagram draws the frozen copy with the most migrations, `sequeless-app/src/test/resources/frozen-migrations/fbb82c5/` (V1 to V5). The copy `frozen-migrations/3328993` holds V1 to V4 (`docs/extraction/spec-13-p4-plan.md:268`).
+The live migrations are not in the tree. No `db/migration` path exists at df7cb6b. The diagram draws the frozen copy with the most migrations, `sequeless-app/src/test/resources/frozen-migrations/fbb82c5/` (V1 to V5). The copy `frozen-migrations/3328993` holds V1 to V4.
 
 The columns come from V1 (`sq_object`, `sq_ontology_document`, `sq_outbox`), V2 (`sq_index_registry`, `sq_searchable_property`, and `sq_object.search_vector`) and V3 (`sq_outbox.processed_at`), all in `fbb82c5`.
 

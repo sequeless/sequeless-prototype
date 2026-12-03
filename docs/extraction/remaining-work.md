@@ -6,7 +6,7 @@ Status as of 2026-11-28, against origin/main `154735f`. The CQRS extraction is c
 
 All 19 spec issues are CLOSED: 1 [#29](https://github.com/sequeless/sequeless-prototype/issues/29), 2 [#30](https://github.com/sequeless/sequeless-prototype/issues/30), 3 [#31](https://github.com/sequeless/sequeless-prototype/issues/31), 4 [#32](https://github.com/sequeless/sequeless-prototype/issues/32), 5 [#33](https://github.com/sequeless/sequeless-prototype/issues/33), 6 [#34](https://github.com/sequeless/sequeless-prototype/issues/34), 7 [#35](https://github.com/sequeless/sequeless-prototype/issues/35), 8 [#36](https://github.com/sequeless/sequeless-prototype/issues/36), 9 [#37](https://github.com/sequeless/sequeless-prototype/issues/37), 10 [#38](https://github.com/sequeless/sequeless-prototype/issues/38), 11 [#39](https://github.com/sequeless/sequeless-prototype/issues/39), 12 [#40](https://github.com/sequeless/sequeless-prototype/issues/40), 13 [#41](https://github.com/sequeless/sequeless-prototype/issues/41), 14 [#42](https://github.com/sequeless/sequeless-prototype/issues/42), 15 [#43](https://github.com/sequeless/sequeless-prototype/issues/43), 16 [#44](https://github.com/sequeless/sequeless-prototype/issues/44), 17 [#45](https://github.com/sequeless/sequeless-prototype/issues/45), 18 [#46](https://github.com/sequeless/sequeless-prototype/issues/46), 19 [#47](https://github.com/sequeless/sequeless-prototype/issues/47).
 
-The numbered spec documents for 3, 4, 5, 7 to 13, 17 and 18 are in [`docs/extraction/`](.). Specs 1, 2, 6, 14, 15, 16 and 19 have no file here; their closed issues are the record.
+The numbered spec documents for 7, 9 to 13, 17 and 18 are in [`docs/extraction/`](.). Specs 1 to 6, 8, 14, 15, 16 and 19 have no file here; their closed issues are the record.
 
 Repositories for specs 14, 15 and 19 exist and are public: `sequeless-query`, `sequeless-automation` and `sequeless-knowledge`.
 
@@ -33,8 +33,8 @@ These were open on the 2026-11-14 record and are still open on main. They are no
 
 ## Resolved since the 2026-11-14 record
 
-- P5b: the Temporal `activities.recompute` call is gone from main. No match remains in `*.java`, and no change-event workflow file exists.
+- The Temporal `activities.recompute` call is gone from main. No `*.java` file contains it. This repo defines no ChangeEventWorkflow class. `ChangeEventFailureRecordIT` imports it from `org.sequeless.automation.temporal`.
 
-## Kept docs
+## Other docs
 
-The spec 13 plan files and `resume-plan-spec13.md` were removed as landed plans. The handoff links each last version. `prefactor-plan.md` is kept: it was superseded and never built.
+`prefactor-plan.md` is superseded, and no code was built from it (its line 3).
