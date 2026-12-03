@@ -26,7 +26,7 @@ This project uses **hexagonal (ports-and-adapters) architecture** as its core de
 
 **Swapping:** Alternative implementations (different technology, different strategy) are selected **through Spring configuration properties** (such as `sequeless.ontology.adapter=jena`), not code branching or feature flags.
 
-**Contract tests:** The `sequeless-spi-testkit` module provides abstract JUnit 5 contract tests per port, to make sure that any new adapter meets the same guarantees as the default.
+**Contract tests:** The `sequeless-spi-testkit` module provides abstract JUnit 5 contract tests per port. The contract tests make sure that any new adapter meets the same guarantees as the default.
 
 **Example:** Want to swap Jena for RDF4J as the ontology reasoner?
 - Write `sequeless-adapter-ontology-rdf4j` implementing `OntologyAdministration`, `SchemaSource`, `BehaviourSource` and `AutomationSource`

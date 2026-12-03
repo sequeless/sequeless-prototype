@@ -1,6 +1,6 @@
 # Sequeless
 
-Sequeless keeps the state of ontology-typed objects, answers queries over that state, and reacts to data and events through automation that turns them into commands and side effects.
+Sequeless keeps the state of ontology-typed objects and answers queries over that state. And Sequeless reacts to data and events through automation that turns them into commands and side effects.
 
 ## Language
 
@@ -33,7 +33,7 @@ Asking for one object by its identity.
 _Avoid_: get, fetch
 
 **Field**:
-A property reached from an object type by a path, together with what the Query side lets you do with it: filter on it, facet it, search it or sort by it.
+A property reached from an object type by a path. A Field also covers what the Query side lets you do with it: filter on it, facet it, search it or sort by it.
 _Avoid_: facet (when meaning something you can query), queryable property
 
 **Facet**:
@@ -45,7 +45,7 @@ One value of a Facet and the number of matching objects that have it.
 _Avoid_: facet value, count
 
 **Object view**:
-What a Browse or a Read returns for one object: its identity, type, tenant, property values, version, state, audit, and whether it is deleted, as the Query side presents them.
+What a Browse or a Read returns for one object: its identity, type, tenant, property values, version, state, audit, and whether it is deleted. The Query side presents them that way.
 _Avoid_: business object (when meaning what a Read returns), record, row
 
 **Store**:
@@ -57,7 +57,7 @@ Everything that answers a Browse or a Read over a Store. It never changes a Stor
 _Avoid_: read model (unless meaning a stored projection), BR
 
 **Command**:
-A request sent to one target, asking it to do something; the target can accept or reject it. Each kind of Command is named after its target, such as a Store Command or a Command to a tasking service to mark a task done.
+A request sent to one target, asking it to do something; the target can accept or reject it. Each kind of Command is named after its target. Examples are a Store Command or a Command to a tasking service to mark a task done.
 _Avoid_: message, request (when meaning a Command)
 
 **Store Command**:
@@ -71,7 +71,7 @@ _Avoid_: Store Command side, write model, EAD
 ### Automation
 
 **Observable**:
-A named stream of Domain events that all share one Event type, produced by an Integration flow, by a Store (its Store events), or by combining other Observables.
+An Observable is a named stream of Domain events that all share one Event type. An Integration flow, a Store (its Store events), or combining other Observables produces it.
 _Avoid_: stream, feed, topic
 
 **Domain event**:
@@ -95,21 +95,21 @@ A definition that connects to something outside Sequeless and turns what it rece
 _Avoid_: connector, pipeline, sync
 
 **Side effect**:
-An action automation does in reaction to an event: sending a Command to a Store or to something outside Sequeless, such as a webhook or a remote service. Store events are not Side effects; they feed Observables.
+An action automation does in reaction to an event: sending a Command to a Store or to something outside Sequeless. Examples of something outside Sequeless are a webhook or a remote service. Store events are not Side effects; they feed Observables.
 _Avoid_: action, external call
 
 ### Expressions
 
 **Expression**:
-A small formula authored in the Ontology that produces one value, such as a transition guard or the value a Side effect assigns to a property.
+A small formula authored in the Ontology that produces one value. Examples are a transition guard or the value a Side effect assigns to a property.
 _Avoid_: script, rule (when meaning an Expression)
 
 **Template**:
-Authored text with Expressions embedded in it, rendered into one output of a declared format (plain text, a URL or JSON), such as a webhook body or a log message.
+Authored text with Expressions embedded in it, rendered into one output of a declared format (plain text, a URL or JSON). Examples are a webhook body or a log message.
 _Avoid_: expression (when meaning text with embedded Expressions), format string
 
 **Signature**:
-The names an Expression or Template can refer to at the place it is authored, such as the object being changed and the acting principal for a guard.
+The names an Expression or Template can refer to at the place it is authored. Examples are the object that is changed and the acting principal for a guard.
 _Avoid_: context, scope, bindings (when meaning what may be referred to)
 
 **Dialect**:

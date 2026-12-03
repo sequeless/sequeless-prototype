@@ -11,8 +11,8 @@ See [docs/architecture/](docs/architecture/index.md) for the full design.
 - JDK 25
 - Maven 3.9+
 - Docker: for the local infrastructure in `docker-compose.yml` (PostgreSQL 18, which the app uses by
-  default, and a Temporal dev server, which only `sequeless.automation.adapter=temporal` uses), and
-  for the Testcontainers tests
+  default, and a Temporal dev server, which only `sequeless.automation.adapter=temporal` uses).
+- Docker: for the Testcontainers tests
 
 ## Build
 
@@ -35,7 +35,7 @@ The full UI gate (clean install, lint, tests, shell build) is `npm run ci:ui`; `
   The root is `sequeless-prototype`, formerly `sequeless-parent`.
 - The prototype is not released or deployed (`maven.deploy.skip`).
 - `sequeless-app` skips `dependency:analyze`. It depends on its adapters only so their auto-configuration
-  runs, and no app code names them. Its boundaries are guarded by `ArchitectureTest`.
+  runs, and no app code names them. `ArchitectureTest` enforces the boundaries of `sequeless-app`.
 - The root pins `commons-io`, `guava` and `error_prone_annotations`. Jena, Temporal and gRPC disagree on
   these versions, so the pins move the host to 2.22.0, 33.6.0-jre and 2.50.0.
 
@@ -70,7 +70,7 @@ tenant and an anonymous principal. This is the single-tenant, unauthenticated as
 ### Develop the UI
 
 The API module has no sibling modules in this repository, and its Sequeless dependencies are released
-artifacts that Maven resolves, so the first run needs no prior install. To install the module into your
+artifacts that Maven resolves. So the first run needs no prior install. To install the module into your
 local Maven repository anyway:
 
 ```bash
@@ -106,7 +106,7 @@ npm run start:api   # the API on http://localhost:8080
 
 ## Swapping an adapter by property
 
-Each outbound port is bound to an adapter at startup by a `sequeless.<port>.adapter` property. These
+Each outbound port has a `sequeless.<port>.adapter` property that sets its adapter at startup. These
 are the properties this application wires and the adapters each accepts:
 
 | Property | Adapters | Notes |
@@ -120,8 +120,8 @@ are the properties this application wires and the adapters each accepts:
 | `sequeless.expression.adapter` | `jexl` | set in `application.yaml` |
 | `sequeless.automation.adapter` | `inprocess`, `temporal` | optional; unset wires no automation adapter |
 
-The port registry checks the four properties marked "checked at startup" when the context starts: each
-must be set, must name a known adapter compatible with the SPI, and must match exactly one bean. The
+The port registry checks the four properties marked "checked at startup" when the context starts.
+Each property must be set, must name a known adapter compatible with the SPI, and must match exactly one bean. The
 examples below use `sequeless.authz.adapter`.
 
 The property can be set the same way as any Spring Boot property. Pick one:
@@ -164,10 +164,10 @@ Set 'sequeless.authz.adapter' to one of: permit-all
    names each one.
 2. Ship a Spring `@AutoConfiguration` class, guarded by
    `@ConditionalOnProperty(name = "sequeless.<port>.adapter", havingValue = "<name>")`. Omit
-   `matchIfMissing` for a port the registry checks at startup: the port registry, not Spring,
+   `matchIfMissing` for a port the registry checks at startup. The port registry, not Spring,
    decides what happens when its property is absent or ambiguous. Add `matchIfMissing = true` only
-   where the adapter is the default when the property is unset, as the Postgres query and
-   outbox adapters do.
+   where the adapter is the default when the property is unset. The Postgres query and outbox
+   adapters are examples.
 3. Register that class in
    `src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports`.
 4. Register an `AdapterDescriptorProvider` in

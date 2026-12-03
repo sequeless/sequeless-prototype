@@ -12,7 +12,7 @@ Sequeless architecture documents, produced 2026-09-16.
 - **Type**: an OWL class in the ontology describing a kind of business object.
 - **Meta-model (ontology of ontologies)**: the OWL ontology plus the `sq:` custom vocabulary. The single source of truth for structure and behaviour.
 - **Schema, Behaviour and Automation**: the core's own immutable, reasoned, read-only views of the meta-model, one per half of an activation, read through `SchemaSource`, `BehaviourSource` and `AutomationSource`. They contain no Jena types.
-- **Derived property**: a property whose value is computed from related objects by a declarative rollup rule or a named plug-in.
+- **Derived property**: a property whose value a declarative rollup rule or a named plug-in computes from related objects.
 - **Derived object**: a type whose properties are mostly or wholly derived. Not a separate concept.
 - **State machine**: states, transitions, guards and actions declared in the ontology for a type.
 - **Facet**: a filterable dimension of a type, declared in the ontology, returned with bucket counts by the query port.

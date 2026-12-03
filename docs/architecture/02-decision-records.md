@@ -16,9 +16,9 @@ only. Consequences: all storage, validation and API paths are generic. Reversibi
 
 ## DR-03 OWL ontology is the runtime meta-model, behind a port
 Context: user chose OWL as the core; hexagonal principle forbids Jena in the core. Decision: the OWL
-ontology plus `sq:` vocabulary is the source of truth; the core consumes the `Schema`, `Behaviour`
+ontology plus `sq:` vocabulary is the source of truth. The core consumes the `Schema`, `Behaviour`
 and `Automation` records through the read ports `SchemaSource`, `BehaviourSource` and
-`AutomationSource`; no Jena type crosses the SPI. Alternatives: internal model with OWL as an
+`AutomationSource`. No Jena type crosses the SPI. Alternatives: internal model with OWL as an
 export adapter; core using Jena directly. Consequences: a mapping layer and a custom vocabulary to
 maintain; open-world reasoning stays in the adapter; closed-world validation through SHACL and structural
 checks. Reversibility: moderate.
@@ -55,8 +55,8 @@ separate concept. Alternatives: expression strings; code only. Reversibility: ea
 
 ## DR-09 State machines and automation
 Context: Spring Statemachine archived July 2026; Drools is a rules engine, not a state engine.
-Decision: state machines are `sq:StateMachine` data in the ontology, interpreted in the core; guards
-through `ExpressionPort` (JEXL default); state change and outbox rows committed atomically; Temporal is
+Decision: state machines are `sq:StateMachine` data in the ontology, interpreted in the core. Guards
+run through `ExpressionPort` (JEXL default). State change and outbox rows are committed atomically. Temporal is
 the default `AutomationPort` adapter from the start, with an in-process adapter for tests.
 Alternatives: in-process only first; Temporal plus Drools. Consequences: Temporal server is required
 infrastructure; durable, retried, idempotent actions. Reversibility: moderate.
@@ -84,21 +84,21 @@ Decision: soft delete (`deleted_at`), optimistic locking (`version`), created/up
 full history deferred and addable inside the persistence adapter. Reversibility: moderate.
 
 ## DR-15 Platform and discovery
-Decision: Java 25, Spring Boot 4.1.x, Maven; records and no Lombok in SPI and core; Lombok allowed
-in adapters and app; Spring Boot auto-configuration keyed by `sequeless.<port>.adapter` with
-ServiceLoader descriptors for listing; ArchUnit, japicmp, Testcontainers, Flyway, Docker Compose.
+Decision: Java 25, Spring Boot 4.1.x, Maven. Records and no Lombok in SPI and core. Lombok allowed
+in adapters and app. Spring Boot auto-configuration keyed by `sequeless.<port>.adapter` with
+ServiceLoader descriptors for listing. ArchUnit, japicmp, Testcontainers, Flyway, Docker Compose.
 Reversibility: easy.
 
 ## DR-16 Meta-model evolution
-Decision: ontology documents are versioned; additive changes take effect on import; breaking changes
-(property removed or retyped, cardinality tightened, state removed) are detected by diffing snapshots
-and require a recorded migration plan executed against JSONB data before the new version activates.
+Decision: ontology documents are versioned. Additive changes take effect on import. Diffing snapshots
+detects breaking changes (property removed or retyped, cardinality tightened, state removed). Breaking changes
+require a recorded migration plan executed against JSONB data before the new version activates.
 Reversibility: moderate.
 
 ## DR-17 API prefix and co-served SPA
 Decision: the REST API lives under `/api`, applied by `addPathPrefix` to the `org.sequeless.app.rest` package
-(`ApiPathPrefixConfiguration`; a blank property opts out). The Angular build is served from the same jar at `/`,
-with client-side deep links answered by `index.html` while real files and reserved server prefixes
+(`ApiPathPrefixConfiguration`; a blank property opts out). The Angular build is served from the same jar at `/`.
+`index.html` answers client-side deep links, while real files and reserved server prefixes
 (`/api`, Actuator, springdoc) are never answered with the UI shell. Reversibility: easy.
 
 ## DR-18 Client-side RDF authoring
@@ -119,25 +119,25 @@ so a generator loses the discriminated union. Second, the
 
 ## DR-21 Browse result order and id order
 Context: `BrowsePort` promised a `(createdAt, id)` order but not how ids compare. PostgreSQL orders
-`uuid` as unsigned bytes (checked on 18.6); `InMemoryBrowsePort` used the signed `UUID.compareTo`, so
+`uuid` as unsigned bytes (checked on 18.6). `InMemoryBrowsePort` used the signed `UUID.compareTo`, so
 the two disagreed on half of random id pairs, unseen because no contract test had a tie. Decision: ids,
 and relationship values used as sort keys, compare in unsigned byte order of the 16-byte UUID
 (lowercase canonical-string order). Explicit sorts tie-break by `id`; text search by relevance, then
 `createdAt`, then `id`; the default is `createdAt`, then `id`. Missing values sort last ascending and
 first descending. `createdAt` compares as stored, at the adapter's precision. `BrowseContract` pins each
 tie-break with fixed ids. Alternatives: Java signed order (a non-native PostgreSQL `ORDER BY`); an
-unspecified id order (the contract cannot pin ties, so the double and PostgreSQL can disagree); an order per adapter (the double stops
-standing in for PostgreSQL). Consequences: PostgreSQL is unchanged; a keyword sort on the id string, as
-an OpenSearch store would use, agrees; no decision is recorded for OpenSearch; facet bucket order is not
+unspecified id order (the contract cannot pin ties, so the double and PostgreSQL can disagree). An order per adapter (the double stops
+standing in for PostgreSQL). Consequences: PostgreSQL is unchanged. A keyword sort on the id string, as
+an OpenSearch store would use, agrees. No decision is recorded for OpenSearch. Facet bucket order is not
 covered. Reversibility: easy.
 
 ## DR-22 Facet bucket order
-Context: DR-21 left facet bucket order uncovered. The scalar facet `ORDER BY` had no tie-break, the
-reference facet had no tie-break and no null-key filter, and the in-memory double sorted ties by Java
+Context: DR-21 left facet bucket order uncovered. The scalar facet `ORDER BY` had no tie-break. The
+The reference facet had no tie-break and no null-key filter. And the in-memory double sorted ties by Java
 String order. Decision: buckets sort by count descending, then by bucket value in Unicode code point
 order. PostgreSQL uses `COLLATE "C"` (UTF-8 byte order, which equals code point order). Null bucket keys
 are excluded in both facets. The in-memory double compares by code point. Alternatives: (a) the database
-collation, which orders mixed-case values differently from the double; (b) an id-based key, which does not
+collation, which orders mixed-case values differently from the double. (b) an id-based key, which does not
 apply to scalar buckets and matches neither the double nor the label. Consequences: a target with no label
 no longer makes browse throw; it adds no bucket. The scalar and reference facets agree; the double and
 PostgreSQL agree for all code points. Reversibility: easy (query and test-double change only).
@@ -151,13 +151,13 @@ columns (`fail_count`, `dead_lettered_at` and `error`) are added to `sq_outbox`.
 `fail_count` in its own transaction; the third failure stamps `dead_lettered_at` and `error` in that
 transaction. A payload that fails to decode counts as a failed dispatch, with the same threshold. The claim query skips dead-lettered rows, so the queue continues. A dead-lettered row keeps
 `processed_at` NULL. Alternatives: skip-ahead, where the claim moves past a failing row (the row is silently
-lost); a separate dead-letter table (the row leaves `sq_outbox`, so the count no longer sees it); set
+lost). A separate dead-letter table (the row leaves `sq_outbox`, so the count no longer sees it). Setting
 `processed_at` on failure (silently removes the row from the count).
 Consequences: The check counts dead-lettered rows as unprocessed. The kind-removal gate therefore sees
 them. Before a change removes an outbox kind, its dead-lettered rows must be drained or resolved. A
 stamp mismatch that throws in dispatch now dead-letters after three tries instead of blocking the
 queue. The main cost: during a systemic failure (for example, the Temporal server being down), the oldest
-row fails on every poll, so a healthy row is dead-lettered every three polls. Nothing retries a
+row fails on every poll. So a healthy row is dead-lettered every three polls. Nothing retries a
 dead-lettered row; recovery is manual: reset `dead_lettered_at`, `fail_count` and `error`.
 Reversibility: moderate (three V7 columns are added; the claim query changes).
 
@@ -174,8 +174,8 @@ the per-action path uses `TransitionActionWorkflow`, keyed `<entryId>:<index>`, 
 The older `ActionWorkflow` was registered but never started. It is now removed from the code.
 Alternatives: one workflow per row, keyed by the entry id. Rejected, because if a row carries several actions,
 the workflow-id reuse policy starts only the first one.
-Consequences: an `ActionRequest` row that the old version did not drain before the flip is no longer claimed,
-so the owner's mixed-version procedure drains them before PR #168 merges.
+Consequences: an `ActionRequest` row that the old version did not drain before the flip is no longer claimed.
+So the owner's mixed-version procedure drains them before PR #168 merges.
 V8 (`V8__outbox_actions_drained.sql`) then stamps any remaining `ActionRequest` row, and any `TransitionFired`
 row with no `self` key, as processed, so neither is dispatched. The drain methods of `ActionExecutor`
 (`applySetProperty` and the others) have no caller in the running application, and were removed later.
@@ -184,7 +184,7 @@ Reversibility: moderate. V8 marks rows processed, and reverting the code does no
 ## DR-25 Timers start from the TransitionFired row, and cancellation ends
 Context: a change stops writing timers to the outbox. Until then,
 `commitTransition` wrote a `TimerScheduled` row for each timer transition the object entered and a
-`TimerCancelled` row for each it left, and the relay dispatched both kinds. An open question
+`TimerCancelled` row for each it left. And the relay dispatched both kinds. An open question
 asked whether leaving a timer state must still cancel the timer. Leaving a timer state cancels nothing (`automation.md` line 525).
 Decision: (a) The `TimerScheduled` and `TimerCancelled` kinds are removed, and the relay stops claiming
 them. V9 marks their remaining rows processed, after their drain. (b) The timer starts from the
@@ -206,15 +206,15 @@ Reversibility: moderate. The kinds are gone, and the V9 marks cannot be undone.
 Context: a change stops writing signals to the outbox. Before that change,
 `POST /api/objects/{type}/{id}/signals/{name}` wrote a `SignalReceived` row and returned 202.
 `OutboxRelay` then routed the row to `TriggerEvaluator.onSignal`, which made a state-less object or a
-failed guard a silent no-op, so the 202 promised an effect that never happens in those cases.
+failed guard a silent no-op. So the 202 promised an effect that never happens in those cases.
 Decision: (a) The `SignalReceived` kind is removed. A signal writes no outbox row, `SignalEventWorkflow`
 is removed from the Temporal adapter, and neither adapter routes a signal. (b) A signal runs its matching
 transition synchronously, in the request, in one `ChangeSet`: an `Update` and one `TransitionFired` row.
 The 202 is returned only after the transition is applied. A concurrent write that changes the object
 between the read and the commit rejects the signal with 409 `stale-object` (the existing
 `StaleObjectException` mapping). (c) If no transition from the object's current state carries the
-signal name (a state-less object has none), or the matching guard fails, the request gets 409
-`transition-not-available`. The unknown-name check stays 400 (`UnknownSignalException`). An accepted
+signal name (a state-less object has none), the request gets 409
+`transition-not-available`. The request also gets 409 `transition-not-available` if the matching guard fails. The unknown-name check stays 400 (`UnknownSignalException`). An accepted
 signal gets 202. (d) When several transitions from the current state match the name, the first in
 transition order is taken. If its guard fails, the request is rejected; there is no fall-through to a
 later match. (e) The signal body is dropped: it is validated but not recorded. The REST contract still
@@ -222,9 +222,9 @@ accepts it. (f) An automation-version mismatch during a signal throws `IllegalSt
 not mapped, so it returns HTTP 500. (g) Migration V11 stamps the leftover `SignalReceived` rows as
 processed before the new version starts, including dead-lettered rows, which keep `processed_at` NULL
 until then. The drain precondition and the owner's count gate the deploy (see V11's header).
-Alternatives: a 202 no-op for a state-less object or a failed guard (the old behaviour); falling through
-to the next matching transition when a guard fails; carrying the body in the `TransitionFired` payload,
-or auditing it elsewhere; a 409 or 503 mapping for the version mismatch; re-arming dead-lettered signal
+Alternatives: a 202 no-op for a state-less object or a failed guard (the old behaviour). Falling through
+to the next matching transition when a guard fails. Carrying the body in the `TransitionFired` payload,
+or auditing it elsewhere. A 409 or 503 mapping for the version mismatch. Re-arming dead-lettered signal
 rows instead of stamping them.
 Consequences: a signal rejected with 409 is a client-visible change for the UI's signal panels. The live
 panel still says "takes effect asynchronously" (a known follow-up, not decided here). The signal body is
@@ -250,17 +250,17 @@ Navigator during planning.
 (f) The Temporal `ChangeEventWorkflow` input changed from `OutboxEntry` to `ObjectChangedEvent`, and its recompute
 activity is removed, because the relay now runs the recompute. It is the only Temporal workflow that needs the loss gate
 (only dev Temporal state existed, cleared 2026-11-14).
-Alternatives: two port methods, `objectChanged` and `transitionFired`, with the relay routing on the kind string
-(the port widens, and the string match stays in the relay); four records, one per GLOSSARY case (two records that
-every consumer treats alike); typed fields that the relay parses out of the row (a missing ontology-version stamp
-then needs its own rule); a separate timer record (the replay histories written before DR-25 will be retired), or a `StoreEvent`
-case for timers (contradicts GLOSSARY line 81); typing `ActionExecutor` and the action workflow with
+Alternatives: two port methods, `objectChanged` and `transitionFired`, with the relay routing on the kind string.
+The port widens, and the string match stays in the relay. Four records, one per GLOSSARY case (two records that
+every consumer treats alike). Typed fields that the relay parses out of the row (a missing ontology-version stamp
+then needs its own rule). A separate timer record (the replay histories written before DR-25 will be retired), or a `StoreEvent`
+case for timers (contradicts GLOSSARY line 81). Typing `ActionExecutor` and the action workflow with
 `TransitionFiredEvent` too (proposed during planning, not taken).
 Consequences: no row, kind or migration changes. Rows written before the deploy are mapped when the new relay reads
-them. `ChangeEventWorkflow` is the only Temporal workflow whose input changes, so it is the only item that needs the loss gate; no non-dev Temporal state exists, so the loss gate is met. The deploy stops the old version before the new one starts, so an
+them. `ChangeEventWorkflow` is the only Temporal workflow whose input changes, so it is the only item that needs the loss gate. No non-dev Temporal state exists. So the loss gate is met. The deploy stops the old version before the new one starts, so an
 old worker cannot decode a new-shaped `ChangeEventWorkflow` task. `TimerWorkflow` keeps its input type, and so does
 `TransitionActionWorkflow`.
-Reversibility: moderate. No row, kind or migration changes, but the `ChangeEventWorkflow` input shape is part of a running workflow's history, so a revert must also stop the new worker before the old one
+Reversibility: moderate. No row, kind or migration changes. But the `ChangeEventWorkflow` input shape is part of a running workflow's history. So a revert must also stop the new worker before the old one
 starts, the same order as the deploy.
 
 ## DR-28 A failed Temporal activity is recorded, not lost, and each workflow is guarded by a version marker
@@ -272,9 +272,9 @@ Decision: (a) Each workflow catches the `ActivityFailure` once its retries are e
 `AutomationFailure` through `AutomationFailureActivities#recordFailure`, and ends normally. The record table is
 `sq_automation_failure` (V12, already on main), keyed by the workflow id, with `ON CONFLICT DO NOTHING`. (b) The
 timer workflow records too, keyed by its `timerKey`, which is the workflow id that `TemporalAutomationPort` starts it
-under. (c) Each workflow guards the new command with `Workflow.getVersion` under its own change id, `change-event-failure-record`, `transition-action-failure-record`, or `timer-failure-record`, with `Workflow.DEFAULT_VERSION` as the minimum and 1 as the maximum. An execution recorded before the guard has no marker and keeps the old behaviour: the failure propagates. (d) A cancellation is not recorded, and a failed record write propagates so the execution shows as failed. (e) The schema changes once, in V12, and this change adds no migration (V13 stays free). (f) Decided by the Navigator.
-Alternatives: a retry cap on the timer's activity, so an endlessly failing timer is dropped (rejected: a timer that fails after its retries is recorded, not lost); leaving timers out of the record (rejected: the same silent loss); a table per workflow type (more schema for the same shape); no guard, so the new command reaches histories written before the deploy (rejected: an old execution replays into a command it never issued, which is non-determinism).
-Consequences: each guarded workflow's history gains one marker and, on a failure, one record command. A deploy stops every old worker before it starts a new one, and it runs V12 first (the operator steps are in `automation.md`, "Deploying the failure record"). The guards stay until no open execution predates them (has no marker for its change id), then they can be removed. The commit `d3c0fb5` must never be deployed alone. A record write that keeps failing fails its workflow, so the failure stays visible. `maximumAttempts` must stay above zero, because zero means unlimited retries.
+under. (c) Each workflow guards the new command with `Workflow.getVersion` under its own change id, `change-event-failure-record`, `transition-action-failure-record`, or `timer-failure-record`. The guard takes `Workflow.DEFAULT_VERSION` as the minimum and 1 as the maximum. An execution recorded before the guard has no marker and keeps the old behaviour: the failure propagates. (d) A cancellation is not recorded, and a failed record write propagates so the execution shows as failed. (e) The schema changes once, in V12, and this change adds no migration (V13 stays free). (f) Decided by the Navigator.
+Alternatives: a retry cap on the timer's activity, so an endlessly failing timer is dropped. Rejected: a timer that fails after its retries is recorded, not lost. Leaving timers out of the record (rejected: the same silent loss). A table per workflow type (more schema for the same shape). No guard, so the new command reaches histories written before the deploy. Rejected: an old execution replays into a command it never issued, which is non-determinism).
+Consequences: each guarded workflow's history gains one marker and, on a failure, one record command. A deploy stops every old worker before it starts a new one. And the deploy runs V12 first (the operator steps are in `automation.md`, "Deploying the failure record"). The guards stay until no open execution predates them (has no marker for its change id), then they can be removed. The commit `d3c0fb5` must never be deployed alone. A record write that keeps failing fails its workflow, so the failure stays visible. `maximumAttempts` must stay above zero, because zero means unlimited retries.
 Reversibility: low after the first record. A reverted worker cannot replay a history that holds a record command, so a rollback needs the same stop-then-start order and strands those executions. Roll forward instead.
 
 ## DR-29 One Store repository, and the ontology Postgres adapter stays in the ontology repository
@@ -286,15 +286,15 @@ Reversibility: moderate until 0.1.0 is released, then low.
 
 ## DR-30 Store packages are `org.sequeless.store.{spi,api,core,postgres}`, renamed before the move
 Context: the prototype's packages are `org.sequeless.spi` and `org.sequeless.core`. Every released family has its own `org.sequeless.<family>` root, and if the prototype's names are published, they go into a released contract.
-Decision: (a) The four packages are `store.spi` (outbound ports that adapters implement and the core calls), `store.api` (the inbound Store Command port and its types), `store.core` (use cases) and `store.postgres` (the Postgres adapter). (b) The renames land in the prototype as rename-only commits with CI green, before the import SHA, so the move is a pure copy. (c) `DerivationRecomputer` is in `store.api`; `DerivationPlugin`, `DerivationContext` and `QueryPort` are in `store.spi`. `AuthorizationPort` is in `store.spi`; `AccessDecision` and `Operation` move to `store.api`. (d) The Flyway location is unchanged, and `app.*` and the host stay under `org.sequeless.app`.
-Alternatives: keep `org.sequeless.spi` in the released artifacts (clashes with the query and automation families); the layout with `store.spi` for ports, `store.api` for types, `store.core` and `store.postgres` as the fallback if one shape is needed.
+Decision: (a) The four packages are `store.spi` (outbound ports that adapters implement and the core calls). The other three packages are `store.api` (the inbound Store Command port and its types), `store.core` (use cases) and `store.postgres` (the Postgres adapter). (b) The renames land in the prototype as rename-only commits with CI green, before the import SHA, so the move is a pure copy. (c) `DerivationRecomputer` is in `store.api`; `DerivationPlugin`, `DerivationContext` and `QueryPort` are in `store.spi`. `AuthorizationPort` is in `store.spi`; `AccessDecision` and `Operation` move to `store.api`. (d) The Flyway location is unchanged, and `app.*` and the host stay under `org.sequeless.app`.
+Alternatives: keep `org.sequeless.spi` in the released artifacts (clashes with the query and automation families). The layout with `store.spi` for ports, `store.api` for types, `store.core` and `store.postgres` as the fallback if one shape is needed.
 Consequences: the released package names freeze at 0.1.0.
 Reversibility: low after 0.1.0.
 
 ## DR-31 The Store owns migrations V1 and V3 to V12 on the default history; the query set runs separately
-Context: V1 creates `sq_object`, `sq_ontology_document` and `sq_outbox` in one file on one Flyway history. V12 creates `sq_automation_failure`. The query set has its own history, `flyway_schema_history_query`. V1 is frozen by `PostgresMigrationFrozenSetsTest`.
+Context: V1 creates `sq_object`, `sq_ontology_document` and `sq_outbox` in one file on one Flyway history. V12 creates `sq_automation_failure`. The query set has its own history, `flyway_schema_history_query`. `PostgresMigrationFrozenSetsTest` freezes V1.
 Decision: (a) `store-postgres-jsonb-adapter` owns V1 and V3 to V12 (there is no V2), byte-identical, including `sq_ontology_document`, as the published table contract. (b) Its `PostgresMigrations` runs the command set only, on `flyway_schema_history`. (c) The host runs the command set and then the query set, in that order. (d) The frozen command sets that move are `post-p2`, `post-p3`, `post-p4` and `post-p7`. `frozen-migrations/3328993` and `frozen-migrations/fbb82c5` stay in the host. `post-p7/query` is retired from the Store repository.
-Alternatives: the Store runs both sets (couples the Store release to the query migration history; rejected); the ontology document table in its own history (forks V1; rejected).
+Alternatives: the Store runs both sets (couples the Store release to the query migration history; rejected). The ontology document table in its own history (forks V1; rejected).
 Consequences: the table layout is a published contract. A breaking change to it is a major version of the module. The host's migrate order is recorded here so the cut-over can name it.
 Reversibility: low. V1 and V3 to V12 are frozen, and a change to their bytes or their history breaks deployed databases.
 
@@ -313,21 +313,21 @@ Consequences: the import SHA gives a pure copy, and the Command side needs no ne
 Reversibility: moderate.
 
 ## DR-34 First versions are 0.1.0, and the BOM moves in feature steps
-Context: #23 requires first versions at 0.1.0. `sequeless-build`'s release-please uses `bump-minor-pre-major`, so a `feat` commit on the BOM releases a minor and a `fix` commit releases a patch (unverified against the current release config).
-Decision: (a) `store-core`, `store-testkit` and `store-postgres-jsonb-adapter` start at 0.1.0. (b) The BOM goes from 0.3.2 to 0.4.0 with a `feat(bom)` commit that lists the Store artifacts. (c) `ontology-postgres-adapter` starts at 0.1.0 in `sequeless-ontology`, and the BOM goes to 0.5.0 with a `feat(bom)` commit that lists its entries and pins `ontology-core` 0.2.0 in `bom-contracts`. (d) The release order is the Store release, then the BOM, then the prototype cut-over.
+Context: #23 requires first versions at 0.1.0. `sequeless-build`'s release-please uses `bump-minor-pre-major`. So a `feat` commit on the BOM releases a minor and a `fix` commit releases a patch (unverified against the current release config).
+Decision: (a) `store-core`, `store-testkit` and `store-postgres-jsonb-adapter` start at 0.1.0. (b) The BOM goes from 0.3.2 to 0.4.0 with a `feat(bom)` commit that lists the Store artifacts. (c) `ontology-postgres-adapter` starts at 0.1.0 in `sequeless-ontology`. The BOM goes to 0.5.0 with a `feat(bom)` commit that lists its entries and pins `ontology-core` 0.2.0 in `bom-contracts`. (d) The release order is the Store release, then the BOM, then the prototype cut-over.
 Alternatives: a `fix(bom)` commit (releases a patch, which signals no new surface to consumers; rejected).
 Consequences: every release PR gets a user empty-commit re-trigger, and it merges only on green required checks.
 Reversibility: low. Released versions are immutable.
 
 ## DR-35 The host is one module, and the emptied modules go after the fold
-Context: #46 says "the single host". #19 keeps all Spring wiring in the host, and the adapter modules depend on the root `sequeless-spi` for the descriptor types until they add their code to the host.
+Context: #46 says "the single host". #19 keeps all Spring wiring in the host. And the adapter modules depend on the root `sequeless-spi` for the descriptor types until they add their code to the host.
 Decision: (a) `sequeless-app` is the one host module. The persistence, Jena and permit-all wiring fold into it, in that order, one module at a time, each as a CI-green commit. (b) The root `sequeless-spi` keeps `AdapterDescriptor`, `AdapterDescriptorProvider` and `SpiVersion` until the fold, because moving them earlier makes a Maven cycle. The fold moves them into `sequeless-app` and deletes the module.
 Alternatives: move the descriptor types into `sequeless-app` (a Maven cycle until the fold; rejected).
 Consequences: `FatJarServesUiAndApiIT` stays green on every fold step.
 Reversibility: moderate. The host is not published.
 
 ## DR-36 The automation failure record is part of the Store contract at 0.1.0
-Context: `V12` and `sq_automation_failure` are owned by the Store adapter, and the recorder writes that table. `sequeless-automation#4` tracks an upstream failure port that does not exist yet.
+Context: The Store adapter owns `V12` and `sq_automation_failure`, and the recorder writes that table. `sequeless-automation#4` tracks an upstream failure port that does not exist yet.
 Decision: (a) `AutomationFailure` and `AutomationFailureRecorder` move to `store.spi`, and `PostgresAutomationFailureRecorder` moves to `store.postgres` unchanged. (b) The recorder SPI is frozen at 0.1.0. `sequeless-automation#4` adds an upstream port later, additively, which the Store recorder then implements. (c) The fix to `sequeless-automation#4` is behaviour work and does not block the move.
 Alternatives: keep the recorder in the host (if it stays there, it splits the table contract; rejected).
 Consequences: the recorder's signature is part of the 0.1.0 Store contract.
