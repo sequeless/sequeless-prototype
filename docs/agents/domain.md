@@ -1,4 +1,4 @@
-# Domain Docs: Layout and Consumer Rules
+# Domain docs: layout and consumer rules
 
 ## Layout
 
@@ -16,7 +16,7 @@ Skills and agents reading domain docs follow these rules:
 1. **Glossary first**: Always read `GLOSSARY.md` before an ADR, since terms are defined there.
 2. **One glossary**: There is one shared glossary for the whole repo.
 3. **Decision format**: Each decision is a `### DR-NN <title>` section in that file, numbered in sequence, in the format stated at its top.
-4. **Linking**: Cite a decision by its number (e.g. DR-21).
+4. **Linking**: Cite a decision by its number (such as DR-21).
 
 ## For humans
 

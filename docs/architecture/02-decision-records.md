@@ -3,121 +3,121 @@
 
 Format: context, decision, alternatives, consequences, reversibility.
 
-### DR-01 Audience and tenancy
+## DR-01 Audience and tenancy
 Context: first version must prove the core idea fast. Decision: single dataset; a `TenantId` is part
 of `Scope` and every port call, but only one value is used. Alternatives: team with permissions;
 multi-tenant now. Consequences: no isolation logic yet; adapters can add tenant scoping without a
 core change. Reversibility: moderate.
 
-### DR-02 Types defined at runtime, seeded from files
+## DR-02 Types defined at runtime, seeded from files
 Context: meta-model-driven behaviour only pays off if types change without redeploy. Decision: the
 ontology is runtime data, importable and exportable as Turtle. Alternatives: build-time only; runtime
 only. Consequences: all storage, validation and API paths are generic. Reversibility: hard.
 
-### DR-03 OWL ontology is the runtime meta-model, behind a port
+## DR-03 OWL ontology is the runtime meta-model, behind a port
 Context: user chose OWL as the core; hexagonal principle forbids Jena in the core. Decision: the OWL
 ontology plus `sq:` vocabulary is the source of truth; the core consumes the `Schema`, `Behaviour`
 and `Automation` records through the read ports `SchemaSource`, `BehaviourSource` and
 `AutomationSource`; no Jena type crosses the SPI. Alternatives: internal model with OWL as an
 export adapter; core using Jena directly. Consequences: a mapping layer and a custom vocabulary to
-maintain; open-world reasoning stays in the adapter; closed-world validation via SHACL and structural
+maintain; open-world reasoning stays in the adapter; closed-world validation through SHACL and structural
 checks. Reversibility: moderate.
 
-### DR-04 Instances in PostgreSQL, one JSONB table
+## DR-04 Instances in PostgreSQL, one JSONB table
 Context: relational stores excel at list, filter, page, aggregate. Decision: `sq_object` table with
 identity, type, tenant, version, state, audit columns and a JSONB `props` column; GIN index plus
 expression indexes created from `sq:indexed` hints. Alternatives: RDF store for everything; table per
 type; hybrid columns. Consequences: no runtime DDL; property types enforced by validation, not the
 database; column promotion is an adapter-internal optimisation. Reversibility: easy to moderate.
 
-### DR-05 Reasoning
+## DR-05 Reasoning
 Context: user wants full OWL reasoning; no complete OWL 2 DL reasoner is maintained for Jena 6
 (Openllet last released 2019). Decision: Jena's built-in OWL rules reasoner over the ontology (type
 level) only, selected by `sequeless.ontology.reasoner`. Alternatives: Openllet; RDFS only.
 Consequences: subclass, equivalence, inverse, transitive, domain/range inference and basic
 consistency checks; incomplete for DL; no reasoning over instances. Reversibility: easy.
 
-### DR-06 Validation
-Decision: SHACL shapes in the ontology evaluated by `ValidationPort`; the core performs structural
+## DR-06 Validation
+Decision: SHACL shapes in the ontology evaluated by `ValidationPort`; the core does structural
 checks (required, cardinality, datatype, reference type) from the snapshot before calling the port.
 Consequence: closed-world rules despite OWL. Reversibility: easy.
 
-### DR-07 Ontology storage
+## DR-07 Ontology storage
 Decision: Turtle documents stored through `ObjectStorePort` (table `sq_ontology_document`, versioned),
 loaded into an in-memory Jena model at startup and on import. Consequence: one database, snapshot
 rebuilt on change. Reversibility: easy.
 
-### DR-08 Derived properties
-Decision: any type may declare derived properties with `sq:derivedBy` (a `sq:Rollup` with function,
+## DR-08 Derived properties
+Decision: any type can declare derived properties with `sq:derivedBy` (a `sq:Rollup` with function,
 source type, relationship and filters, or a `sq:Plugin` by name). `QueryPort.aggregate` executes
-rollups; on-read first, materialised mode via events later. Stateful derived objects are not a
+rollups; on-read first, materialised mode through events later. Stateful derived objects are not a
 separate concept. Alternatives: expression strings; code only. Reversibility: easy.
 
-### DR-09 State machines and automation
+## DR-09 State machines and automation
 Context: Spring Statemachine archived July 2026; Drools is a rules engine, not a state engine.
 Decision: state machines are `sq:StateMachine` data in the ontology, interpreted in the core; guards
-via `ExpressionPort` (JEXL default); state change and outbox rows committed atomically; Temporal is
+through `ExpressionPort` (JEXL default); state change and outbox rows committed atomically; Temporal is
 the default `AutomationPort` adapter from the start, with an in-process adapter for tests.
 Alternatives: in-process only first; Temporal plus Drools. Consequences: Temporal server is required
 infrastructure; durable, retried, idempotent actions. Reversibility: moderate.
 
-### DR-10 API only, REST
+## DR-10 API only, REST
 Decision: no UI in this plan; generic REST resources (`/types`, `/objects/{type}`,
 `/objects/{type}/{id}`, `/objects/{type}/{id}/transitions`, `/ontology`); display hints are
 returned in type descriptors. GraphQL possible later as an inbound adapter. Reversibility: easy.
 
-### DR-11 Authorisation port first
+## DR-11 Authorisation port first
 Decision: `AuthorizationPort` with permit-all default; every use case consults it;
 Spring Security with OIDC and `sq:permission` annotations are not built yet. Reversibility: easy.
 
-### DR-12 Events and outbox
+## DR-12 Events and outbox
 Decision: the core emits `DomainEvent`s and `ActionRequest`s into the `ChangeSet`; the store writes
 them to `sq_outbox` in the same transaction; the automation adapter relays them. External publishing
 is a later adapter. Reversibility: easy.
 
-### DR-13 Search
+## DR-13 Search
 Decision: PostgreSQL full-text search (`tsvector` over `sq:searchable` properties) inside the default
 query adapter; a separate search index adapter only if facet queries prove too slow. Reversibility: easy.
 
-### DR-14 History and deletion
+## DR-14 History and deletion
 Decision: soft delete (`deleted_at`), optimistic locking (`version`), created/updated audit fields;
 full history deferred and addable inside the persistence adapter. Reversibility: moderate.
 
-### DR-15 Platform and discovery
+## DR-15 Platform and discovery
 Decision: Java 25, Spring Boot 4.1.x, Maven; records and no Lombok in SPI and core; Lombok allowed
 in adapters and app; Spring Boot auto-configuration keyed by `sequeless.<port>.adapter` with
 ServiceLoader descriptors for listing; ArchUnit, japicmp, Testcontainers, Flyway, Docker Compose.
 Reversibility: easy.
 
-### DR-16 Meta-model evolution
+## DR-16 Meta-model evolution
 Decision: ontology documents are versioned; additive changes take effect on import; breaking changes
 (property removed or retyped, cardinality tightened, state removed) are detected by diffing snapshots
 and require a recorded migration plan executed against JSONB data before the new version activates.
 Reversibility: moderate.
 
-### DR-17 API prefix and co-served SPA
+## DR-17 API prefix and co-served SPA
 Decision: the REST API lives under `/api`, applied by `addPathPrefix` to the `org.sequeless.app.rest` package
 (`ApiPathPrefixConfiguration`; a blank property opts out). The Angular build is served from the same jar at `/`,
 with client-side deep links answered by `index.html` while real files and reserved server prefixes
 (`/api`, Actuator, springdoc) are never answered with the UI shell. Reversibility: easy.
 
-### DR-18 Client-side RDF authoring
+## DR-18 Client-side RDF authoring
 Decision: ontology edits round-trip Turtle in the browser (`projects/rdf`). Restriction edits mint blank nodes
 on the client (`edits.ts`); `POST /api/ontology` stays authoritative. This design is forward-compatible with DR-16.
 Reversibility: moderate.
 
-### DR-19 Frontend pluggability
+## DR-19 Frontend pluggability
 Decision: UI extension points are DI tokens with defaults (`OBJECT_SIGNALS_PANEL`, `ONTOLOGY_EDITOR_PANELS`,
 `STATE_MACHINE_DIAGRAM`), composed by `provide*()` functions. This mirrors the backend adapter swap of DR-15.
 The shell adds automation to a route only when that route loads (`app.routes.ts`). Reversibility: easy.
 
-### DR-20 Hand-written wire models
+## DR-20 Hand-written wire models
 Decision: TypeScript wire models are hand-written, not OpenAPI-generated, for two reasons. First,
 `PropertyResponse` is a sealed interface with a plain `kind` discriminator that springdoc flattens,
 so a generator loses the discriminated union. Second, the
   `filter[x][y]` family is inexpressible in OpenAPI (`docs/architecture/query-port.md:352-358`). Reversibility: moderate.
 
-### DR-21 Browse result order and id order
+## DR-21 Browse result order and id order
 Context: `BrowsePort` promised a `(createdAt, id)` order but not how ids compare. PostgreSQL orders
 `uuid` as unsigned bytes (checked on 18.6); `InMemoryBrowsePort` used the signed `UUID.compareTo`, so
 the two disagreed on half of random id pairs, unseen because no contract test had a tie. Decision: ids,
@@ -131,7 +131,7 @@ standing in for PostgreSQL). Consequences: PostgreSQL is unchanged; a keyword so
 an OpenSearch store would use, agrees; no decision is recorded for OpenSearch; facet bucket order is not
 covered. Reversibility: easy.
 
-### DR-22 Facet bucket order
+## DR-22 Facet bucket order
 Context: DR-21 left facet bucket order uncovered. The scalar facet `ORDER BY` had no tie-break, the
 reference facet had no tie-break and no null-key filter, and the in-memory double sorted ties by Java
 String order. Decision: buckets sort by count descending, then by bucket value in Unicode code point
@@ -142,7 +142,7 @@ apply to scalar buckets and matches neither the double nor the label. Consequenc
 no longer makes browse throw; it adds no bucket. The scalar and reference facets agree; the double and
 PostgreSQL agree for all code points. Reversibility: easy (query and test-double change only).
 
-### DR-23 Relay dead-letter after three failed dispatches
+## DR-23 Relay dead-letter after three failed dispatches
 Context: a row whose dispatch fails is left unprocessed
 and retried, so a permanently failing row blocks every row behind it. `OutboxRelay` recorded this as an
 accepted limitation with no dead-letter. `sq_outbox.attempts` is write-only, so it cannot count failures.
@@ -161,7 +161,7 @@ row fails on every poll, so a healthy row is dead-lettered every three polls. No
 dead-lettered row; recovery is manual: reset `dead_lettered_at`, `fail_count` and `error`.
 Reversibility: moderate (three V7 columns are added; the claim query changes).
 
-### DR-24 Actions travel on the TransitionFired row
+## DR-24 Actions travel on the TransitionFired row
 Context: a change replaces one `ActionRequest` row per action with one
 `TransitionFired` row per fired transition that carries the actions.
 The per-action Temporal workflow is a separate `TransitionActionWorkflow`, keyed
@@ -172,8 +172,8 @@ to apply its actions by index: `ontologyVersion`, `self`, `typeIri` and `machine
 `OutboxEntry.KIND_ACTION_REQUEST` is deprecated first and was removed later. (b)
 the per-action path uses `TransitionActionWorkflow`, keyed `<entryId>:<index>`, not `ActionWorkflow`.
 The older `ActionWorkflow` was registered but never started. It is now removed from the code.
-Alternatives: one workflow per row, keyed by the entry id. Rejected, because a row carries several actions,
-and the workflow-id reuse policy would start only the first one.
+Alternatives: one workflow per row, keyed by the entry id. Rejected, because if a row carries several actions,
+the workflow-id reuse policy starts only the first one.
 Consequences: an `ActionRequest` row that the old version did not drain before the flip is no longer claimed,
 so the owner's mixed-version procedure drains them before PR #168 merges.
 V8 (`V8__outbox_actions_drained.sql`) then stamps any remaining `ActionRequest` row, and any `TransitionFired`
@@ -181,11 +181,11 @@ row with no `self` key, as processed, so neither is dispatched. The drain method
 (`applySetProperty` and the others) have no caller in the running application, and were removed later.
 Reversibility: moderate. V8 marks rows processed, and reverting the code does not unmark them.
 
-### DR-25 Timers start from the TransitionFired row, and cancellation ends
+## DR-25 Timers start from the TransitionFired row, and cancellation ends
 Context: a change stops writing timers to the outbox. Until then,
 `commitTransition` wrote a `TimerScheduled` row for each timer transition the object entered and a
 `TimerCancelled` row for each it left, and the relay dispatched both kinds. An open question
-asked whether leaving a timer state must still cancel the timer. Leaving a timer state cancels nothing (automation.md line 525).
+asked whether leaving a timer state must still cancel the timer. Leaving a timer state cancels nothing (`automation.md` line 525).
 Decision: (a) The `TimerScheduled` and `TimerCancelled` kinds are removed, and the relay stops claiming
 them. V9 marks their remaining rows processed, after their drain. (b) The timer starts from the
 `TransitionFired` row. `TriggerEvaluator.timersStartedBy` resolves the row's timers from the behaviour, and
@@ -202,11 +202,11 @@ tests and local development. A timer can outlive a state change by up to its dur
 `expireHold`).
 Reversibility: moderate. The kinds are gone, and the V9 marks cannot be undone.
 
-### DR-26 Signals run in the request, and the SignalReceived kind is removed
+## DR-26 Signals run in the request, and the SignalReceived kind is removed
 Context: a change stops writing signals to the outbox. Before that change,
 `POST /api/objects/{type}/{id}/signals/{name}` wrote a `SignalReceived` row and returned 202.
 `OutboxRelay` then routed the row to `TriggerEvaluator.onSignal`, which made a state-less object or a
-failed guard a silent no-op, so the 202 promised an effect that might never happen.
+failed guard a silent no-op, so the 202 promised an effect that never happens in those cases.
 Decision: (a) The `SignalReceived` kind is removed. A signal writes no outbox row, `SignalEventWorkflow`
 is removed from the Temporal adapter, and neither adapter routes a signal. (b) A signal runs its matching
 transition synchronously, in the request, in one `ChangeSet`: an `Update` and one `TransitionFired` row.
@@ -231,7 +231,7 @@ panel still says "takes effect asynchronously" (a known follow-up, not decided h
 no longer audited.
 Reversibility: moderate. The kind is gone from the code, and the V11 marks cannot be undone.
 
-### DR-27 Automation ingress takes Store events; the relay maps the outbox row
+## DR-27 Automation ingress takes Store events; the relay maps the outbox row
 Context: a change replaces `AutomationPort.dispatch(Scope, OutboxEntry)`,
 one method whose adapters switched on the kind string, with a typed Store-event ingress. An earlier design
 asked for `onChange` and `onTimerElapsed` to take the
@@ -263,7 +263,7 @@ old worker cannot decode a new-shaped `ChangeEventWorkflow` task. `TimerWorkflow
 Reversibility: moderate. No row, kind or migration changes, but the `ChangeEventWorkflow` input shape is part of a running workflow's history, so a revert must also stop the new worker before the old one
 starts, the same order as the deploy.
 
-### DR-28 A failed Temporal activity is recorded, not lost, and each workflow is guarded by a version marker
+## DR-28 A failed Temporal activity is recorded, not lost, and each workflow is guarded by a version marker
 Context: PR #220 (fix #41). A `ChangeEventWorkflow` or `TransitionActionWorkflow` whose activity
 failed after its retries failed silently, because the relay had already marked the outbox row processed. A
 `TimerWorkflow` whose `onTimerElapsed` failed had the same gap. The record needs a table (V12, on main), and the record
@@ -277,58 +277,58 @@ Alternatives: a retry cap on the timer's activity, so an endlessly failing timer
 Consequences: each guarded workflow's history gains one marker and, on a failure, one record command. A deploy stops every old worker before it starts a new one, and it runs V12 first (the operator steps are in `automation.md`, "Deploying the failure record"). The guards stay until no open execution predates them (has no marker for its change id), then they can be removed. The commit `d3c0fb5` must never be deployed alone. A record write that keeps failing fails its workflow, so the failure stays visible. `maximumAttempts` must stay above zero, because zero means unlimited retries.
 Reversibility: low after the first record. A reverted worker cannot replay a history that holds a record command, so a rollback needs the same stop-then-start order and strands those executions. Roll forward instead.
 
-### DR-29 One Store repository, and the ontology Postgres adapter stays in the ontology repository
+## DR-29 One Store repository, and the ontology Postgres adapter stays in the ontology repository
 Context: issue #46 folds the Store out of the prototype. #46 names four artifacts: `store-core`, `store-testkit`, `store-postgres-jsonb-adapter` and `ontology-postgres-adapter`.
 Decision: (a) One new repository, `sequeless-store`, with the three Store modules. (b) `ontology-postgres-adapter` is a module of `sequeless-ontology`, released with it. It has no compile-time dependency on the Store adapter and ships no migration; its tests take the Store adapter at test scope. (c) The host keeps all Spring wiring, including the Postgres autoconfiguration and the adapter descriptor.
 Alternatives: four repositories (four release pipelines for one table contract); an ontology adapter inside the Store repository (the wrong family).
 Consequences: one release train for the Store. The ontology adapter ships with `sequeless-ontology`, which keeps its own release order.
 Reversibility: moderate until 0.1.0 is released, then low.
 
-### DR-30 Store packages are `org.sequeless.store.{spi,api,core,postgres}`, renamed before the move
-Context: the prototype's packages are `org.sequeless.spi` and `org.sequeless.core`. Every released family has its own `org.sequeless.<family>` root, and publishing the prototype's names would put them into a released contract.
+## DR-30 Store packages are `org.sequeless.store.{spi,api,core,postgres}`, renamed before the move
+Context: the prototype's packages are `org.sequeless.spi` and `org.sequeless.core`. Every released family has its own `org.sequeless.<family>` root, and if the prototype's names are published, they go into a released contract.
 Decision: (a) The four packages are `store.spi` (outbound ports that adapters implement and the core calls), `store.api` (the inbound Store Command port and its types), `store.core` (use cases) and `store.postgres` (the Postgres adapter). (b) The renames land in the prototype as rename-only commits with CI green, before the import SHA, so the move is a pure copy. (c) `DerivationRecomputer` is in `store.api`; `DerivationPlugin`, `DerivationContext` and `QueryPort` are in `store.spi`. `AuthorizationPort` is in `store.spi`; `AccessDecision` and `Operation` move to `store.api`. (d) The Flyway location is unchanged, and `app.*` and the host stay under `org.sequeless.app`.
 Alternatives: keep `org.sequeless.spi` in the released artifacts (clashes with the query and automation families); the layout with `store.spi` for ports, `store.api` for types, `store.core` and `store.postgres` as the fallback if one shape is needed.
 Consequences: the released package names freeze at 0.1.0.
 Reversibility: low after 0.1.0.
 
-### DR-31 The Store owns migrations V1 and V3 to V12 on the default history; the query set runs separately
+## DR-31 The Store owns migrations V1 and V3 to V12 on the default history; the query set runs separately
 Context: V1 creates `sq_object`, `sq_ontology_document` and `sq_outbox` in one file on one Flyway history. V12 creates `sq_automation_failure`. The query set has its own history, `flyway_schema_history_query`. V1 is frozen by `PostgresMigrationFrozenSetsTest`.
 Decision: (a) `store-postgres-jsonb-adapter` owns V1 and V3 to V12 (there is no V2), byte-identical, including `sq_ontology_document`, as the published table contract. (b) Its `PostgresMigrations` runs the command set only, on `flyway_schema_history`. (c) The host runs the command set and then the query set, in that order. (d) The frozen command sets that move are `post-p2`, `post-p3`, `post-p4` and `post-p7`. `frozen-migrations/3328993` and `frozen-migrations/fbb82c5` stay in the host. `post-p7/query` is retired from the Store repository.
 Alternatives: the Store runs both sets (couples the Store release to the query migration history; rejected); the ontology document table in its own history (forks V1; rejected).
 Consequences: the table layout is a published contract. A breaking change to it is a major version of the module. The host's migrate order is recorded here so the cut-over can name it.
 Reversibility: low. V1 and V3 to V12 are frozen, and a change to their bytes or their history breaks deployed databases.
 
-### DR-32 Command contract doubles move to `store-testkit`; Query contracts stay with `query-testkit`
+## DR-32 Command contract doubles move to `store-testkit`; Query contracts stay with `query-testkit`
 Context: `query-testkit` 0.2.1 publishes the Query contracts and their in-memory doubles. The prototype's `sequeless-spi-testkit` holds both the Command and the Query doubles.
 Decision: (a) The Command doubles (`InMemoryObjectStorePort`, `InMemoryAggregateQueryPort`, `InMemoryAggregateObjectStorePort`, `WorkloadDerivationPlugin` with its service entry and `ontology/unknown-plugin.ttl`) move to `store-testkit`'s main sources. The Command-side `schema()` builder is split out of `QueryFixtures` into `store-testkit`. (b) The Query-side testkit files are deleted from the prototype when browse and read move to the host. (c) `store-core`'s tests do not depend on `store-testkit`, so there is no Maven cycle.
 Alternatives: keep duplicate Query contracts in the Store (duplicates a released contract; rejected).
 Consequences: the `store-testkit` surface is published at 0.1.0. The surface is a one-way door.
 Reversibility: moderate before 0.1.0; low after.
 
-### DR-33 Browse and read are host use cases; Command code does not depend on Query types
+## DR-33 Browse and read are host use cases; Command code does not depend on Query types
 Context: `DefaultBusinessObjectService` holds both the Command and the browse and read use cases. `StateMachineInterpreter` and `PostgresObjectStore` import `ObjectView`, a Query type.
 Decision: (a) The browse and read use cases, with `ObjectViewMapper`, move to the host's query package. `ObjectView` leaves the Command code. (b) `QueryPort`, `Criterion`, `Operator`, `AggregateRequest` and `AggregateResult` move to `store.spi` as one group, because the Command side needs them for derivation rollups. (c) The rest of `spi.query` stays in the host.
 Alternatives: move the Query types into `store-core` (duplicates a released contract; rejected); keep the Command code importing Query types (reverses the family dependency; rejected).
 Consequences: the import SHA gives a pure copy, and the Command side needs no new contract.
 Reversibility: moderate.
 
-### DR-34 First versions are 0.1.0, and the BOM moves in feature steps
+## DR-34 First versions are 0.1.0, and the BOM moves in feature steps
 Context: #23 requires first versions at 0.1.0. `sequeless-build`'s release-please uses `bump-minor-pre-major`, so a `feat` commit on the BOM releases a minor and a `fix` commit releases a patch (unverified against the current release config).
 Decision: (a) `store-core`, `store-testkit` and `store-postgres-jsonb-adapter` start at 0.1.0. (b) The BOM goes from 0.3.2 to 0.4.0 with a `feat(bom)` commit that lists the Store artifacts. (c) `ontology-postgres-adapter` starts at 0.1.0 in `sequeless-ontology`, and the BOM goes to 0.5.0 with a `feat(bom)` commit that lists its entries and pins `ontology-core` 0.2.0 in `bom-contracts`. (d) The release order is the Store release, then the BOM, then the prototype cut-over.
 Alternatives: a `fix(bom)` commit (releases a patch, which signals no new surface to consumers; rejected).
 Consequences: every release PR gets a user empty-commit re-trigger, and it merges only on green required checks.
 Reversibility: low. Released versions are immutable.
 
-### DR-35 The host is one module, and the emptied modules go after the fold
-Context: #46 says "the single host". #19 keeps all Spring wiring in the host, and the adapter modules depend on the root `sequeless-spi` for the descriptor types until they fold in.
+## DR-35 The host is one module, and the emptied modules go after the fold
+Context: #46 says "the single host". #19 keeps all Spring wiring in the host, and the adapter modules depend on the root `sequeless-spi` for the descriptor types until they add their code to the host.
 Decision: (a) `sequeless-app` is the one host module. The persistence, Jena and permit-all wiring fold into it, in that order, one module at a time, each as a CI-green commit. (b) The root `sequeless-spi` keeps `AdapterDescriptor`, `AdapterDescriptorProvider` and `SpiVersion` until the fold, because moving them earlier makes a Maven cycle. The fold moves them into `sequeless-app` and deletes the module.
 Alternatives: move the descriptor types into `sequeless-app` (a Maven cycle until the fold; rejected).
 Consequences: `FatJarServesUiAndApiIT` stays green on every fold step.
 Reversibility: moderate. The host is not published.
 
-### DR-36 The automation failure record is part of the Store contract at 0.1.0
-Context: `V12` and `sq_automation_failure` are owned by the Store adapter, and the recorder writes that table. `sequeless-automation` #4 tracks an upstream failure port that does not exist yet.
-Decision: (a) `AutomationFailure` and `AutomationFailureRecorder` move to `store.spi`, and `PostgresAutomationFailureRecorder` moves to `store.postgres` unchanged. (b) The recorder SPI is frozen at 0.1.0. `sequeless-automation` #4 adds an upstream port later, additively, which the Store recorder then implements. (c) The fix to #4 is behaviour work and does not block the move.
-Alternatives: keep the recorder in the host (it would split the table contract; rejected).
+## DR-36 The automation failure record is part of the Store contract at 0.1.0
+Context: `V12` and `sq_automation_failure` are owned by the Store adapter, and the recorder writes that table. `sequeless-automation#4` tracks an upstream failure port that does not exist yet.
+Decision: (a) `AutomationFailure` and `AutomationFailureRecorder` move to `store.spi`, and `PostgresAutomationFailureRecorder` moves to `store.postgres` unchanged. (b) The recorder SPI is frozen at 0.1.0. `sequeless-automation#4` adds an upstream port later, additively, which the Store recorder then implements. (c) The fix to `sequeless-automation#4` is behaviour work and does not block the move.
+Alternatives: keep the recorder in the host (if it stays there, it splits the table contract; rejected).
 Consequences: the recorder's signature is part of the 0.1.0 Store contract.
 Reversibility: low after 0.1.0.

@@ -3,8 +3,8 @@
 
 Sequeless architecture documents, produced 2026-09-16.
 
-1. `01-overview.md` — hexagon, modules, port catalogue, SPI approach
-2. `02-decision-records.md` — one entry per significant decision
+1. `01-overview.md`: hexagon, modules, port catalogue, SPI approach
+2. `02-decision-records.md`: one entry per significant decision
 
 ## Glossary
 

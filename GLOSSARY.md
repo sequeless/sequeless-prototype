@@ -57,7 +57,7 @@ Everything that answers a Browse or a Read over a Store. It never changes a Stor
 _Avoid_: read model (unless meaning a stored projection), BR
 
 **Command**:
-A request sent to one target, asking it to do something; the target may accept or reject it. Each kind of Command is named after its target, such as a Store Command or a Command to a tasking service to mark a task done.
+A request sent to one target, asking it to do something; the target can accept or reject it. Each kind of Command is named after its target, such as a Store Command or a Command to a tasking service to mark a task done.
 _Avoid_: message, request (when meaning a Command)
 
 **Store Command**:
@@ -95,7 +95,7 @@ A definition that connects to something outside Sequeless and turns what it rece
 _Avoid_: connector, pipeline, sync
 
 **Side effect**:
-An action automation performs in reaction to an event: sending a Command to a Store or to something outside Sequeless, such as a webhook or a remote service. Store events are not Side effects; they feed Observables.
+An action automation does in reaction to an event: sending a Command to a Store or to something outside Sequeless, such as a webhook or a remote service. Store events are not Side effects; they feed Observables.
 _Avoid_: action, external call
 
 ### Expressions
@@ -109,9 +109,9 @@ Authored text with Expressions embedded in it, rendered into one output of a dec
 _Avoid_: expression (when meaning text with embedded Expressions), format string
 
 **Signature**:
-The names an Expression or Template may refer to at the place it is authored, such as the object being changed and the acting principal for a guard.
+The names an Expression or Template can refer to at the place it is authored, such as the object being changed and the acting principal for a guard.
 _Avoid_: context, scope, bindings (when meaning what may be referred to)
 
 **Dialect**:
-The versioned definition of what Expressions and Templates may say and what they mean. Each Ontology version declares exactly one.
+The versioned definition of what Expressions and Templates can say and what they mean. Each Ontology version declares exactly one.
 _Avoid_: language version, JEXL version

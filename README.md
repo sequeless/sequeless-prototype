@@ -16,13 +16,13 @@ See [docs/architecture/](docs/architecture/index.md) for the full design.
 
 ## Build
 
-```
+```bash
 mvn -B verify
 ```
 
 `mvn -B verify` alone builds the API without the UI, and non-API paths return a plain 404. To serve the UI from the same jar, build the UI first:
 
-```
+```bash
 npm run build:ui && mvn -B verify
 ```
 
@@ -51,11 +51,11 @@ Run with `npm run e2e` from the repo root.
 
 ## Run
 
-```
+```bash
 mvn -pl sequeless-app spring-boot:run
 ```
 
-```
+```console
 $ curl localhost:8080/api/whoami
 {"tenant":"default","principal":"anonymous","displayName":"anonymous","roles":[],"decision":{"allowed":true,"reason":"permit-all adapter: all requests are allowed"}}
 
@@ -73,7 +73,7 @@ The API module has no sibling modules in this repository, and its Sequeless depe
 artifacts that Maven resolves, so the first run needs no prior install. To install the module into your
 local Maven repository anyway:
 
-```
+```bash
 mvn -B -DskipTests install
 ```
 
@@ -99,7 +99,7 @@ Then run the API and the Angular dev server in two terminals. The dev server pro
 and `/v3/api-docs` to the API on port 8080 (`sequeless-ui/proxy.conf.json`). The API needs PostgreSQL
 on `localhost:5432` (`docker compose up -d`):
 
-```
+```bash
 npm start           # Angular dev server on http://localhost:4200
 npm run start:api   # the API on http://localhost:8080
 ```
@@ -124,7 +124,7 @@ The port registry checks the four properties marked "checked at startup" when th
 must be set, must name a known adapter compatible with the SPI, and must match exactly one bean. The
 examples below use `sequeless.authz.adapter`.
 
-The property can be set the same way as any Spring Boot property — pick one:
+The property can be set the same way as any Spring Boot property. Pick one:
 
 **`application.yaml`** (the shipped `sequeless-app/src/main/resources/application.yaml` sets it this way):
 
@@ -136,13 +136,13 @@ sequeless:
 
 **Command line:**
 
-```
+```bash
 mvn -pl sequeless-app spring-boot:run -Dspring-boot.run.arguments=--sequeless.authz.adapter=permit-all
 ```
 
 **Environment variable**:
 
-```
+```bash
 SEQUELESS_AUTHZ_ADAPTER=permit-all java -jar sequeless-app/target/sequeless-app-0.1.0-SNAPSHOT-exec.jar
 ```
 
@@ -151,7 +151,7 @@ reports the problem instead of a raw stack trace. Run
 `java -jar sequeless-app/target/sequeless-app-0.1.0-SNAPSHOT-exec.jar --sequeless.authz.adapter=missing`.
 The description and the action are:
 
-```
+```text
 Property 'sequeless.authz.adapter' is set to 'missing', which is not a known AuthorizationPort adapter. Available adapters: [permit-all]
 
 Set 'sequeless.authz.adapter' to one of: permit-all
@@ -163,7 +163,7 @@ Set 'sequeless.authz.adapter' to one of: permit-all
    or in `org.sequeless.spi.query` in `sequeless-app`; the [port catalogue](docs/architecture/01-overview.md#port-catalogue)
    names each one.
 2. Ship a Spring `@AutoConfiguration` class, guarded by
-   `@ConditionalOnProperty(name = "sequeless.<port>.adapter", havingValue = "<name>")`. Leave out
+   `@ConditionalOnProperty(name = "sequeless.<port>.adapter", havingValue = "<name>")`. Omit
    `matchIfMissing` for a port the registry checks at startup: the port registry, not Spring,
    decides what happens when its property is absent or ambiguous. Add `matchIfMissing = true` only
    where the adapter is the default when the property is unset, as the Postgres query and
@@ -200,7 +200,7 @@ and the boundary rules ArchUnit enforces.
 
 ## Local infrastructure
 
-```
+```bash
 docker compose up -d
 ```
 

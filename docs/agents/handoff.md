@@ -22,7 +22,7 @@ The state a new session needs to resume this repo. Each run overwrites this file
 ## Owner actions
 
 - **#53, Maven Central namespace:** register for the Sonatype Central Portal and verify the chosen namespace (DNS TXT or GitHub-based); create a publishing token and a GPG signing key; store them as org secrets, never in issues. Not blocking. It is needed only when moving from JitPack to Central.
-- **#1, #9, #10:** Issues #1, #9 and #10 cover meta-model evolution. Decide whether that work resumes now that the extraction has finished.
+- **#1, #9, #10:** Issues #1, #9 and #10 cover meta-model evolution. Decide whether that work resumes now that the extraction is complete.
 
 ## Rules
 
