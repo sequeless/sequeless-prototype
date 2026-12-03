@@ -1,7 +1,7 @@
 import type { Quad, Term } from '@rdfjs/types';
 
 /**
- * Quad-set equality for tests, per docs/specs/phase-4-rdf.md: assert quad-set equality, never
+ * Quad-set equality for tests. Assert quad-set equality, never
  * Turtle string equality, because round-tripping through `N3.Writer` relabels blank nodes.
  *
  * Ground quads (no blank node in any position) must match exactly as a set. Quads that touch a

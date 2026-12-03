@@ -1,6 +1,6 @@
 /**
  * `threeWayDiff(local, server, base)` builds a per-field three-way comparison for
- * `sq-conflict-dialog`'s 409 `stale-object` recovery flow (the phase-5 spec's "Conflict
+ * `sq-conflict-dialog`'s 409 `stale-object` recovery flow (the ui-kit contract's "Conflict
  * dialog" component) — one `FieldDiff` per field across the three snapshots, keyed by the
  * union of all three objects' keys.
  *

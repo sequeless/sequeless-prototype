@@ -4,7 +4,7 @@
  * and renders it as plain SVG, delegating layout to the `GRAPH_LAYOUT` token
  * (`inject(GRAPH_LAYOUT, { optional: true }) ?? new DagreGraphLayout()`), holding the resolved
  * `GraphLayoutResult` in a signal and re-running `layout()` whenever the `stateMachine` input
- * changes (phase-5 spec, "State-machine graph").
+ * changes (the ui-kit contract, "State-machine graph").
  *
  * The root `<svg [attr.viewBox]="'0 0 ' + width + ' ' + height">` contains one
  * `<g data-state="{{id}}">` per `GraphNode` — a `<rect>` plus `<text>{{label}}</text>`, tagged

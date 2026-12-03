@@ -3,7 +3,7 @@
  * `sq-field-boolean`, datatype `BOOLEAN`) renders a `mat-slide-toggle` — no `mat-form-field`,
  * unlike every other field component — whose projected text is `property().label` and which
  * carries `data-field="{{ property().name }}"` on the `mat-slide-toggle` element itself, per the
- * dynamic-field field component contract in the phase-5 spec. The control's value is always the
+ * dynamic-field field component contract in the ui-kit contract. The control's value is always the
  * wire value — i.e. exactly what `toWireValue('BOOLEAN', raw)` from `../../util/wire-value`
  * returns — so clicking the toggle's inner switch button flips `control.value` through the
  * sequence null/false -> true -> false, always as a genuine boolean, never the strings `'true'`/

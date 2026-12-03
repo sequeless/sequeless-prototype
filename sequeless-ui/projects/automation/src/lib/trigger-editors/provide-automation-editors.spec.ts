@@ -1,6 +1,6 @@
 /**
  * Contract under test (trigger-editors/provide-automation-editors.ts): `provideAutomationEditors()` contributes
- * two panels to Phase 7's ONTOLOGY_EDITOR_PANELS — `automation.trigger` (SqTriggerEditor, slot
+ * two panels to the ONTOLOGY_EDITOR_PANELS — `automation.trigger` (SqTriggerEditor, slot
  * `transition-trigger`) and `automation.guard` (SqGuardEditor, slot `transition-guard`).
  */
 import { TestBed } from '@angular/core/testing';

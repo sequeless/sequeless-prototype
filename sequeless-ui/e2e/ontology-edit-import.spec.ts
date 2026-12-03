@@ -1,6 +1,6 @@
 import { test, expect, e2eEnv, type Locator, type Page } from './support/test';
 
-// Phase 7: an edited property label is imported and shows on the ontology editor and the objects column header.
+// An edited property label is imported and shows on the ontology editor and the objects column header.
 // Re-running mutates the shared ontology again. The Project class editor lists only properties declared on Project
 // (property-list.ts:36), so Title (declared on Deliverable) is not on this page; Owner is, so the label edit uses Owner.
 const env = e2eEnv();
@@ -36,7 +36,7 @@ test('an edited property label reaches the objects view after import', async ({ 
   await expect(page.getByRole('columnheader', { name: label })).toBeVisible();
 });
 
-// Phase 9.5 A6b: a 422 report routes an issue on the Owner property onto its editor and an unmatched one into the banner.
+// A 422 report routes an issue on the Owner property onto its editor and an unmatched one into the banner.
 // The subject IRI is the reference seed's ex:owner (sequeless-app/src/main/resources/ontology/reference.ttl:189-193),
 // which the Project class editor shows; the editor and banner wiring is UNVERIFIED until a live run.
 test('a 422 report shows the matched issue on the Owner editor and the unmatched one in the banner', async ({ page }) => {

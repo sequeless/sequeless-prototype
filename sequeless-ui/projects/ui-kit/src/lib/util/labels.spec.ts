@@ -1,6 +1,6 @@
 /**
  * Contract under test (lib/labels.ts): `pickLabel(object, targetType)` builds the display label
- * the relationship picker (phase-5 spec, "Relationship picker") shows for a resolved target
+ * the relationship picker (the ui-kit contract, "Relationship picker") shows for a resolved target
  * object. It walks `targetType.properties` in order and returns the value of the first property
  * that is a non-hidden `AttributePropertyResponse` with `datatype: 'STRING'` whose value in
  * `object.properties` is a non-empty string. Relationship properties and non-STRING attributes

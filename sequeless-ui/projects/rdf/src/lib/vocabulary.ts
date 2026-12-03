@@ -3,7 +3,7 @@ import type { Datatype } from './model';
 export const SQ_NS = 'https://sequeless.dev/ns/meta#';
 
 export const SQ = {
-  // Phase 1
+  // Base terms for property and class metadata.
   label: 'https://sequeless.dev/ns/meta#label',
   displayOrder: 'https://sequeless.dev/ns/meta#displayOrder',
   displayGroup: 'https://sequeless.dev/ns/meta#displayGroup',
@@ -14,7 +14,7 @@ export const SQ = {
   readOnly: 'https://sequeless.dev/ns/meta#readOnly',
   displayLabel: 'https://sequeless.dev/ns/meta#displayLabel',
   abstract: 'https://sequeless.dev/ns/meta#abstract',
-  // Phase 4 — derived properties
+  // Derived properties
   derivedBy: 'https://sequeless.dev/ns/meta#derivedBy',
   function: 'https://sequeless.dev/ns/meta#function',
   over: 'https://sequeless.dev/ns/meta#over',
@@ -25,17 +25,17 @@ export const SQ = {
   operator: 'https://sequeless.dev/ns/meta#operator',
   value: 'https://sequeless.dev/ns/meta#value',
   pluginName: 'https://sequeless.dev/ns/meta#pluginName',
-  // Phase 4 — structural classes
+  // Structural classes
   Rollup: 'https://sequeless.dev/ns/meta#Rollup',
   Plugin: 'https://sequeless.dev/ns/meta#Plugin',
   Criterion: 'https://sequeless.dev/ns/meta#Criterion',
-  // Phase 4 — sq:function individuals
+  // sq:function individuals
   count: 'https://sequeless.dev/ns/meta#count',
   sum: 'https://sequeless.dev/ns/meta#sum',
   min: 'https://sequeless.dev/ns/meta#min',
   max: 'https://sequeless.dev/ns/meta#max',
   avg: 'https://sequeless.dev/ns/meta#avg',
-  // Phase 4 — sq:operator individuals
+  // sq:operator individuals
   eq: 'https://sequeless.dev/ns/meta#eq',
   ne: 'https://sequeless.dev/ns/meta#ne',
   in: 'https://sequeless.dev/ns/meta#in',
@@ -47,7 +47,7 @@ export const SQ = {
   startsWith: 'https://sequeless.dev/ns/meta#startsWith',
   isNull: 'https://sequeless.dev/ns/meta#isNull',
   notNull: 'https://sequeless.dev/ns/meta#notNull',
-  // Phase 5 — state machines and automation
+  // State machines and automation
   appliesTo: 'https://sequeless.dev/ns/meta#appliesTo',
   initialState: 'https://sequeless.dev/ns/meta#initialState',
   state: 'https://sequeless.dev/ns/meta#state',
@@ -66,7 +66,7 @@ export const SQ = {
   method: 'https://sequeless.dev/ns/meta#method',
   body: 'https://sequeless.dev/ns/meta#body',
   message: 'https://sequeless.dev/ns/meta#message',
-  // Phase 5 — structural classes
+  // Structural classes
   StateMachine: 'https://sequeless.dev/ns/meta#StateMachine',
   State: 'https://sequeless.dev/ns/meta#State',
   Transition: 'https://sequeless.dev/ns/meta#Transition',
@@ -75,12 +75,12 @@ export const SQ = {
   PropertyAssignment: 'https://sequeless.dev/ns/meta#PropertyAssignment',
   Webhook: 'https://sequeless.dev/ns/meta#Webhook',
   Log: 'https://sequeless.dev/ns/meta#Log',
-  // Phase 6 — event-driven triggers and materialisation
+  // Event-driven triggers and materialisation
   watch: 'https://sequeless.dev/ns/meta#watch',
   after: 'https://sequeless.dev/ns/meta#after',
   signalName: 'https://sequeless.dev/ns/meta#signalName',
   materialised: 'https://sequeless.dev/ns/meta#materialised',
-  // Phase 6 — sq:trigger individuals
+  // sq:trigger individuals
   UserAction: 'https://sequeless.dev/ns/meta#UserAction',
   OnChange: 'https://sequeless.dev/ns/meta#OnChange',
   Timer: 'https://sequeless.dev/ns/meta#Timer',

@@ -1,13 +1,13 @@
 /**
  * Contract under test (lib/edits.ts): every edit function is a PURE computation over the current
  * store — it never mutates the store it is given — and returns a targeted `QuadDelta` describing
- * exactly what should change, per the edit-delta table in docs/specs/phase-4-rdf.md and the `sq:`
+ * exactly what should change, using the `sq:`
  * term mapping in docs/architecture/sq-vocabulary.md. No quad may ever appear in both
  * `delta.added` and `delta.removed`. Every fact below comes from `FIXTURE_TTL` (= the reference
  * ontology plus one stray `rdfs:comment` outside the `sq:` vocabulary that no edit here touches).
  *
  * Every assertion compares quad sets via `sameQuadSet`, never Turtle text, since blank node labels
- * are only stable within one parse (see "Blank nodes: the one accepted wart" in the phase-4 spec).
+ * are only stable within one parse.
  * Where an edit mints a brand new blank node (a new cardinality restriction, a new derivation
  * rule), the expected quads below stand in with a freshly created, unrelated blank node —
  * `sameQuadSet` treats every blank node identity as interchangeable, so the stand-in matches

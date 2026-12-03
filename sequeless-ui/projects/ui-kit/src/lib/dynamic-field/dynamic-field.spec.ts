@@ -5,7 +5,7 @@
  * component `{ ...DEFAULT_FIELD_RENDERERS, ...inject(FIELD_RENDERERS, { optional: true }) }` maps
  * to the property's key — `property().datatype` for an `AttributePropertyResponse`, the literal
  * `'RELATIONSHIP'` for a `RelationshipPropertyResponse` — so an app-level `FIELD_RENDERERS`
- * provider overrides the default per key without touching this host (phase-5 spec, "Dynamic
+ * provider overrides the default per key without touching this host (the ui-kit contract, "Dynamic
  * fields").
  *
  * `hidden: true` renders nothing at all, regardless of datatype or control shape. `readOnly: true`

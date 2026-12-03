@@ -2,8 +2,8 @@
  * Contract under test (lib/vocabulary.ts): `SQ` must carry exactly the non-reserved `sq:` terms
  * documented in docs/architecture/sq-vocabulary.md, each equal to `SQ_NS + localName`, with no
  * invented terms and no terms the doc marks reserved for a later phase (currently `sq:permission`,
- * Phase 8). `OWL`/`RDF`/`RDFS`/`XSD` must carry the standard namespace IRIs for the terms this
- * library actually needs (per the edit-delta table in docs/specs/phase-4-rdf.md).
+ * not implemented yet). `OWL`/`RDF`/`RDFS`/`XSD` must carry the standard namespace IRIs for the terms this
+ * library actually needs.
  * `DATATYPE_TO_XSD` must cover all eleven `Datatype` values with the exact `xsd:` IRIs
  * `org.sequeless.ontology.schema.api.Datatype` binds them to, and `xsdToDatatype` must invert that mapping,
  * falling back to `'STRING'` for any IRI outside the closed set.
@@ -12,10 +12,10 @@ import { DATATYPE_TO_XSD, OWL, RDF, RDFS, SQ, SQ_NS, XSD, xsdToDatatype } from '
 import type { Datatype } from './model';
 
 // Every non-reserved sq: local name documented in docs/architecture/sq-vocabulary.md, across all
-// phases (1, 4, 5, 6) plus the "two terms added beyond the brief" section. Built explicitly from
+// groups plus the "two terms added beyond the brief" section. Built explicitly from
 // the doc rather than from SQ itself, so this test can catch both missing and invented terms.
 const DOCUMENTED_SQ_TERMS = [
-  // Phase 1
+  // Base terms for property and class metadata.
   'label',
   'displayOrder',
   'displayGroup',
@@ -26,7 +26,7 @@ const DOCUMENTED_SQ_TERMS = [
   'readOnly',
   'displayLabel',
   'abstract',
-  // Phase 4 — derived properties
+  // Derived properties
   'derivedBy',
   'function',
   'over',
@@ -37,17 +37,17 @@ const DOCUMENTED_SQ_TERMS = [
   'operator',
   'value',
   'pluginName',
-  // Phase 4 — structural classes
+  // Structural classes
   'Rollup',
   'Plugin',
   'Criterion',
-  // Phase 4 — sq:function individuals
+  // sq:function individuals
   'count',
   'sum',
   'min',
   'max',
   'avg',
-  // Phase 4 — sq:operator individuals
+  // sq:operator individuals
   'eq',
   'ne',
   'in',
@@ -59,7 +59,7 @@ const DOCUMENTED_SQ_TERMS = [
   'startsWith',
   'isNull',
   'notNull',
-  // Phase 5 — state machines and automation
+  // State machines and automation
   'appliesTo',
   'initialState',
   'state',
@@ -78,7 +78,7 @@ const DOCUMENTED_SQ_TERMS = [
   'method',
   'body',
   'message',
-  // Phase 5 — structural classes
+  // Structural classes
   'StateMachine',
   'State',
   'Transition',
@@ -87,12 +87,12 @@ const DOCUMENTED_SQ_TERMS = [
   'PropertyAssignment',
   'Webhook',
   'Log',
-  // Phase 6 — event-driven triggers and materialisation
+  // Event-driven triggers and materialisation
   'watch',
   'after',
   'signalName',
   'materialised',
-  // Phase 6 — sq:trigger individuals
+  // sq:trigger individuals
   'UserAction',
   'OnChange',
   'Timer',

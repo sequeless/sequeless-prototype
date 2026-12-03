@@ -9,7 +9,7 @@
  * stack occupancy, and `clear()` empties both stacks without touching the store's current contents.
  *
  * Every assertion about store contents compares quad sets via `sameQuadSet`, never Turtle text or
- * array identity, per the phase-4 spec's blank-node-tolerance rule.
+ * array identity.
  */
 import { DataFactory } from 'n3';
 import type { Quad } from '@rdfjs/types';

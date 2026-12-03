@@ -4,7 +4,7 @@
  * `<mat-label>` bound to `property().label` and a native
  * `<input matInput type="number" step="any" [formControl]="control()">` tagged
  * `data-field="{{ property().name }}"`, per the dynamic-field field component contract in the
- * phase-5 spec. The control's value is always the wire value — i.e. exactly what
+ * ui-kit contract. The control's value is always the wire value — i.e. exactly what
  * `toWireValue(property().datatype, raw)` from `../../util/wire-value` returns — so typing into
  * the input drives the control to a genuine `number` (not truncated, unlike INTEGER/LONG), or
  * `null` when cleared. `DOUBLE` behaves identically to `DECIMAL` since both share the same wire

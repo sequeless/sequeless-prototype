@@ -2,7 +2,7 @@
  * Contract under test (lib/relationship-picker/relationship-picker.ts): `SqRelationshipPicker`
  * (selector `sq-relationship-picker`) takes a `RelationshipPropertyResponse` and a
  * `FormControl<unknown>` as required signal inputs, and backs a `mat-autocomplete` with the
- * injected `RELATIONSHIP_LOOKUP` (phase-5 spec, "Relationship picker"). On init it resolves
+ * injected `RELATIONSHIP_LOOKUP` (the ui-kit contract, "Relationship picker"). On init it resolves
  * `lookup.targetType(property().targetTypeIri)` once, to build option/chip labels via
  * `pickLabel` from `../util/labels`. Typing into the native
  * `<input matInput [matAutocomplete] data-field="{{ property().name }}">` is debounced 300ms

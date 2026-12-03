@@ -1,6 +1,6 @@
 /**
- * `normalizeProblems(input)` flattens either shape the server reports problems in (phase-5 spec,
- * "sq-problem-banner") into a single `NormalizedProblem[]` the banner (and Phase 7's per-field
+ * `normalizeProblems(input)` flattens either shape the server reports problems in (the ui-kit contract,
+ * "sq-problem-banner") into a single `NormalizedProblem[]` the banner (and the per-field
  * routing) can render uniformly.
  *
  * A bare `readonly OntologyIssue[]` is treated as-is: each issue's `severity` string maps

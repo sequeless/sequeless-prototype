@@ -1,6 +1,6 @@
 /**
  * `SqTurtleEditor` (selector `sq-turtle-editor`) hosts a pluggable `TextEditorAdapter`
- * (`@sequeless/core-api`) behind the `TURTLE_EDITOR` token (phase-5 spec, "Turtle editor").
+ * (`@sequeless/core-api`) behind the `TURTLE_EDITOR` token (the ui-kit contract, "Turtle editor").
  *
  * `value = input.required<string>()`; `diagnostics = input<readonly EditorDiagnostic[]>([])`;
  * `valueChange = output<string>()`. The adapter factory comes from `TURTLE_EDITOR` (falls

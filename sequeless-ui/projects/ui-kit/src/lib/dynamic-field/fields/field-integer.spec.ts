@@ -4,7 +4,7 @@
  * `<mat-label>` bound to `property().label` and a native
  * `<input matInput type="number" step="1" [formControl]="control()">` tagged
  * `data-field="{{ property().name }}"`, per the dynamic-field field component contract in the
- * phase-5 spec. The control's value is always the wire value — i.e. exactly what
+ * ui-kit contract. The control's value is always the wire value — i.e. exactly what
  * `toWireValue(property().datatype, raw)` from `../../util/wire-value` returns — so typing into
  * the input drives the control to a genuine `number` (truncated toward zero for a non-integral
  * value, per the util's own pinned coercion), or `null` when cleared. `LONG` behaves identically

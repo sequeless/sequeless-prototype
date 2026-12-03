@@ -1,7 +1,7 @@
 /**
  * Contract under test (lib/util/wire-value.ts): `toWireValue(datatype, raw)` coerces a form
  * control's raw value into the JSON-serializable shape `ObjectPropertyMapper.toWireValue`
- * expects on the wire (see `sequeless-app/.../rest/ObjectPropertyMapper.java` and the phase-5 spec's
+ * expects on the wire (see `sequeless-app/.../rest/ObjectPropertyMapper.java` and the ui-kit contract's
  * "Dynamic fields" table) — a plain string/number/boolean/null, never a `Date` or an object.
  * `fromWireValue(datatype, wire)` is the inverse used to seed a form control from a
  * `BusinessObjectResponse` property: it only needs to reconstitute the datatypes a Material

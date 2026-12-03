@@ -4,7 +4,7 @@
  * ("fires when it changes" with no watch), TIMER "fires <duration> after entering <from label>" with the ISO
  * duration shown compactly ("PT72H" -> "72h", "P3DT4H" -> "3d 4h"), EXTERNAL_SIGNAL "fires on signal <name>",
  * USER_ACTION "fired by a user". `hasAutomatedTransitions` is true when any trigger is not USER_ACTION.
- * `stateBrowseLink(type, state)` is the Phase 6 browse route filtered to one state.
+ * `stateBrowseLink(type, state)` is the browse route filtered to one state.
  */
 import type { StateMachineResponse, TransitionSummaryResponse } from '@sequeless/core-api';
 

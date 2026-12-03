@@ -1,6 +1,6 @@
 import { test, expect, e2eEnv } from './support/test';
 
-// Deep links survive a reload (Phase 6 [OBJ-QSTATE]; Phase 7 ontology routes).
+// Deep links survive a reload ([OBJ-QSTATE]; ontology routes).
 const env = e2eEnv();
 
 test('the ontology view survives a reload', async ({ page }) => {

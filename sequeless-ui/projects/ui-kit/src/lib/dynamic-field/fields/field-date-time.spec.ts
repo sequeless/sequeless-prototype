@@ -5,7 +5,7 @@
  * `data-field="{{ property().name }}" data-part="date"`, and a native
  * `<input matInput type="time" step="1">` tagged
  * `data-field="{{ property().name }}" data-part="time"`, per the dynamic-field field component
- * contract in the phase-5 spec. The component provides `provideNativeDateAdapter()` itself, so no
+ * contract in the ui-kit contract. The component provides `provideNativeDateAdapter()` itself, so no
  * date adapter needs wiring in the test.
  *
  * The two parts are combined into a single wire value — the control's value is always exactly

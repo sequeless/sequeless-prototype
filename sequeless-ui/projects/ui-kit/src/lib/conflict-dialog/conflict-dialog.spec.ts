@@ -1,7 +1,7 @@
 /**
  * Contract under test (lib/conflict-dialog/conflict-dialog.ts): `SqConflictDialog` (selector
  * `sq-conflict-dialog`) is a `MatDialog` component for the 409 `stale-object` recovery flow
- * (phase-5 spec, "sq-conflict-dialog"). It injects `MAT_DIALOG_DATA` (a `ConflictDialogData`:
+ * (the ui-kit contract, "sq-conflict-dialog"). It injects `MAT_DIALOG_DATA` (a `ConflictDialogData`:
  * `local`/`server`/`base` records plus an optional `labels` map) and `MatDialogRef`, and derives
  * `diffs` from `threeWayDiff(local, server, base)` (../util/three-way-diff — see that file's own
  * spec for the diff semantics).
