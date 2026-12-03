@@ -98,7 +98,7 @@ Record the decision in the spec 14 issue before spec 14 starts.
 
 ## Sequencing and conflicts (superseded: spec 7 runs first)
 
-- **Spec 7 runs alone.** At commit `a2e402a`, 125 files import the six kernel types that move. Spec 7 also owns these changes:
+- **Spec 7 runs alone.** Many files import the six kernel types that move. Spec 7 also owns these changes:
   - `sequeless-app/src/test/java/org/sequeless/app/ArchitectureTest.java:50` (`spiDependsOnlyOnJdkAndItself`), which fails once `spi` imports the kernel.
   - The `spi/package-info.java` javadoc.
 - **Order:**
