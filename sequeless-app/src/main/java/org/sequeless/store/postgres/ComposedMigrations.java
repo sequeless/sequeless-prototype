@@ -4,7 +4,7 @@ import javax.sql.DataSource;
 
 /**
  * The host's migration of the Postgres schema: the Command set and the Query set, in the order the search trigger
- * requires (spec 18, U11).
+ * requires.
  *
  * <p>Command versions 1 to 6 run first. The Query set then runs through the released query-postgres-jsonb-adapter's own
  * migrate, on its own history table {@code flyway_schema_history_query}. Command version 7 onward runs last. The store's

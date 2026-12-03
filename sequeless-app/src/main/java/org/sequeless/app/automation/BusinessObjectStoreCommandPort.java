@@ -27,7 +27,7 @@ import org.sequeless.store.core.validation.ValidationException;
 
 /**
  * The host's {@link StoreCommandPort}: every automation write goes through a Command use case, so validation,
- * authorization, provenance and the outbox write run as they do on the HTTP path (spec 17, section 10, Q3).
+ * authorization, provenance and the outbox write run as they do on the HTTP path.
  *
  * <ul>
  *   <li>{@code setProperty} reads the object, then calls {@link BusinessObjectService#edit} with the stored,
@@ -44,7 +44,7 @@ import org.sequeless.store.core.validation.ValidationException;
  * of the action is applied.
  *
  * <p>Before a create or a set, the raw values are shaped to the declared cardinality by {@link ShapeCoercion}: a scalar
- * on a multi-valued property becomes a one-element list (spec 17, H7, decision b). The released executor emits scalars.
+ * on a multi-valued property becomes a one-element list. The released executor emits scalars.
  *
  * <p>The {@link org.sequeless.automation.api.CommandProvenance} is checked by its record but is not written to the
  * object or its outbox row. The prototype's automation path did not write it either. Idempotency comes from the

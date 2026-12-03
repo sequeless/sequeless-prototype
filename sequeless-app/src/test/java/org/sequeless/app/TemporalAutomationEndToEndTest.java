@@ -323,7 +323,7 @@ class TemporalAutomationEndToEndTest extends TemporalTestcontainersSupport {
     }
 
     /**
-     * Spec 17, section 9, case 1: a {@code TransitionFired} row whose stamp the activity refuses. The relay checks the same
+     * A {@code TransitionFired} row whose stamp the activity refuses. The relay checks the same
      * stamp at ingest and refuses such a row there, before any workflow starts, so the port never sees that path. This test
      * starts the transition-action workflow directly, as the port would for a row that got past ingest. The activity refuses
      * the row as a non-retryable failure before any action runs; the workflow records it through the released port, and
@@ -360,7 +360,7 @@ class TemporalAutomationEndToEndTest extends TemporalTestcontainersSupport {
     }
 
     /**
-     * Spec 17, section 9, case 2: a webhook delivery that never succeeds. The activity is retried until its retries are
+     * A webhook delivery that never succeeds. The activity is retried until its retries are
      * used up, and only the final failure is recorded, before the workflow fails.
      */
     @Test
@@ -400,7 +400,7 @@ class TemporalAutomationEndToEndTest extends TemporalTestcontainersSupport {
     }
 
     /**
-     * Spec 17, section 9, case 3: a final failure of {@code resolveWebhookAction}. The released workflow records it
+     * A final failure of {@code resolveWebhookAction}. The released workflow records it
      * through the port, and then fails. The host wrapper does not record it; FailureRecordingActionExecutorTest pins that.
      */
     @Test

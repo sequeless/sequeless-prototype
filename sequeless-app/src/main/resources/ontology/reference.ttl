@@ -18,14 +18,14 @@
 # a bare tagged value. Without this, filtering/sorting/faceting on these properties through the
 # REST API (and the assignedTo facet's Person.name display-label resolution, which reads target.
 # props ->> 'text' the same way) is unreachable even though the property itself is sq:facet/
-# sq:indexed. estimatedHours (on Task) gained the same restriction in Phase 4 (derived properties,
+# sq:indexed. estimatedHours (on Task) gained the same restriction (derived properties,
 # T5): ex:totalEstimatedHours below is a sq:Rollup that sums it with SQL sum(), which needs
 # ValueCoercer to have stored a bare tagged value ({"decimal": ...}) rather than a JSON list, for
 # exactly the reason filter/sort/facet resolution does above. title/description remain
 # deliberately unrestricted (max unbounded) — nothing filters/sorts/facets/aggregates on them, and
 # existing tests (F39) rely on posting them as JSON lists.
 #
-# ex:Project also declares two Phase 4 derived properties, openTaskCount and totalEstimatedHours:
+# ex:Project also declares two derived properties, openTaskCount and totalEstimatedHours:
 # both are sq:Rollup-derived, computed on read from ex:Task via ex:belongsToProject, and never
 # stored in props. Declaring sq:derivedBy forces PropertyDefinition.readOnly() true regardless of
 # sq:readOnly, and both carry an owl:maxCardinality 1 restriction so they render as scalars, the
@@ -209,8 +209,8 @@ ex:email
     sq:displayOrder "2"^^xsd:integer .
 
 #
-# Derived properties (Phase 4, DR-08) — computed on read from ex:Task, never stored in props.
-# ex:openTaskCount is additionally sq:materialised (Phase 6): its value is *also* kept correct in
+# Derived properties (DR-08) — computed on read from ex:Task, never stored in props.
+# ex:openTaskCount is additionally sq:materialised: its value is *also* kept correct in
 # sq_object.props from domain events, so it is filterable/sortable (filter[openTaskCount][eq]=0),
 # while GET/browse still always return the freshly recomputed aggregate above, never the stored
 # value. ex:totalEstimatedHours is deliberately left non-materialised, to exercise the 400
@@ -248,7 +248,7 @@ ex:totalEstimatedHours
         sq:of ex:estimatedHours ] .
 
 #
-# State machine (Phase 5, DR-09; automated triggers added Phase 6, DR-11) — ex:Project moves
+# State machine (DR-09; automated triggers added DR-11) — ex:Project moves
 # Draft -> Active -> OnHold/Closed, plus Closed -> Active. `activate`, `hold`, `resume`, and
 # `close` are sq:UserAction, fired only by a REST caller. `activate` is the only transition with a
 # guard (self.owner != null) and the only one with actions, so it exercises both mechanisms an

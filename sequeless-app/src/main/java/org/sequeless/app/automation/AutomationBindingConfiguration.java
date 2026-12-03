@@ -12,7 +12,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Lazy;
 
 /**
- * Registers the host's bindings of the released automation ports (spec 17, section 3).
+ * Registers the host's bindings of the released automation ports.
  *
  * <p>The released {@code automation-spring-boot-autoconfig} builds {@code ActionExecutor} and {@code TriggerEvaluator}
  * over these two beans. {@code AutomationCoreAutoConfiguration} gates each of them on the beans being present, so

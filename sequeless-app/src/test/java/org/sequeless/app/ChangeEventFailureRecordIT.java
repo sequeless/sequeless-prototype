@@ -32,7 +32,7 @@ import org.springframework.core.PriorityOrdered;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 /**
- * The Postgres and Temporal end of the change-event failure record (spec 13, R2; spec 17, section 9). A change-event
+ * The Postgres and Temporal end of the change-event failure record. A change-event
  * workflow whose {@code onChange} fails on every attempt must leave exactly one {@code sq_automation_failure} row, keyed
  * by the event id that the released port starts the workflow under, and the workflow must complete normally.
  *
@@ -108,8 +108,8 @@ class ChangeEventFailureRecordIT extends TemporalTestcontainersSupport {
 
         /**
          * Applied before the host's failure-recording post-processor, which has no order and so runs later. The failing
-         * proxy sits inside the host wrapper, which records the final failure. This ordering is test-only (spec 17,
-         * section 9). The return type is the concrete class, because Spring reads PriorityOrdered from the declared
+         * proxy sits inside the host wrapper, which records the final failure. This ordering is test-only.
+         * The return type is the concrete class, because Spring reads PriorityOrdered from the declared
          * return type of a {@code @Bean} method.
          */
         @Bean

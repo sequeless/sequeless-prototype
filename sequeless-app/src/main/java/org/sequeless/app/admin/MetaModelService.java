@@ -59,7 +59,7 @@ public interface MetaModelService {
      * consequence is that an unauthorized caller can distinguish "no such type" (a {@link
      * TypeNotFoundException}) from "forbidden" (an {@link AuthorizationException}) — this is
      * acceptable because the type vocabulary itself is public by design; per-type visibility arrives
-     * with {@code sq:permission} in a later phase. Authorizes {@link
+     * with {@code sq:permission}. Authorizes {@link
      * org.sequeless.store.api.Operation#READ} against the resolved type's IRI.
      *
      * @param scope the tenant and principal the request is made on behalf of; must not be {@code

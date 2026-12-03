@@ -17,7 +17,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 /**
- * The host's drift check for the store's copied Query table (spec 18, G1).
+ * The host's drift check for the store's copied Query table.
  *
  * <p>The store's integration tests have no Query set. They create {@code sq_searchable_property} with a copy of the Query
  * set's V1 DDL, at the hook between Command versions 6 and 7. This test runs the host's composed migrate instead, which puts

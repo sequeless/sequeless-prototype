@@ -1,5 +1,5 @@
 /**
- * The host's Postgres wiring (spec 18, U11 and U12a): the Spring autoconfiguration, its properties, the adapter descriptor,
+ * The host's Postgres wiring: the Spring autoconfiguration, its properties, the adapter descriptor,
  * the migrating {@code DataSource} and the composed migration. They run the released sequeless-store Postgres adapter, whose
  * Command classes are in package {@code org.sequeless.store.postgres} in {@code store-postgres-jsonb-adapter}.
  *

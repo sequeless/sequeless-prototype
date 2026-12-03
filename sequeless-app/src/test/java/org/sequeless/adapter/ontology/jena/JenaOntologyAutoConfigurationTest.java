@@ -23,7 +23,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
  * module that assembles adapters together.
  *
  * <p>Since T8, the Jena wiring names two auto-configurations ({@link JenaOntologyAutoConfiguration} and
- * {@link ShaclValidationAutoConfiguration}). Since spec 18 U12b the imports file is shared with the
+ * {@link ShaclValidationAutoConfiguration}). The imports file is shared with the
  * Postgres wiring, so this test filters to the {@code org.sequeless.adapter.ontology.jena} package and
  * asserts exactly those two entries, checked by name (order-independent) rather than {@code get(0)}.
  * A future third Jena entry still fails loudly here.

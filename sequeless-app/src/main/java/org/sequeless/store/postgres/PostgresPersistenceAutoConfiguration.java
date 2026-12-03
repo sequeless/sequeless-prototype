@@ -123,8 +123,8 @@ public class PostgresPersistenceAutoConfiguration {
                 new DataSourceTransactionManager(sequelessPersistenceDataSource);
         PostgresQueryStore store = new PostgresQueryStore(jdbcClient, transactionManager);
         // The bean is a QueryPort and nothing else. Spring matches a singleton by its instance, so the view is a lambda
-        // over the store: PostgresQueryStore has been a QueryPort only since spec 17 P4 deleted its browse, read and
-        // index methods, and the released adapters serve the other ports.
+        // over the store: PostgresQueryStore is a QueryPort only, because its browse, read and
+        // index methods no longer exist, and the released adapters serve the other ports.
         return (scope, schema, request) -> store.aggregate(scope, schema, request);
     }
 
@@ -155,7 +155,7 @@ public class PostgresPersistenceAutoConfiguration {
 
     /**
      * The durable failure record an automation workflow writes when its activity fails after its retries
-     * are exhausted (spec 13, R2). The Temporal adapter requires this bean: without it, its worker fails to
+     * are exhausted. The Temporal adapter requires this bean: without it, its worker fails to
      * start, so a failure can never be dropped silently. A Temporal deployment therefore needs this
      * persistence adapter.
      *

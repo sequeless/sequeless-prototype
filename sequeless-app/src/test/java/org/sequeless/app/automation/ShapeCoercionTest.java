@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.sequeless.ontology.schema.api.Cardinality;
 
 /**
- * Unit tests for {@link ShapeCoercion} (spec 17, H7, decision b). The declared cardinality is the only input that decides
+ * Unit tests for {@link ShapeCoercion}. The declared cardinality is the only input that decides
  * a wrap: each property below is declared in the fixture schema with the cardinality its test needs, and none is chosen
  * by name.
  */

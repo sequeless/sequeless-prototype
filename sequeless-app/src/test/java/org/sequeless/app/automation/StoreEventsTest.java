@@ -13,7 +13,7 @@ import org.sequeless.automation.api.StoreEventRow;
 import org.sequeless.automation.api.TransitionFiredEvent;
 
 /**
- * Unit-tests {@link StoreEvents#from} (spec 17, section 3): each Store event kind maps to its released event with the
+ * Unit-tests {@link StoreEvents#from}: each Store event kind maps to its released event with the
  * row's id, payload and {@code occurredAt} unchanged, and any other kind is rejected.
  */
 class StoreEventsTest {

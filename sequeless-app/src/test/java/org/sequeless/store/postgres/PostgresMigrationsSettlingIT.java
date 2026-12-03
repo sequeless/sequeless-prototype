@@ -20,7 +20,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 /**
- * The host's settling cases for the composed migration (spec 13, P7; spec 18, U11 and G4), run by {@link ComposedMigrations}
+ * The host's settling cases for the composed migration, run by {@link ComposedMigrations}
  * against a real PostgreSQL 18 started by Testcontainers. Each test empties the {@code public} schema first, so it starts with
  * no migration history.
  *

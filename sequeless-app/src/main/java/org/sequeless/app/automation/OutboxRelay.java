@@ -64,7 +64,7 @@ public class OutboxRelay {
     /** The workflow type a relay failure record carries; the relay is the host's own dispatch path, not a workflow. */
     static final String RELAY_WORKFLOW_TYPE = "OutboxRelay";
 
-    /** The cause the record of an unstamped TransitionFired row carries (spec 15 D-2, spec 17 Q5). */
+    /** The cause the record of an unstamped TransitionFired row carries. */
     static final String UNSTAMPED_TRANSITION_CAUSE =
             "TransitionFired row has no ontologyVersion stamp; the core needs provenance to ingest it (spec 15 D-2)";
 
@@ -118,7 +118,7 @@ public class OutboxRelay {
      * against the same failure.
      *
      * <p><b>An unstamped TransitionFired row is recorded and skipped.</b> A row with no {@code ontologyVersion} stamp
-     * (spec 15 D-2) goes to the host's {@code AutomationFailureRecorder} and is claimed as done. The rows behind it are
+     * goes to the host's {@code AutomationFailureRecorder} and is claimed as done. The rows behind it are
      * not held back, and the released core never sees it.
      *
      * <p><b>A persistently failing row is dead-lettered.</b> {@link OutboxPort#claimNext} claims the
@@ -147,7 +147,7 @@ public class OutboxRelay {
                         // Recompute first, in this same claim, so the ingress below reads fresh values.
                         derivationRecomputer.recompute(scope, entry);
                     }
-                    // The released row record (spec 15 R1), then the Store event it records.
+                    // The released row record, then the Store event it records.
                     StoreEventRow row =
                             new StoreEventRow(entry.id(), entry.kind(), entry.payload(), entry.occurredAt());
                     automationPort.ingest(scope, StoreEvents.from(row));
@@ -168,14 +168,14 @@ public class OutboxRelay {
         }
     }
 
-    /** Whether {@code entry} is a TransitionFired row with no {@code ontologyVersion} stamp (spec 15 D-2). */
+    /** Whether {@code entry} is a TransitionFired row with no {@code ontologyVersion} stamp. */
     private static boolean isUnstampedTransitionFired(OutboxEntry entry) {
         return OutboxEntry.KIND_TRANSITION_FIRED.equals(entry.kind())
                 && entry.payload().get("ontologyVersion") == null;
     }
 
     /**
-     * Records an unstamped TransitionFired row on the host, which owns failure recording (spec 17, Q2). With no recorder
+     * Records an unstamped TransitionFired row on the host, which owns failure recording. With no recorder
      * bean the failure cannot be kept, so the exception propagates and the row stays claimable, as any ingest failure
      * does.
      */

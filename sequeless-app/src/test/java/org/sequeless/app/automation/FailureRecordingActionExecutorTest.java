@@ -29,7 +29,7 @@ import org.springframework.beans.factory.ObjectProvider;
  * Unit tests for {@link FailureRecordingActionExecutor}. Outside a Temporal activity every failure is its final attempt.
  *
  * <p>A final failure of {@code resolveWebhookAction} is recorded by the released transition-action workflow, through the
- * released port, so the wrapper must rethrow it and record nothing (spec 17, section 9, case 3). A final failure of
+ * released port, so the wrapper must rethrow it and record nothing. A final failure of
  * {@code applyAction} is still recorded by the wrapper, and swallowed, as before.
  */
 class FailureRecordingActionExecutorTest {

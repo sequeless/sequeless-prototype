@@ -48,7 +48,7 @@ import org.sequeless.store.spi.Violation;
 
 /**
  * Reference implementation of {@link ObjectQueryService}: the browse and read use cases over ontology-typed business
- * objects. Both moved into this package from the retired sequeless-core module in spec 18 U6 (D1), with the helpers
+ * objects. Both moved into this package from the retired sequeless-core module, with the helpers
  * that resolve and coerce a {@link BrowseQuery} against the schema.
  *
  * <p>Both methods resolve {@code type} against the current schema first, then authorize {@link Operation#BROWSE} or
@@ -171,7 +171,7 @@ public final class DefaultObjectQueryService implements ObjectQueryService {
     /**
      * Resolves a filter/sort/facet property reference (short name or full IRI) against {@code
      * index}, rejecting an unknown property, a multi-valued one — every one of the three query
-     * clauses this method backs requires a scalar property, per phase-3's explicit scope — or a
+     * clauses this method backs requires a scalar property, by design — or a
      * derived property whose rule is not materialised, since only a materialised rule's value ever
      * reaches {@code sq_object.props} for {@code BrowsePort} to filter, sort, or facet on. Records a
      * {@link Violation} and returns {@code null} on any failure, rather than throwing, so a

@@ -10,7 +10,7 @@ import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 
 /**
- * Proves Phase 4's other end-to-end acceptance criterion: an ontology declaring a {@code
+ * Proves the end-to-end acceptance criterion: an ontology declaring a {@code
  * sq:pluginName} with no registered {@code DerivationPlugin} on the classpath fails application
  * startup, naming the unresolved plug-in, rather than booting into a state where the failure would
  * only surface the first time a derived value needed computing.

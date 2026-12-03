@@ -26,7 +26,7 @@ import org.springframework.test.web.servlet.client.RestTestClient;
 
 /**
  * Boots the real Spring Boot application on a random port, wired to its shipped {@code
- * application.yaml} defaults, and proves every Phase 3 REST acceptance criterion end to end
+ * application.yaml} defaults, and proves every query REST acceptance criterion end to end
  * against a real Postgres container: facet counts (including reference-facet display-label
  * resolution), a reference-property filter, a date-range filter, numeric (not lexical) sort,
  * {@code WorkItem} returning both {@code Task} and {@code Project}, free-text search ranking, and
@@ -171,7 +171,7 @@ class QueryEndToEndTest extends PostgresTestcontainersSupport {
 
     /**
      * The production autoconfiguration (no test-only schema source) wires exactly one released {@link QueryService}
-     * into the context, which is the host's Query side since spec 17 P2a.
+     * into the context, which is the host's Query side.
      */
     @Test
     void theProductionContextHasExactlyOneReleasedQueryService() {
@@ -317,7 +317,7 @@ class QueryEndToEndTest extends PostgresTestcontainersSupport {
                 .exists();
     }
 
-    // --- subtype-only properties on the abstract root, WorkItem (spec 17 P2) --------------------
+    // --- subtype-only properties on the abstract root, WorkItem--------------------
     //
     // priority and assignedTo are declared on Task only, so WorkItem reaches them through the released subtype
     // union. Each expected value comes from this test's own fixture, not from the released code. A released scope

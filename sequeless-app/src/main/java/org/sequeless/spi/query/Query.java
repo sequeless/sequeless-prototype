@@ -29,7 +29,7 @@ import org.sequeless.store.spi.Criterion;
  * @param facetProperties the property IRIs to compute facet buckets for; must not be {@code null};
  *     may be empty, in which case {@link QueryResult#facets()} is empty; returned as an
  *     unmodifiable copy so callers cannot mutate this query after construction
- * @param includeDeleted whether soft-deleted objects should be included; phase 3 callers always
+ * @param includeDeleted whether soft-deleted objects should be included; the current callers always
  *     pass {@code false}
  * @param rootIri the IRI of the type the browse was requested on, as the caller resolved it (it may
  *     be abstract, such as {@code WorkItem}, while {@code types} holds its concrete subtypes); must

@@ -78,8 +78,8 @@ import org.sequeless.store.spi.Operator;
 import org.sequeless.store.spi.QueryPort;
 
 /**
- * Unit tests for {@link DefaultObjectQueryService}: the browse and read use cases, which moved out of core in spec 18
- * U6. The fixture is the one the core command tests use (abstract {@code WorkItem} over concrete {@code Task} and
+ * Unit tests for {@link DefaultObjectQueryService}: the browse and read use cases, which moved out of core.
+ * The fixture is the one the core command tests use (abstract {@code WorkItem} over concrete {@code Task} and
  * {@code Project}, plus unrelated {@code Person} and abstract {@code AbstractThing}), so both halves describe one
  * schema. Each port double is a plain lambda or a hand-written fake. Core keeps its own copy of the fixture, because
  * the two test source sets cannot share code.

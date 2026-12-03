@@ -12,7 +12,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
 /**
- * Boots the real Spring Boot application on a random port and proves the Application phase's
+ * Boots the real Spring Boot application on a random port and proves the application's
  * headline acceptance criterion end to end: a correctly configured app serves {@code /api/whoami} and
  * reports itself healthy over Actuator.
  *

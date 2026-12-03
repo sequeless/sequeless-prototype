@@ -19,7 +19,7 @@
  * org.sequeless.app.automation.BusinessObjectStoreCommandPort}) are the exception. They call the command
  * use cases in the released store-core artifact (for example {@code
  * org.sequeless.store.core.api.BusinessObjectService}), so that validation, authorization, provenance and the
- * outbox write run as on the HTTP path (spec 17, section 10, Q3). The rule that allows this is in {@code
+ * outbox write run as on the HTTP path. The rule that allows this is in {@code
  * ArchitectureTest}.
  */
 package org.sequeless.app.automation;

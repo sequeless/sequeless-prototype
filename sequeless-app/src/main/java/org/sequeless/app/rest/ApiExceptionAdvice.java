@@ -40,9 +40,9 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
  * <p>The seven handlers below are {@link ObjectsController}'s, added alongside the three above
  * without touching them — {@link TypesController}'s error shapes ({@link ErrorResponse}, the raw
  * {@link OntologyReportResponse}) stay exactly as they were. {@link InvalidQueryException}'s
- * handler was added for {@link ObjectsController#browse}'s Phase 3 filter/sort/facet query
+ * handler was added for {@link ObjectsController#browse}'s filter/sort/facet query
  * parameters; {@link TransitionNotAvailableException}'s is the newest of the seven, added for
- * {@link ObjectsController#fireTransition}'s Phase 5 state-machine endpoint. All seven render
+ * {@link ObjectsController#fireTransition}'s state-machine endpoint. All seven render
  * {@link ProblemDetail} ({@code application/problem+json}), per plan.md §8's error table:
  *
  * <ul>
@@ -60,7 +60,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
  *       transition-not-available}, plus {@code transitionName}
  *   <li>{@link UnknownSignalException} → 400, {@code type} suffix {@code unknown-signal}, plus
  *       {@code typeIri} and {@code signalName}, added for {@link
- *       ObjectsController#signal}'s phase 6 {@code POST .../signals/{name}} endpoint, mirroring
+ *       ObjectsController#signal}'s {@code POST .../signals/{name}} endpoint, mirroring
  *       {@link TransitionNotAvailableException}'s handler exactly
  * </ul>
  */
@@ -138,7 +138,7 @@ public class ApiExceptionAdvice {
     }
 
     /**
-     * The released query service's rejection of a browse (spec 17 P2a): a filter, sort or facet its scope does not
+     * The released query service's rejection of a browse: a filter, sort or facet its scope does not
      * accept. Its problems are messages, not properties, so each renders as a violation with no property. The same
      * 400 as {@link #handleInvalidQuery}.
      *

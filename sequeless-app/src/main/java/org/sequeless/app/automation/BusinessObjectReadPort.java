@@ -16,7 +16,7 @@ import org.sequeless.store.core.AuthorizationException;
  * authorization of the Command side applies to automation reads.
  *
  * <p>An absent or soft-deleted object is an empty result, a no-op for the caller. A denied read throws
- * {@link ObjectReadDeniedException}, never an empty result (spec 15, decision O-6). Its message does not name the
+ * {@link ObjectReadDeniedException}, never an empty result. Its message does not name the
  * object, so it does not reveal whether the object exists.
  */
 final class BusinessObjectReadPort implements ObjectReadPort {
