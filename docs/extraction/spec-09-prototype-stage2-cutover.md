@@ -106,5 +106,5 @@ Quoted from issue #37, with status at this branch's base:
 
 ## 9. Open questions
 
-1. **BOM CI contract gap.** The DoD clause "the BOM's CI, which runs every testkit contract" cannot be met until the expression contract is wired into `sequeless-build` `bom-contracts`. The planned design returned the `sequeless-bom` import with that wiring. It was not done in the 0.1.2 release. Decide: (a) add the expression contract to `bom-contracts` in a `sequeless-build` PR, as part of this spec; (b) leave it to a later spec and mark the clause open here; (c) something else.
+1. **BOM CI contract gap.** The DoD clause "the BOM's CI, which runs every testkit contract" cannot be met until the expression contract is wired into `sequeless-build` `bom-contracts`. Today the BOM CI runs one test, `BomListsOnlyReleasesTest`. No testkit contract runs there. Decide: (a) add the expression contract to `bom-contracts` in a `sequeless-build` PR, as part of this spec; (b) leave it to a later spec and mark the clause open here; (c) something else.
 2. **Explicit `expression-api` dependency in `sequeless-app`.** Drafted as explicit, although the autoconfig pulls it in transitively.
