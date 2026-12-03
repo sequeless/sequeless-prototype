@@ -332,3 +332,10 @@ Decision: (a) `AutomationFailure` and `AutomationFailureRecorder` move to `store
 Alternatives: keep the recorder in the host (it would split the table contract; rejected).
 Consequences: the recorder's signature is part of the 0.1.0 Store contract.
 Reversibility: low after 0.1.0.
+
+### DR-37 Hydra discovery surface, additive
+Context: Hydra Core is a W3C Community Group draft, not a W3C Standard. JSON-LD 1.1 is a W3C Recommendation. At the time of writing every Hydra term used has status "testing" in the Hydra vocabulary. That status is the main risk.
+Decision: (a) Additive only. Existing bodies, keys and statuses do not change. New resources are JSON-LD. From a later slice, JSON-LD is also sent on Accept `application/ld+json`. (b) The configuration property `sequeless.api.base-iri` is added with an empty default. Empty gives path-only `@id` values; a value gives absolute `@id` values. It has no effect in the discovery slice. (c) The minimum Hydra subset is the discovery surface, a Collection with `hydra:search`, and Operations. The inline `@context` is used. No port is added.
+Alternatives: the Jena JSON-LD writer, which has no framing and would put Jena in the rest package; a remote Hydra context URL, which is not verified.
+Consequences: `@id` values are path-only until `sequeless.api.base-iri` has a value.
+Reversibility: easy. The change adds routes and a header and changes no data.
