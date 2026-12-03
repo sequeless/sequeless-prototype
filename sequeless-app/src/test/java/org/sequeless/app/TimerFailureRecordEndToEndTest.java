@@ -36,7 +36,7 @@ import org.springframework.core.PriorityOrdered;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 /**
- * The Postgres end of the timer failure record (spec 13, R2): a real Temporal server, a real Postgres, and the
+ * The Postgres end of the timer failure record: a real Temporal server, a real Postgres, and the
  * application's real Temporal worker. A timer whose {@code onTimerElapsed} fails after its retries must leave
  * exactly one {@code sq_automation_failure} row, keyed by the timer's {@code timerKey}, and a second run under
  * the same key must not add a row.
@@ -143,7 +143,7 @@ class TimerFailureRecordEndToEndTest extends TemporalTestcontainersSupport {
         /**
          * Applied before the host's failure-recording post-processor, which has no order and so runs later. The failing
          * proxy therefore sits inside the host wrapper, and the host wrapper records the failure as it does for a real
-         * broken evaluation. This ordering is test-only: production bean ordering is unchanged (spec 17, section 9).
+         * broken evaluation. This ordering is test-only: production bean ordering is unchanged.
          *
          * <p>The return type is the concrete class, not {@link BeanPostProcessor}. Spring reads PriorityOrdered from
          * the declared return type of a {@code @Bean} method, so a {@code BeanPostProcessor} return type would drop the

@@ -25,7 +25,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 /**
- * Spec 17, H7 decision (b): the Store's validation applies to automation's writes. An automated create whose payload
+ * The Store's validation applies to automation's writes. An automated create whose payload
  * has the wrong datatype for a declared property is refused by the Store, and the host records the failure. A scalar for
  * a multi-valued property is accepted, because the host coerces it to a one-element list before the write.
  *

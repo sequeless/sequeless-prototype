@@ -11,7 +11,7 @@ import org.sequeless.spi.query.ObjectView;
 /**
  * Maps the Command side's {@link ObjectView} to the released {@link ObjectSnapshot} that {@code ObjectReadPort}
  * returns. The type and the state become IRI strings, and the property values are keyed by property IRI, so no
- * Command-side type leaves this package (spec 17, section 10, Q1).
+ * Command-side type leaves this package.
  */
 final class ObjectSnapshots {
 

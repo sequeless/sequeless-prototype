@@ -10,17 +10,17 @@ import org.sequeless.ontology.automation.api.WebhookAction;
 
 /**
  * Wraps the released {@code org.sequeless.automation.api.ActionExecutor} (sequeless/sequeless-automation at 5159284).
- * The prototype's core.automation.DefaultActionExecutor, which the released ActionExecutor replaces, was deleted
- * in spec 17 P4.
+ * The prototype's core.automation.DefaultActionExecutor, which the released ActionExecutor replaces, no longer
+ * exists.
  *
- * <p>Records a transition action's final failure, as the prototype's {@code TransitionActionWorkflow} did (spec 17,
- * section 9).
+ * <p>Records a transition action's final failure, as the prototype's {@code TransitionActionWorkflow} did
+ * once the activity has used its last attempt.
  *
  * <p>{@link #applyAction} is the case the prototype covered. Its final failure is recorded and then swallowed, so the
  * activity, and the workflow, end normally. A non-final failure is rethrown, so Temporal retries the activity.
  *
  * <p>{@link #resolveWebhookAction} is not recorded here. A final failure of it fails the released workflow, and the
- * released port records that (spec 17, section 9, case 3).
+ * released port records that.
  */
 final class FailureRecordingActionExecutor implements ActionExecutor {
 

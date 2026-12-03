@@ -39,7 +39,7 @@ export function hasAutomatedTransitions(sm: StateMachineResponse): boolean {
   return sm.transitions.some((t) => t.trigger !== 'USER_ACTION');
 }
 
-/** The Phase 6 browse route filtered to objects currently in one state. */
+/** The browse route filtered to objects currently in one state. */
 export function stateBrowseLink(
   typeName: string,
   stateName: string,

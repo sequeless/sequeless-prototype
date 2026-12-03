@@ -13,7 +13,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationContext;
 
 /**
- * Spec 17 P3, step (iii): the host and the released autoconfiguration register exactly one {@code ActionExecutor} and
+ * The host and the released autoconfiguration register exactly one {@code ActionExecutor} and
  * one {@code TriggerEvaluator}, and exactly one host binding of each port they need. The released autoconfiguration
  * backs off when a bean of its type already exists, so a second host bean would silently suppress or duplicate the
  * released one.

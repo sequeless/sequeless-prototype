@@ -9,7 +9,7 @@ import java.util.List;
  * available}, since availability is per-object, not per-type).
  *
  * <p>{@code trigger}/{@code after}/{@code signalName}/{@code watch} render {@code
- * org.sequeless.ontology.behaviour.api.Transition#trigger()} (phase 6). {@code
+ * org.sequeless.ontology.behaviour.api.Transition#trigger()}. {@code
  * org.sequeless.app.rest.TypeResponseMapper#toStateMachineResponse} currently only ever maps
  * transitions whose {@code trigger().kind()} is {@code USER_ACTION} into a {@link
  * StateMachineResponse} — {@code GET /types/{nameOrIri}}'s state-machine descriptor lists only

@@ -14,10 +14,10 @@ import org.sequeless.spi.query.ObjectView;
  * {@link ObjectView}, and the Command side's {@link BusinessObject} that the derivation planner computes on.
  *
  * <p>The released query has its own {@code TypeRef}, {@code PropertyRef} and {@code Audit} in {@code
- * org.sequeless.query.api}; the Command side keeps copies in {@code spi.object} (spec 17 decision Q1). The released to
+ * org.sequeless.query.api}; the Command side keeps copies in {@code spi.object}. The released to
  * prototype mapping happens here, at the host boundary, and nowhere else. The prototype view and the business object
  * carry the same eight components, so {@link #toView} and {@link #toBusinessObject} are exact and a round trip returns
- * an equal object. They moved here from the retired sequeless-core module in spec 18 U6 (D2), with the browse and read
+ * an equal object. They moved here from the retired sequeless-core module, with the browse and read
  * use cases.
  */
 final class ObjectViewMapper {

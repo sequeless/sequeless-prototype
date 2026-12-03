@@ -89,7 +89,7 @@ class AcceptanceCriteriaIT extends PostgresTestcontainersSupport {
     @Test
     void addWithEstimatedHoursOutOfRangeReturnsShaclViolation() {
         // ex:TaskShape's sh:maxInclusive on estimatedHours is 1000; 5000 violates it.
-        // estimatedHours gained an owl:maxCardinality 1 restriction in Phase 4 (T5, so its
+        // estimatedHours has an owl:maxCardinality 1 restriction (so its
         // Project-level rollup can sum it in SQL), so it is now scalar-expecting like name
         // (F27's comment below): send a bare 5000, not a list.
         Map<String, Object> body =

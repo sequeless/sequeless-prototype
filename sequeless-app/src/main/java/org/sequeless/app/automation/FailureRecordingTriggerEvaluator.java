@@ -11,12 +11,12 @@ import org.sequeless.kernel.identity.Scope;
 
 /**
  * Wraps the released {@code org.sequeless.automation.api.TriggerEvaluator} (sequeless/sequeless-automation at 5159284).
- * The prototype's core.automation.DefaultTriggerEvaluator, which the released TriggerEvaluator replaces, was deleted
- * in spec 17 P4.
+ * The prototype's core.automation.DefaultTriggerEvaluator, which the released TriggerEvaluator replaces, no longer
+ * exists.
  *
  * <p>The final failure of {@link #onChange} and of
  * {@link #onTimerElapsed} is recorded, as the prototype's {@code ChangeEventWorkflow} and {@code TimerWorkflow} recorded
- * them, and the workflow then ends normally (spec 13, R2; spec 17, section 9). A non-final failure is rethrown, so
+ * them, and the workflow then ends normally. A non-final failure is rethrown, so
  * Temporal retries the activity.
  */
 final class FailureRecordingTriggerEvaluator implements TriggerEvaluator {

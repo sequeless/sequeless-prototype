@@ -1,6 +1,6 @@
 /**
  * Contract under test (lib/util/edge-style.ts), consumed by `sq-state-machine-graph`:
- * `edgeStyle(trigger)` maps a `TriggerKind` to the SVG styling fixed by the phase-5 spec — solid for
+ * `edgeStyle(trigger)` maps a `TriggerKind` to the SVG styling fixed by the ui-kit contract — solid for
  * `USER_ACTION`, dashed for `ON_CHANGE`, dotted with a clock glyph for `TIMER`, and double-stroke
  * with an antenna glyph for `EXTERNAL_SIGNAL`. (The lock glyph for `hasGuard` is drawn separately by
  * the component and is not this function's concern.) `edgeLabel(t)` combines the transition's `name`

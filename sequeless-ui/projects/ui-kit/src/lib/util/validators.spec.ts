@@ -6,7 +6,7 @@
  * `INTEGER`/`LONG` and a `'url'`-keyed validator for `ANY_URI`; every other datatype, and every
  * `RelationshipPropertyResponse`, contributes nothing beyond the cardinality check.
  *
- * `isRepeatable(property)` is the single source of truth the dynamic-field table (phase-5 spec)
+ * `isRepeatable(property)` is the single source of truth the dynamic-field table (the ui-kit contract)
  * uses to decide between a single control and a list: `cardinalityMax === null || cardinalityMax >
  * 1`.
  *

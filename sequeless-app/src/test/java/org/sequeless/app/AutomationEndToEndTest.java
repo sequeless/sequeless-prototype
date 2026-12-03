@@ -28,7 +28,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
 /**
- * End-to-end acceptance coverage (T12) for Phase 6's two automated trigger kinds, both against the
+ * End-to-end acceptance coverage for the two automated trigger kinds, both against the
  * real {@code ex:ProjectLifecycle} state machine in {@code reference.ttl}: {@code autoClose}
  * (OnChange, watching {@code ex:belongsToProject}) and {@code expireHold} (Timer, {@code PT72H}).
  * Boots the real application on a random port against a real

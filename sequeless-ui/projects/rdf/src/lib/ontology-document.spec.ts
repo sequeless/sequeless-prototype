@@ -5,8 +5,8 @@
  * so mutating the store never reaches back into `baseQuads`. Invalid Turtle throws synchronously.
  * `serializeOntology` writes the whole working store back out, re-using the captured prefix map, so
  * parse -> serialize -> parse is quad-set-preserving and any triple outside the `sq:` vocabulary
- * (the fixture's stray `rdfs:comment`) survives an edit-then-save cycle untouched. Per
- * docs/specs/phase-4-rdf.md, every assertion here is quad-set equality, never Turtle string
+ * (the fixture's stray `rdfs:comment`) survives an edit-then-save cycle untouched.
+ * Every assertion here is quad-set equality, never Turtle string
  * equality, since `N3.Writer` relabels blank nodes on every round-trip.
  */
 import { DataFactory } from 'n3';

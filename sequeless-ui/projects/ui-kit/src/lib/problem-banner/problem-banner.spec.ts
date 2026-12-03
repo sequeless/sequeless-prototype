@@ -2,7 +2,7 @@
  * Contract under test (lib/problem-banner/problem-banner.ts): `SqProblemBanner` (selector
  * `sq-problem-banner`) takes `problems = input.required<ApiError | readonly OntologyIssue[]>()`,
  * runs it through `normalizeProblems` (./ ../util/problems — see that file's own spec for the
- * normalization rules) and renders the result uniformly per the phase-5 spec.
+ * normalization rules) and renders the result uniformly per the ui-kit contract.
  *
  * When normalization yields `[]`, the component renders nothing — no `role="alert"` element at
  * all. Otherwise it renders a single `<div role="alert" class="sq-problem-banner">` containing one

@@ -3,7 +3,7 @@
  * `sq-field-time`, datatype `TIME`) renders a `mat-form-field` with `<mat-label>` bound to
  * `property().label` and a native `<input matInput type="time" step="1" [formControl]="control()">`
  * tagged `data-field="{{ property().name }}"`, per the dynamic-field field component contract in
- * the phase-5 spec. The control's value is always the wire value — i.e. exactly what
+ * the ui-kit contract. The control's value is always the wire value — i.e. exactly what
  * `toWireValue('TIME', raw)` from `../../util/wire-value` returns — which is an identity mapping
  * for a non-empty `HH:mm`/`HH:mm:ss` string, so typing `09:30` or `09:30:15` into the input drives
  * the control to that exact string, while clearing the input drives the control to `null`, never

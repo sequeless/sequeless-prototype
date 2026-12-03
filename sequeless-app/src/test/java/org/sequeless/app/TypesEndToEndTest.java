@@ -30,7 +30,7 @@ import org.springframework.test.web.servlet.client.RestTestClient;
 /**
  * Boots the real Spring Boot application on a random port, wired to its shipped {@code
  * application.yaml} defaults ({@code sequeless.ontology.adapter=jena}, {@code reasoner=owl}, {@code
- * source=classpath:ontology/reference.ttl}), and proves the Ontology phase's headline
+ * source=classpath:ontology/reference.ttl}), and proves the ontology's headline
  * acceptance criterion end to end: {@code GET /api/types}, {@code GET /api/types/{nameOrIri}}, and
  * {@code POST /api/types/reload} render the reference ontology correctly over HTTP.
  *

@@ -1,7 +1,7 @@
 /**
  * Contract under test (lib/util/three-way-diff.ts): `threeWayDiff(local, server, base)` builds a
  * per-field three-way comparison for `sq-conflict-dialog`'s 409 `stale-object` recovery flow (the
- * phase-5 spec's "Conflict dialog" component) — one `FieldDiff` per field across the three
+ * ui-kit contract's "Conflict dialog" component) — one `FieldDiff` per field across the three
  * snapshots, keyed by the union of all three objects' keys.
  *
  * Key order: `base`'s own keys first (in `base`'s enumeration order), then any key present in

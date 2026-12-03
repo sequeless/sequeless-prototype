@@ -3,6 +3,6 @@
  * Apache Jena (ontapi, the built-in OWL reasoner, and jena-shacl for SHACL validation). Turtle
  * import/export lands here too.
  *
- * <p>No implementation yet — this module lands in Phase 1.
+ * <p>The classes in this package implement the adapter described above.
  */
 package org.sequeless.adapter.ontology.jena;

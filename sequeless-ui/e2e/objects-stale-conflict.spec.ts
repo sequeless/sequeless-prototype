@@ -1,8 +1,8 @@
 import { test, expect, e2eEnv, openSecondTab, type Page } from './support/test';
 
-// Phase 6 [OBJ-DETAIL]: a stale save surfaces the conflict dialog, and reapply saves exactly once more.
+// [OBJ-DETAIL]: a stale save surfaces the conflict dialog, and reapply saves exactly once more.
 // Title is a list field in the General group, which renders collapsed with only an Add button: expand the panel,
-// add a row if none is shown, then fill the row (verified against a live run, Phase 9.5 R2).
+// add a row if none is shown, then fill the row (verified against a live run).
 const env = e2eEnv();
 
 async function fillTitle(page: Page, value: string): Promise<void> {

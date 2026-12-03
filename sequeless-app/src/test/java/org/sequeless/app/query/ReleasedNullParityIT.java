@@ -40,8 +40,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 
 /**
  * Pins the released Postgres browse's NULL semantics over the same stored rows, against the id sets the prototype's own
- * query store produced when this test was written (spec 17 P2a, Navigator gate 2). Spec 17 P4 deleted that store's
- * browse, so each test now asserts the released side against the same explicit expectation the prototype side met.
+ * query store produced when this test was written. That store has no browse, so each test now
+ * asserts the released side against the same explicit expectation the prototype side met.
  *
  * <p>The released side is {@link ReleasedBrowsePortAdapter},
  * which maps the criteria to released filter nodes and calls {@link QueryService#browse}, and so reaches the released

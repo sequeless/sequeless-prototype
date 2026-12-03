@@ -48,7 +48,7 @@ class PostgresPersistenceAutoConfigurationTest {
 
     @Test
     void exposesOnlyQueryPortAmongTheQuerySidePorts() {
-        // Spec 17 P2a: the Query-side ports (read, browse, index preparation) come from the host's adapters over the
+        // The Query-side ports (read, browse, index preparation) come from the host's adapters over the
         // released QueryService, so this adapter's query bean is the Command-side QueryPort alone.
         runner.withPropertyValues(
                         "sequeless.persistence.adapter=postgres",

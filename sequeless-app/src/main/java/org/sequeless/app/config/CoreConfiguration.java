@@ -333,7 +333,7 @@ public class CoreConfiguration {
      * <p>The port-typed parameters are {@code @Lazy} for exactly the reason spelled out on {@link
      * #whoAmI(AuthorizationPort)} above. {@code maxAttempts}/{@code baseDelay} are ordinary {@code
      * @Value}-annotated bean-method parameters, not port slots, so they need no such treatment; the
-     * defaults (8 attempts, a 20ms jittered base delay) match this phase's design document.
+     * defaults (8 attempts, a 20ms jittered base delay).
      *
      * <p><b>The commit runs in its own transaction.</b> When the {@code sequelessPersistenceDataSource}
      * bean exists (the Postgres persistence adapter's DataSource), the {@link

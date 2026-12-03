@@ -10,7 +10,7 @@ import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 
 /**
- * Proves the Application phase's other end-to-end acceptance criterion: a misconfigured {@code
+ * Proves the application's end-to-end acceptance criterion: a misconfigured {@code
  * sequeless.authz.adapter} fails application startup with a message naming both the offending
  * property and the available adapters, rather than booting into a broken state.
  *

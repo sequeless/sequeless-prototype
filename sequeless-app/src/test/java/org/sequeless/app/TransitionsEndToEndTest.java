@@ -36,7 +36,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
 /**
- * Boots the real Spring Boot application on a random port and proves the Phase 5 state-machine
+ * Boots the real Spring Boot application on a random port and proves the state-machine
  * REST surface end to end against a real Postgres container, with the in-process automation
  * adapter draining the outbox: {@code GET .../transitions} renders guard-blocked availability with
  * the exact reference-ontology guard message, {@code POST .../transitions/{name}} enforces the
@@ -52,7 +52,7 @@ import org.springframework.test.web.servlet.client.RestTestClient;
  * concatenation falls back to {@code Object#toString()} for the non-string operand. This was
  * confirmed empirically (a throwaway JEXL 3.6.2 script) to render as {@code "Kickoff: [<title>]"}
  * — square brackets included — not the naively-expected {@code "Kickoff: <title>"}. This is a
- * pre-existing core/reference-ontology behaviour from earlier phase-5 tasks, not something this
+ * pre-existing core/reference-ontology behaviour, not something this
  * task's REST-layer scope changes; this test asserts the actual rendered literal.
  *
  * <p>The transition's {@code sq:Webhook} action targets a hardcoded external URL ({@code

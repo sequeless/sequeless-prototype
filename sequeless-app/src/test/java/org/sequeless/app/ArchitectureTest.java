@@ -41,13 +41,13 @@ class ArchitectureTest {
 
     private static final String SPI_PACKAGE = "org.sequeless.spi..";
     /**
-     * The outbound ports that spec 18 renamed out of {@code org.sequeless.spi} (decision Q7). The SPI rules cover
+     * The outbound ports renamed out of {@code org.sequeless.spi}. The SPI rules cover
      * this package alongside {@link #SPI_PACKAGE}, which still holds the value types the ports use until they move.
      */
     private static final String STORE_SPI_PACKAGE = "org.sequeless.store.spi..";
     /**
-     * The Store's inbound Command vocabulary that spec 18 U3 moved out of {@code org.sequeless.spi} into
-     * {@code org.sequeless.store.api} (decision Q12). The SPI rules cover this package alongside {@link #SPI_PACKAGE}
+     * The Store's inbound Command vocabulary that moved out of {@code org.sequeless.spi} into
+     * {@code org.sequeless.store.api}. The SPI rules cover this package alongside {@link #SPI_PACKAGE}
      * and {@link #STORE_SPI_PACKAGE}.
      */
     private static final String STORE_API_PACKAGE = "org.sequeless.store.api..";
@@ -55,7 +55,7 @@ class ArchitectureTest {
     private static final String CORE_PACKAGE = "org.sequeless.store.core..";
     private static final String APP_PACKAGE = "org.sequeless.app..";
     private static final String ADAPTER_PACKAGE = "org.sequeless.adapter..";
-    /** The Postgres command adapter, renamed from {@code org.sequeless.adapter.persistence.postgres} in spec 18 U4. */
+    /** The Postgres command adapter, renamed from {@code org.sequeless.adapter.persistence.postgres}. */
     private static final String STORE_POSTGRES_PACKAGE = "org.sequeless.store.postgres..";
 
     private static final String KERNEL_PACKAGE = "org.sequeless.kernel..";
@@ -94,7 +94,7 @@ class ArchitectureTest {
             javaClass -> javaClass.isPrimitive() || javaClass.isArray());
 
     /**
-     * The aggregate query types that spec 18 U2 moved from {@code org.sequeless.spi.query} into
+     * The aggregate query types that moved from {@code org.sequeless.spi.query} into
      * {@code org.sequeless.store.spi}. {@link #querySeesOnlySchema} keeps covering them after the move, so the
      * rule does not lose them when they leave the query package.
      */
@@ -137,7 +137,7 @@ class ArchitectureTest {
      * {@code org.slf4j} (the facade, not any concrete provider) is allowed alongside the JDK: it is
      * a logging API with no implementation of its own and no adapter-specific technology behind it
      * — the first direct SLF4J usage, DefaultActionExecutor#applyAction, moved to the released
-     * automation artifact in spec 17 P4; the rule stays for any later one. This is
+     * automation artifact; the rule stays for any later one. This is
      * narrower than the blanket {@code java..} exemption: only the {@code org.slf4j} package itself is allowed, so a
      * concrete logging backend (Logback, Log4j2, ...) pulled in transitively would still violate
      * this rule if referenced directly from core.
@@ -206,8 +206,8 @@ class ArchitectureTest {
 
     /**
      * The four automation classes that call the Command use cases: the host's ObjectReadPort and StoreCommandPort
-     * bindings, the type lookup they share, and the configuration that registers them (spec 17 P3, Q3). No other
-     * automation class may reach into core. The outbox relay in particular must not (spec 13 P5b).
+     * bindings, the type lookup they share, and the configuration that registers them. No other
+     * automation class may reach into core. The outbox relay in particular must not.
      */
     private static final String AUTOMATION_BINDING_CONFIGURATION =
             "org.sequeless.app.automation.AutomationBindingConfiguration";
@@ -371,7 +371,7 @@ class ArchitectureTest {
                     + "production caller.");
 
     /**
-     * Automation's ingress is fed only by the outbox relay (spec 13 P5b, #20 point 4): no class outside
+     * Automation's ingress is fed only by the outbox relay (#20 point 4): no class outside
      * {@code org.sequeless.app.automation} calls {@code AutomationPort#ingest}. No exclusion is needed: the released
      * automation testkit is test-scoped and absent from this module, so no class here calls the port except the relay.
      */

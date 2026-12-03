@@ -8,7 +8,7 @@ import org.springframework.beans.factory.ObjectProvider;
 /**
  * The host's adapter to the released {@code org.sequeless.automation.api.AutomationFailureRecorder} port (sequeless-automation
  * 0.1.1, ADR 0003). The released transition-action workflow calls the port for each final failure of its activity, after the
- * activity has used its retries, or on a non-retryable failure. That covers the three cases of spec 17, section 9
+ * activity has used its retries, or on a non-retryable failure. That covers the three cases
  * (activity-level refusals, webhook delivery failures and a final {@code resolveWebhookAction} failure), and also the other
  * final failures the port's javadoc lists, such as a {@code StartToClose} timeout.
  *

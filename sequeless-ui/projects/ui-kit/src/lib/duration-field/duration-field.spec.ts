@@ -1,7 +1,7 @@
 /**
  * Contract under test (lib/duration-field/duration-field.ts): `SqDurationField` (selector
  * `sq-duration-field`) is the composite days/hours/minutes/seconds control described by the
- * phase-5 spec's "sq-duration-field" section — four `<input type="number" min="0">` tagged
+ * ui-kit contract's "sq-duration-field" section — four `<input type="number" min="0">` tagged
  * `data-part="days"|"hours"|"minutes"|"seconds"` (each with a Days/Hours/Minutes/Seconds label),
  * backed by `parseIsoDuration`/`formatIsoDuration` (lib/util/iso-duration.ts) for the ISO-8601
  * `PnDTnHnMn.nS` wire format the dynamic-field table and the timer-trigger editor both expect.

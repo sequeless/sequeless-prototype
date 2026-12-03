@@ -20,7 +20,7 @@ import org.springframework.core.env.Environment;
  * OntologyAdministration} implementation, {@code sequeless.persistence.adapter} selecting the {@link
  * ObjectStorePort} implementation, and {@code sequeless.validation.adapter} selecting the {@link
  * ValidationPort} implementation. Adding each one required no change to {@link PortRegistry}
- * itself — which was the point of making it iterate a list — and later phases add further entries
+ * itself — which was the point of making it iterate a list — and later ports add further entries
  * here the same way.
  */
 @Configuration(proxyBeanMethods = false)

@@ -94,7 +94,7 @@ class OutboxRelayTest {
     }
 
     /**
-     * Spec 15 D-2. The released core refuses a TransitionFired row with no provenance (the fake below does the same). Without
+     * The released core refuses a TransitionFired row with no provenance (the fake below does the same). Without
      * the relay's handling, the first refusal stops the drain and the stamped rows behind it wait. With the handling, the
      * unstamped row is recorded on the host, the relay claims it as done, and the rows behind it are ingested in the same
      * poll.
@@ -281,7 +281,7 @@ class OutboxRelayTest {
         return new OutboxEntry(UUID.randomUUID(), "ActionRequest", payload, Instant.now());
     }
 
-    /** Builds a {@code TransitionFired}-kind {@link OutboxEntry} with no {@code ontologyVersion} stamp (spec 15 D-2). */
+    /** Builds a {@code TransitionFired}-kind {@link OutboxEntry} with no {@code ontologyVersion} stamp. */
     private static OutboxEntry unstampedTransitionFired(String tenantId, String principalId) {
         OutboxEntry stamped = transitionFired(tenantId, principalId);
         Map<String, Object> payload = new HashMap<>(stamped.payload());
@@ -360,7 +360,7 @@ class OutboxRelayTest {
 
     /**
      * Records every {@link #ingest} call; can be configured to throw on the Nth call. It also refuses a TransitionFired
-     * event with no {@code ontologyVersion}, as the released core does (spec 15 D-2).
+     * event with no {@code ontologyVersion}, as the released core does.
      */
     private static final class RecordingAutomationPort implements AutomationPort {
 

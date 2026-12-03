@@ -13,7 +13,7 @@ import org.sequeless.store.core.api.TypeNotFoundException;
 
 /**
  * The query side of the BREAD use cases over ontology-typed business objects: browse and read. These moved into this
- * package from the retired sequeless-core module in spec 18 U6 (D1). The command side, {@code add}, {@code edit} and
+ * package from the retired sequeless-core module. The command side, {@code add}, {@code edit} and
  * {@code delete} with the {@code typeOf} lookup, stays in {@link org.sequeless.store.core.api.BusinessObjectService}.
  *
  * <p>{@code type} parameters accept either a type's short name or its full IRI, resolved against the current schema

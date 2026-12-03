@@ -1,7 +1,7 @@
 /**
  * Contract under test (lib/turtle-editor/turtle-editor.ts): `SqTurtleEditor` (selector
  * `sq-turtle-editor`) hosts a pluggable `TextEditorAdapter` (`@sequeless/core-api`) behind the
- * `TURTLE_EDITOR` token (phase-5 spec, "Turtle editor"), so this spec substitutes a `FakeAdapter`
+ * `TURTLE_EDITOR` token (the ui-kit contract, "Turtle editor"), so this spec substitutes a `FakeAdapter`
  * and never touches the real CodeMirror adapter (./codemirror-text-editor-adapter) at all.
  *
  * `value = input.required<string>()`; `diagnostics = input<readonly EditorDiagnostic[]>([])`;

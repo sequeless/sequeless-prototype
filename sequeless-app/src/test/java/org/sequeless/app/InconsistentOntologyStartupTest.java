@@ -10,7 +10,7 @@ import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 
 /**
- * Proves the Ontology phase's other end-to-end acceptance criterion (criterion 2): an inconsistent
+ * Proves the ontology's end-to-end acceptance criterion: an inconsistent
  * ontology fails application startup, naming the offending class, rather than booting into a state
  * where the inconsistency would only surface on the first {@code GET /types} request.
  *

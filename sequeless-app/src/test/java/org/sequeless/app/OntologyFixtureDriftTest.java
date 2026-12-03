@@ -14,14 +14,14 @@ import org.junit.jupiter.api.Test;
 import org.sequeless.ontology.testfixtures.Fixtures;
 
 /**
- * Guards against the one ontology-fixture duplication that remains after the spec 12 cut-over:
+ * Guards against the one ontology-fixture duplication that remains after the cut-over to the released test fixtures:
  * {@code sequeless-app}'s bundled {@code reference.ttl} must stay byte-identical to the copy in the
- * released {@code ontology-testfixtures} jar (spec 12 section 7). The app depends on that jar only
+ * released {@code ontology-testfixtures} jar. The app depends on that jar only
  * at test scope, so main code carries its own copy. Nothing enforces the pairing at compile
  * time; only this test catches the copy drifting out of sync with its source of truth.
  *
  * <p>The test checks the app's {@code reference.ttl} against the released {@code ontology-testfixtures}
- * copy. The vocabulary-copy comparison that earlier phases ran was removed with the ontology code.
+ * copy. The ontology code no longer runs a vocabulary-copy comparison.
  *
  * <p><b>Why the jar's copy is picked by origin.</b> Both copies sit at the classpath path {@code
  * ontology/reference.ttl}, and in app tests the app's own copy comes first. A plain classloader

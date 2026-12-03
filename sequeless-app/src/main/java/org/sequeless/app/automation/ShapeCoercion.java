@@ -12,7 +12,7 @@ import org.sequeless.ontology.schema.api.TypeDefinition;
 import org.sequeless.ontology.schema.spi.SchemaSource;
 
 /**
- * Shapes the raw property values of an automated write to the shape the ontology declares (spec 17, H7, decision b).
+ * Shapes the raw property values of an automated write to the shape the ontology declares.
  *
  * <p>The released executor emits a single value for every property. The Store takes a JSON list for a property the
  * ontology declares multi-valued (its cardinality maximum is absent or greater than one), and refuses a scalar for it.

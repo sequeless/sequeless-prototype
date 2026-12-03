@@ -1,6 +1,6 @@
 /**
  * Contract under test (lib/state-machine-graph/dagre-graph-layout.ts): `DagreGraphLayout`
- * implements the `GraphLayout` slot (phase-5 spec, "State-machine graph") by delegating to
+ * implements the `GraphLayout` slot (the ui-kit contract, "State-machine graph") by delegating to
  * `@dagrejs/dagre` — dynamically imported inside `layout()`, rank direction `'TB'` — to compute a
  * layered node/edge layout from a `StateMachineResponse`.
  *

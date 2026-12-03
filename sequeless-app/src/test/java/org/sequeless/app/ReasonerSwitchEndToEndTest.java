@@ -15,7 +15,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
 /**
- * Proves the Ontology phase's reasoner-setting acceptance criterion end to end (criterion 3): with
+ * Proves the ontology's reasoner-setting acceptance criterion end to end: with
  * {@code sequeless.ontology.reasoner=none} overriding {@code application.yaml}'s {@code owl}
  * default, {@code GET /api/types/Task} reports only {@code Task}'s <em>directly asserted</em> supertype
  * ({@code WorkItem}); the transitively inherited {@code Deliverable} — visible under the shipped

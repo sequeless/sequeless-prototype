@@ -3,7 +3,7 @@
  * `sq-field-date`, datatype `DATE`) renders a `mat-form-field` with `<mat-label>` bound to
  * `property().label`, a native `<input matInput [matDatepicker]="picker">` tagged
  * `data-field="{{ property().name }}"`, a `mat-datepicker-toggle`, and the `mat-datepicker`
- * itself, per the dynamic-field field component contract in the phase-5 spec. The component
+ * itself, per the dynamic-field field component contract in the ui-kit contract. The component
  * provides `provideNativeDateAdapter()` itself, so no date adapter needs wiring in the test.
  *
  * Picking a date fires `dateChange`, bound to the component's own `setDate(date: Date | null)`,

@@ -3,7 +3,7 @@
  * `sq-field-any-uri`, datatype `ANY_URI`) renders a `mat-form-field` with `<mat-label>` bound to
  * `property().label` and a native `<input matInput type="url" [formControl]="control()">` tagged
  * `data-field="{{ property().name }}"`, per the dynamic-field field component contract in the
- * phase-5 spec. The control's value is always the wire value — i.e. exactly what
+ * ui-kit contract. The control's value is always the wire value — i.e. exactly what
  * `toWireValue('ANY_URI', raw)` from `../../util/wire-value` returns — so typing into the input
  * drives the control to a plain string (or `null` when cleared), and an external
  * `control.setValue(...)` is reflected back into the input's displayed value. `SqFieldAnyUri`

@@ -15,7 +15,7 @@ import org.springframework.context.annotation.Configuration;
  * Records the failures of the Temporal adapter's activities that the host still records itself.
  *
  * <p>The released transition-action workflow records its three failure cases through the released
- * {@code AutomationFailureRecorder} port, which {@link #releasedAutomationFailureRecorder} implements (spec 17, section 9).
+ * {@code AutomationFailureRecorder} port, which {@link #releasedAutomationFailureRecorder} implements.
  * A {@link BeanPostProcessor} wraps the released {@link ActionExecutor} and {@link TriggerEvaluator} beans for the cases
  * the port does not cover: an {@code applyAction} failure (swallowed, so the port never sees it), and {@code onChange} and
  * timer failures, which belong to workflows the port does not cover. The wrappers only act when a Temporal activity has

@@ -17,7 +17,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
  * names a real, correctly annotated auto-configuration class — via reflection on the annotation
  * only, without starting a Spring context.
  *
- * <p>Since spec 18 U12c the imports file is shared with the Postgres and Jena wiring, so this test filters to the
+ * <p>The imports file is shared with the Postgres and Jena wiring, so this test filters to the
  * {@code org.sequeless.adapter.authz.permitall} package and asserts exactly the one permit-all entry, checked by name.
  * A missing or duplicated permit-all entry still fails. The end-to-end proof is {@code PortRegistryContextRunnerTest}.
  */

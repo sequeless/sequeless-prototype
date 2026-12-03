@@ -1,5 +1,5 @@
 /**
- * `DagreGraphLayout` implements the `GraphLayout` slot (phase-5 spec, "State-machine graph") by
+ * `DagreGraphLayout` implements the `GraphLayout` slot (the ui-kit contract, "State-machine graph") by
  * delegating to `@dagrejs/dagre` — dynamically imported inside `layout()` so it stays out of the
  * main bundle — to compute a layered node/edge layout from a `StateMachineResponse`.
  *

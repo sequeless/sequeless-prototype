@@ -128,7 +128,7 @@ class IndexPreparationTransactionProofTest extends PostgresTestcontainersSupport
     }
 
     /**
-     * The index preparation port is the host's adapter over the released query service (spec 17 P2a), so the
+     * The index preparation port is the host's adapter over the released query service, so the
      * context carries the released query autoconfigurations, whose Postgres preparation writes the registry row.
      */
     private static ApplicationContextRunner runner(Class<?>... extraConfigurations) {

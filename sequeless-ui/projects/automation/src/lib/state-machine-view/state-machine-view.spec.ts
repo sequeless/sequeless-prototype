@@ -6,7 +6,7 @@
  * - a type without a state machine shows "no state machine" and no diagram;
  * - a diagram `transitionSelect(name)` opens `[data-transition-panel]` with the transition's description and
  *   an "Edit in ontology" link to `/ontology/{type}`;
- * - a diagram `stateSelect(iri)` navigates to Phase 6 browse filtered by that state (`stateBrowseLink`);
+ * - a diagram `stateSelect(iri)` navigates to browse filtered by that state (`stateBrowseLink`);
  * - an ApiError shows a problem banner; `sq-automation-gaps-note` is always shown.
  */
 import { Component, input, output } from '@angular/core';
