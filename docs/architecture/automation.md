@@ -1,10 +1,10 @@
 # Automation: outbox, relay, and durable actions
 
-Phase 5 (DR-09) makes a type's `sq:StateMachine` fire actions when a transition succeeds. This
+DR-09 makes a type's `sq:StateMachine` fire actions when a transition succeeds. This
 document describes what actually landed: the outbox contract, the relay that drains it, the two
 `AutomationPort` adapters (`inprocess`, `temporal`), the idempotency mechanisms that make a
 retried or redispatched action safe, and how to run Temporal locally for development and tests.
-It does not restate the vocabulary — see `sq-vocabulary.md`'s "Terms in use (phase 5)" section for
+It does not restate the vocabulary — see `sq-vocabulary.md`'s "Terms in use (state machines, DR-09)" section for
 `sq:StateMachine`/`sq:State`/`sq:Transition`/action-kind terms — or the guard/interpreter design;
 this document starts where a transition has already been decided available and is being fired.
 
@@ -15,8 +15,8 @@ this document starts where a transition has already been decided available and i
 outbox event that names the fired transition and its ontology version, from which the adapters apply its actions by index — all committed atomically with the state change, so there is no window where the state has moved
 but the record of what should happen next has not been durably written (or vice versa). `sq_outbox`
 is the same transactional-outbox table `ObjectCreated`/`ObjectUpdated`/`ObjectDeleted` events have
-used since DR-12; Phase 5 adds two new `kind` values to it and a `processed_at` marker column.
-Phase 6 (DR-12) adds three more `kind` values (§2). The relay claims four kinds for dispatch (§2's
+used since DR-12; DR-09 adds two new `kind` values to it and a `processed_at` marker column.
+DR-12 adds three more `kind` values (§2). The relay claims four kinds for dispatch (§2's
 "dispatchable set"), `TransitionFired` included, and both automation adapters apply the actions of a
 `TransitionFired` row.
 
@@ -29,14 +29,14 @@ retried, the production default per DR-09). Both adapters call back into the sam
 implementation (`DefaultActionExecutor` in `sequeless-core`) to apply a `TransitionFired` row's actions;
 the other dispatchable kinds route to `TriggerEvaluator`/`DerivationRecomputer` instead — see §9.
 
-Phase 6 (DR-12) widens this considerably: what was originally a single `ActionRequest`-only queue
-is now, after P4, a four-kind dispatchable set (§2), and the adapter's `ingest()` method matches on the
+DR-12 widens this considerably: what was originally a single `ActionRequest`-only queue
+is now a four-kind dispatchable set (§2), and the adapter's `ingest()` method matches on the
 sealed `StoreEvent` type, with no default branch, not a single hard-coded call.
 
 ## 2. The outbox and the `TransitionFired` payload shape
 
 `OutboxEntry` (`sequeless-spi/src/main/java/org/sequeless/spi/outbox/OutboxEntry.java`) is the one
-record type every outbox row uses, keyed by a `kind` string. Phase 5 adds two constants to it,
+record type every outbox row uses, keyed by a `kind` string. DR-09 adds two constants to it,
 deliberately declared on `OutboxEntry` itself rather than on `DefaultTransitionService`: an
 adapter that must filter on `kind` (the relay, an `AutomationPort`) cannot depend on
 `sequeless-core`, and the `noAdapterDependsOnCore` ArchUnit rule forbids it from trying.
@@ -49,7 +49,7 @@ adapter that must filter on `kind` (the relay, an `AutomationPort`) cannot depen
   No code writes an `ActionRequest` row, and the relay does not claim one. Rows written before the
   flip were stamped processed by the V8 migration (see "Rows written before the flip" below).
 
-Phase 6 (DR-12) added one more constant, documented directly on `OutboxEntry` itself (the
+DR-12 added one more constant, documented directly on `OutboxEntry` itself (the
 authoritative list — this document doesn't repeat its payload shape beyond what's useful here;
 see the javadoc for the exact field list). DR-26 removes it:
 
@@ -129,8 +129,8 @@ plain `@Component` with one `@Scheduled(fixedDelayString =
 
 **Claim → dispatch → mark processed, in one short transaction.** `OutboxRelay` doesn't touch SQL
 itself; it calls `OutboxPort#claimNext(Set<String> kinds, BiFunction<String, OutboxEntry, T>
-handler)` (`sequeless-spi/src/main/java/org/sequeless/store/spi/OutboxPort.java`) — Phase 6
-(DR-12) widened this from the original `claimNextActionRequest()` (no `kinds` parameter, hardcoded
+handler)` (`sequeless-spi/src/main/java/org/sequeless/store/spi/OutboxPort.java`) — DR-12
+widened this from the original `claimNextActionRequest()` (no `kinds` parameter, hardcoded
 to `ActionRequest` alone) to take an explicit, caller-chosen kind set, because a single relay now
 fans its one polling loop out to several inbound ports (`ActionExecutor`, `TriggerEvaluator`,
 `DerivationRecomputer`), not just `ActionExecutor`. `OutboxRelay` builds the set it passes,
@@ -324,10 +324,10 @@ the only remaining guard. This is an accepted limitation, not a bug — durabili
 Temporal's job; the in-process adapter exists only for tests and local development, where that
 gap doesn't matter.
 
-## 6. Known limitations (accepted, not fixed this phase)
+## 6. Known limitations (accepted, not fixed in this change)
 
-- **`sq_outbox.attempts` is write-only.** The column exists from the original (Phase 2) outbox
-  migration — every insert sets it to `0` — but nothing reads or increments it. There is no
+- **`sq_outbox.attempts` is write-only.** The column exists from the original outbox
+  migration (V1) — every insert sets it to `0` — but nothing reads or increments it. There is no
   backoff or retry-count logic keyed off it. `OutboxRelay` retries a failed row by leaving it
   unclaimed for the next scheduled tick; the failure is counted in `fail_count` (V7, DR-23), not in
   `attempts`, and the third failure dead-letters the row (see the next item).
@@ -410,7 +410,7 @@ gRPC call and throws if no server is reachable. `workerFactory`'s `@Bean` method
 failure and logs a warning rather than failing the whole Spring context, so the application still
 starts — and `TemporalAutomationPort` can still durably queue work via the lazy `WorkflowClient` —
 even if Temporal is briefly unreachable at boot; no worker polls until a restart in that case. This
-is a known gap (no retry/reconnect strategy or readiness gate), not something this phase closes.
+is a known gap (no retry/reconnect strategy or readiness gate), not something this change closes.
 
 ## 8. Testing notes
 
@@ -449,7 +449,7 @@ after three polls. `TransitionsEndToEndTest` therefore redirects the webhook to 
 `ActionExecutor` seam (`WebhookStandInConfiguration`), so that the `activate` row's kickoff `Task` is
 created.
 
-**Testcontainers gotcha from the acceptance-test task.** Two `@SpringBootTest` classes that both
+**Testcontainers gotcha from the acceptance tests.** Two `@SpringBootTest` classes that both
 extend `TemporalTestcontainersSupport`/`PostgresTestcontainersSupport` must **not** use
 byte-identical `@SpringBootTest` `properties` arrays. JUnit 5's `@Testcontainers` extension manages
 the static `@Container` fields with **per-test-class** lifecycle — started in that class's
@@ -464,7 +464,7 @@ so each class gets its own fresh context and containers, matching what every oth
 Testcontainers-backed test class in this codebase already does. (A more thorough fix — adopting
 Testcontainers' actual "singleton container" pattern, started from a static initializer with no
 `@Container`/`@Testcontainers`-managed stop, if context-cache reuse across Testcontainers-backed
-classes is ever wanted — is a follow-up, not something this phase implements.)
+classes is ever wanted — is a follow-up, not something this change implements.)
 
 The full acceptance picture is green under `mvn verify` for both adapters: `TransitionsEndToEndTest`
 (in-process) and `TemporalAutomationEndToEndTest` (webhook-retry, crash-recovery) /
@@ -472,10 +472,10 @@ The full acceptance picture is green under `mvn verify` for both adapters: `Tran
 Kickoff Task titles render bracketed identically under both adapters (see §6) — not an
 adapter-specific quirk.
 
-## 9. Trigger semantics (Phase 6 / DR-09)
+## 9. Trigger semantics (DR-09)
 
-Through Phase 5, `sq:trigger` accepted exactly one legal value (`sq:UserAction`) and a transition
-could only ever fire from `POST /api/objects/{type}/{id}/transitions/{name}`. Phase 6 widens this to a
+At first, `sq:trigger` accepts only `sq:UserAction`, and a transition
+fires only from `POST /api/objects/{type}/{id}/transitions/{name}`. DR-09 widens this to a
 sealed `TriggerSpec` hierarchy (`org.sequeless.ontology.behaviour.api`) with a `TriggerKind kind()` discriminator
 — `USER_ACTION`, `ON_CHANGE`, `TIMER`, `EXTERNAL_SIGNAL` — so a transition can also fire from a
 data change, a timer, or an external signal, without becoming reachable from the REST fire
@@ -493,7 +493,7 @@ with the same `TransitionNotAvailableException`/409 an unavailable transition al
 - **`ExternalSignalTrigger`** carries `sq:signalName`, an arbitrary string matched against the name
   in `POST /api/objects/{type}/{id}/signals/{name}` (§12).
 
-See `sq-vocabulary.md`'s "Terms in use (phase 6)" section for the full IRI/domain/range table; this
+See `sq-vocabulary.md`'s "Terms in use (triggers, DR-09)" section for the full IRI/domain/range table; this
 section covers only the runtime *behaviour* those terms produce.
 
 **`fireAutomated` never throws for a stale trigger.** `TransitionService.fireAutomated(Scope,
@@ -593,11 +593,11 @@ and its ontology version.
 The relay claims it like any other kind, and both adapters apply its actions by index (§4) and start
 its timers.
 
-## 11. Materialised derivations (Phase 6 / DR-08)
+## 11. Materialised derivations (DR-08)
 
-A derived property (`sq-vocabulary.md`'s `sq:derivedBy`, Phase 4/DR-08) is, through Phase 5, always
+A derived property (`sq-vocabulary.md`'s `sq:derivedBy`, DR-08) is, before materialisation, always
 computed fresh on every read and never stored — so it can never appear in a `filter[...]`/`sort=`
-request. Phase 6 adds `sq:materialised true` on a rollup so its value is *also* kept correct in
+request. DR-08 adds `sq:materialised true` on a rollup so its value is *also* kept correct in
 `sq_object.props`, purely so `QueryPort` can filter and sort on it — a `GET`/browse response still
 always returns the freshly recomputed aggregate, never the stored value; materialisation never
 changes what a client reads, only what a client can query on. See `derived-properties.md`'s
@@ -672,7 +672,7 @@ equivalent of `SERIALIZE`/`COALESCE` would need a per-key
 hand back no handle a caller can use to learn when *that specific signal's own effect* has actually
 finished. Correlating "this event's own coalesced recompute has completed" with that fire-and-forget
 shape would need an additional callback round-trip (a signal back from the per-key workflow, or a
-side-channel activity) — more new surface than this phase's Temporal work took on. Adding true
+side-channel activity) — more new surface than this change's Temporal work took on. Adding true
 serialize/coalesce support to the Temporal adapter is recorded as follow-up work, not done here.
 
 **A datatype-inference fix this materialisation work exposed.** Persisting a materialised value and
@@ -683,7 +683,7 @@ narrower asserted range (`xsd:integer`/`xsd:long`), and the old code picked amon
 alphabetically (`.sorted().findFirst()`), which silently chose `xsd:decimal` — `"decimal" <
 "integer"` — over the correct, asserted type. This broke `filter[openTaskCount][eq]=0` (and would
 have broken sorting too) for *any* integer-typed property, derived or not, invisibly, since before
-Phase 6 a derived value was never persisted and cast back out of `props`. The fix is a new
+materialisation a derived value was never persisted and cast back out of `props`. The fix is a new
 `mostSpecificXsdIri` helper, mirroring the pre-existing `mostSpecificNamed` helper already used for
 class-hierarchy domain/range leakage, that prefers the most specific XSD candidate
 (`INTEGER`/`LONG` over `DECIMAL`/`DOUBLE`) rather than sorting alphabetically.
@@ -723,7 +723,7 @@ body is validated but not recorded, and it is not bound into any guard's `Expres
 **Wire-format convention: `trigger` is the raw `TriggerKind.name()`.** `TransitionSummaryResponse`
 (the DTO both the type descriptor's state-machine section and `GET
 /api/objects/{type}/{id}/transitions` use) gained `trigger`, `after`, `signalName`, `watch` fields
-alongside its Phase-5 `name`/`from`/`to`/`hasGuard`. `trigger` is serialized as `TriggerKind.name()`
+alongside its `name`/`from`/`to`/`hasGuard` fields from DR-09. `trigger` is serialized as `TriggerKind.name()`
 verbatim — SCREAMING_SNAKE_CASE (`"USER_ACTION"`, `"ON_CHANGE"`, `"TIMER"`, `"EXTERNAL_SIGNAL"`),
 not a lower-cased or hyphenated form — matching `sq-vocabulary.md`'s existing description of
 `sq:trigger`'s individuals being matched, on the way in, against `TriggerKind`'s own enum constant

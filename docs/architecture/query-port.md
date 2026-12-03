@@ -13,7 +13,7 @@ separate search-index port from day one, with a dedicated search adapter only "i
 prove too slow" — this document describes the shape that decision was built against, and the last
 section sketches what a future OpenSearch adapter would look like without changing that shape.
 
-Everything below reflects the shipped Phase 3 implementation: the SPI records in
+This document reflects the shipped query implementation: the SPI records in
 `sequeless-spi/src/main/java/org/sequeless/spi/query`, the core browse use case in
 `sequeless-core/src/main/java/org/sequeless/core/usecase/DefaultBusinessObjectService.java`, the
 REST layer in `sequeless-app/src/main/java/org/sequeless/app/rest/ObjectsController.java`, and the
@@ -32,7 +32,7 @@ public record Query(
     List<Sort> sorts,               // applied in list order
     Page page,
     List<String> facetProperties,   // property IRIs, must be sq:facet=true
-    boolean includeDeleted) {}      // core always passes false in phase 3
+    boolean includeDeleted) {}      // core always passes false in the current query scope
 
 public record Criterion(String property, Operator operator, Optional<Value> value) {}
 
@@ -275,8 +275,8 @@ The host use case `IndexPreparation.prepare` in `sequeless-app` is called from t
   that never calls the import or reload endpoint therefore still gets its expression indexes and
   searchable-property registry. `QueryEndToEndTest`'s search and facet assertions depend on this call.
 
-**Operational note.** Phase 3 shipped without the startup call and recorded the missing index
-preparation as an open gap. Spec 10 closed it. Startup prepares `TenantId.DEFAULT` only, which is the
+**Operational note.** The first query release shipped without the startup call and recorded the missing index
+preparation as an open gap. A later change closed it. Startup prepares `TenantId.DEFAULT` only, which is the
 only tenant the REST controllers use today.
 
 ## Default ordering
@@ -284,7 +284,7 @@ only tenant the REST controllers use today.
 When `query.sorts()` is empty:
 
 - and `query.text()` is absent — ascending by `created_at`, then `id` (a stable tiebreak). This
-  matches the default order that `ObjectStorePort#browse` documented before spec 13 step P6a and the
+  matches the default order that `BrowsePort` documents and the
   "Result order" item in `BrowsePort`'s javadoc.
 - and `query.text()` is present — descending by `ts_rank(search_vector, plainto_tsquery('simple',
   :searchText))`, then ascending by `created_at`, then `id`. This is what `PostgresQueryStore`
@@ -337,14 +337,14 @@ Postgres-specific concept, this OpenSearch adapter is a genuine drop-in: swappin
 module exists) changes nothing above the port boundary. This is the proof-of-concept the port's
 shape was designed to satisfy, not just an aspiration.
 
-## Known limitations (phase 3 scope)
+## Known limitations (current query scope)
 
 - **Multi-valued properties are out of scope for filter/sort/facet/index.** A property with
-  cardinality `max > 1` (or unbounded) cannot be filtered, sorted, faceted, or indexed in this phase.
+  cardinality `max > 1` (or unbounded) cannot be filtered, sorted, faceted, or indexed in the current query scope.
   The reference domain's only such property, `hasTask` (`Project` → `Task`, unbounded), is never
-  filtered/sorted/faceted by any Phase 3 acceptance criterion, and `DefaultBusinessObjectService`'s
+  filtered/sorted/faceted, and `DefaultBusinessObjectService`'s
   property resolution explicitly rejects a multi-valued property used in a filter/sort/facet
-  position. This may be revisited in a later phase (e.g. `CONTAINS`-style "any element matches"
+  position. This can be revisited in a later version (for example `CONTAINS`-style "any element matches"
   semantics over an array-valued extraction).
 - **Startup index preparation covers the default tenant only.** `OntologyStartupValidator` calls
   index preparation for `TenantId.DEFAULT` alone (see "`prepare` and the index registry" above).
