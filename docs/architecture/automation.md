@@ -579,7 +579,7 @@ sequenceDiagram
 
     loop next poll tick(s)
         Relay->>DB: claimNext — drains the rows fireAutomated just wrote
-        Note over Relay,Port: TransitionFired → actions applied by index;<br/>ObjectUpdated(Project, again) → recompute finds<br/>nothing changed → loop terminates (§11)
+        Note over Relay,Port: TransitionFired → actions applied by index#59;<br/>ObjectUpdated(Project, again) → recompute finds<br/>nothing changed → loop terminates (§11)
     end
 ```
 
