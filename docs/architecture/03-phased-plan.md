@@ -141,7 +141,7 @@ Risks reduced: hidden coupling to PostgreSQL; SPI stability.
 
 ## UI track (parallel to Phases 7–8)
 
-The Angular frontend in `sequeless-ui/` is specified under `docs/specs/` and runs alongside the backend phases.
+The Angular frontend in `sequeless-ui/` is listed in `docs/specs/README.md` and runs alongside the backend phases.
 Its phases are numbered separately: frontend Phase 9 covers shell composition, the e2e suite, CI and docs, and has
 no backend counterpart. The jar serves the UI at `/` and the API under `/api` (DR-17); the frontend's extension
 points follow the adapter-swap pattern of DR-19.
