@@ -113,8 +113,8 @@ The shell adds automation to a route only when that route loads (`app.routes.ts`
 
 ### DR-20 Hand-written wire models
 Decision: TypeScript wire models are hand-written, not OpenAPI-generated, for two reasons. First,
-`PropertyResponse` is a sealed interface with a plain `kind` discriminator that springdoc flattens,
-so a generator loses the discriminated union. Second, the
+`PropertyResponse` is a sealed interface with a plain `kind` discriminator. Springdoc cannot express it as a TypeScript union
+(`sequeless-ui/projects/core-api/src/lib/models/models.spec.ts:5`). Second, the
   `filter[x][y]` family is inexpressible in OpenAPI (`docs/architecture/query-port.md:352-358`). Reversibility: moderate.
 
 ### DR-21 Browse result order and id order
