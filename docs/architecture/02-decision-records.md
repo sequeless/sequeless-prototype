@@ -115,7 +115,7 @@ The shell adds automation to a route only when that route loads (`app.routes.ts`
 Decision: TypeScript wire models are hand-written, not OpenAPI-generated, for two reasons. First,
 `PropertyResponse` is a sealed interface with a plain `kind` discriminator that springdoc flattens,
 so a generator loses the discriminated union. Second, the
-  `filter[x][y]` family is inexpressible in OpenAPI (`docs/architecture/query-port.md:352-358`). Reversibility: moderate.
+  `filter[x][y]` family is inexpressible in OpenAPI (`docs/architecture/query-port.md:352-359`). Reversibility: moderate.
 
 ## DR-21 Browse result order and id order
 Context: `BrowsePort` promised a `(createdAt, id)` order but not how ids compare. PostgreSQL orders
@@ -185,7 +185,7 @@ Reversibility: moderate. V8 marks rows processed, and reverting the code does no
 Context: a change stops writing timers to the outbox. Until then,
 `commitTransition` wrote a `TimerScheduled` row for each timer transition the object entered and a
 `TimerCancelled` row for each it left. And the relay dispatched both kinds. An open question
-asked whether leaving a timer state must still cancel the timer. Leaving a timer state cancels nothing (`automation.md` line 525).
+asked whether leaving a timer state must still cancel the timer. Leaving a timer state cancels nothing (`automation.md` line 623).
 Decision: (a) The `TimerScheduled` and `TimerCancelled` kinds are removed, and the relay stops claiming
 them. V9 marks their remaining rows processed, after their drain. (b) The timer starts from the
 `TransitionFired` row. `TriggerEvaluator.timersStartedBy` resolves the row's timers from the behaviour, and
