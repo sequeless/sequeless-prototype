@@ -113,7 +113,7 @@ The shell adds automation to a route only when that route loads (`app.routes.ts`
 
 ### DR-20 Hand-written wire models
 Decision: TypeScript wire models are hand-written, not OpenAPI-generated, for two reasons recorded in
-`docs/specs/phase-3-core-api.md` (Wire models, lines 54-60): `PropertyResponse` is a sealed interface with a
+[`docs/specs/phase-3-core-api.md`](https://github.com/sequeless/sequeless-prototype/blob/df7cb6b2e3a894caafc3c8b3ed11a80cd712bc91/docs/specs/phase-3-core-api.md) (Wire models, lines 54-60): `PropertyResponse` is a sealed interface with a
 plain `kind` discriminator that springdoc flattens, so a generator loses the discriminated union; and the
 `filter[x][y]` family is inexpressible in OpenAPI (`docs/architecture/query-port.md:341-348`). Reversibility: moderate.
 
@@ -175,14 +175,14 @@ the per-action path uses `TransitionActionWorkflow`, keyed `<entryId>:<index>`, 
 Alternatives: one workflow per row, keyed by the entry id. Rejected, because a row carries several actions,
 and the workflow-id reuse policy would start only the first one.
 Consequences: an `ActionRequest` row that the old version did not drain before the flip is no longer claimed,
-so the owner's mixed-version procedure (docs/extraction/spec-13-p2d-plan.md, section 8) drains them before the P2d PR merges.
+so the owner's mixed-version procedure ([docs/extraction/spec-13-p2d-plan.md](https://github.com/sequeless/sequeless-prototype/blob/df7cb6b2e3a894caafc3c8b3ed11a80cd712bc91/docs/extraction/spec-13-p2d-plan.md), section 8) drains them before the P2d PR merges.
 V8 (`V8__outbox_actions_drained.sql`) then stamps any remaining `ActionRequest` row, and any `TransitionFired`
 row with no `self` key, as processed, so neither is dispatched. The drain methods of `ActionExecutor`
 (`applySetProperty` and the others) have no caller in the running application, and are removed in P2e.
 Reversibility: moderate. V8 marks rows processed, and reverting the code does not unmark them.
 
 ### DR-25 Timers start from the TransitionFired row, and cancellation ends
-Context: spec 13 P3 (`docs/extraction/spec-13-p3-plan.md`) takes timers off the outbox. Until P3,
+Context: spec 13 P3 ([`docs/extraction/spec-13-p3-plan.md`](https://github.com/sequeless/sequeless-prototype/blob/df7cb6b2e3a894caafc3c8b3ed11a80cd712bc91/docs/extraction/spec-13-p3-plan.md)) takes timers off the outbox. Until P3,
 `commitTransition` wrote a `TimerScheduled` row for each timer transition the object entered and a
 `TimerCancelled` row for each it left, and the relay dispatched both kinds. Open question 1 of the plan
 asked whether leaving a timer state must still cancel the timer.
@@ -203,7 +203,7 @@ tests and local development. A timer can outlive a state change by up to its dur
 Reversibility: moderate. The kinds are gone, and the V9 marks cannot be undone.
 
 ### DR-26 Signals run in the request, and the SignalReceived kind is removed
-Context: spec 13 P4 (`docs/extraction/spec-13-p4-plan.md`) takes signals off the outbox. Through P3,
+Context: spec 13 P4 ([`docs/extraction/spec-13-p4-plan.md`](https://github.com/sequeless/sequeless-prototype/blob/df7cb6b2e3a894caafc3c8b3ed11a80cd712bc91/docs/extraction/spec-13-p4-plan.md)) takes signals off the outbox. Through P3,
 `POST /api/objects/{type}/{id}/signals/{name}` wrote a `SignalReceived` row and returned 202.
 `OutboxRelay` then routed the row to `TriggerEvaluator.onSignal`, which made a state-less object or a
 failed guard a silent no-op, so the 202 promised an effect that might never happen.
@@ -232,7 +232,7 @@ no longer audited.
 Reversibility: moderate. The kind is gone from the code, and the V11 marks cannot be undone.
 
 ### DR-27 Automation ingress takes Store events; the relay maps the outbox row
-Context: spec 13 P5b (`docs/extraction/spec-13-p5b-plan.md`) replaces `AutomationPort.dispatch(Scope, OutboxEntry)`,
+Context: spec 13 P5b ([`docs/extraction/spec-13-p5b-plan.md`](https://github.com/sequeless/sequeless-prototype/blob/df7cb6b2e3a894caafc3c8b3ed11a80cd712bc91/docs/extraction/spec-13-p5b-plan.md)) replaces `AutomationPort.dispatch(Scope, OutboxEntry)`,
 one method whose adapters switched on the kind string, with a typed Store-event ingress. Spec line 94
 (`docs/extraction/spec-13-prototype-stage4-prepare.md`) asked for `onChange` and `onTimerElapsed` to take the
 ingress event. Since P3, an elapsed timer is not an outbox row.
@@ -246,7 +246,7 @@ because an elapsed timer is not a Store event (GLOSSARY lines 77-82; OQ4(a)). (d
 table: `ActionExecutor` (`applyAction`, `resolveWebhookAction`), the Temporal `TransitionActionWorkflow` and its
 activity keep `OutboxEntry`. The adapters rebuild it from the `TransitionFiredEvent` with kind
 `KIND_TRANSITION_FIRED`, so the kind string stays in the adapters on the action path (OQ3(a)). (e) Decided by the
-Navigator (session 06f6998baaef4a1293463bad7fa0fb07), recorded in `docs/extraction/spec-13-p5b-plan.md` section 8.
+Navigator (session 06f6998baaef4a1293463bad7fa0fb07), recorded in [`docs/extraction/spec-13-p5b-plan.md`](https://github.com/sequeless/sequeless-prototype/blob/df7cb6b2e3a894caafc3c8b3ed11a80cd712bc91/docs/extraction/spec-13-p5b-plan.md) section 8.
 (f) The Temporal `ChangeEventWorkflow` input changed from `OutboxEntry` to `ObjectChangedEvent`, and its recompute
 activity is removed, because the relay now runs the recompute. It is the only Temporal workflow on the O-4 list
 (only dev Temporal state existed, cleared 2026-11-14).
