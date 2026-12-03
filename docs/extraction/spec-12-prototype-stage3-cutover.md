@@ -84,7 +84,7 @@ The `Fixtures` importers are 24 files, of which 19 use the ontology part (invent
 
 **Placement (decided).** The FilterNode-to-Criterion bridge is a separate prerequisite PR in sequeless-prototype, merged before the cut-over PR. Suggested title: `feat(core): bridge the released filter tree to the prototype criteria (#40)`. It adds `filter-core` as a dependency of `sequeless-core`. No BOM change is needed: `filter-core` 0.1.3 is in `sequeless-bom` 0.1.2, which the root POM already imports (root POM line 64; `sequeless-bom-v0.1.2` POM lines 43 and 44). `FieldFilter.value()` returns the Jackson 2 `JsonNode` (`com.fasterxml.jackson.databind`, sequeless-filter `9ec6195`), so the bridge also declares `com.fasterxml.jackson.core:jackson-databind` without a version. The version is managed by Spring Boot's Jackson 2 BOM (5.4). `filter-core` 0.1.3 declares 2.18.3, and the bridge does not need that version, because the classpath resolves to the managed one. The bridge PR confirms the resolved version with `mvn dependency:tree` on JDK 25 and must pass the parent's `dependencyConvergence` check.
 
-**Bridge contract (decided by the navigator, session `32ac5406a393445880c16a3f04ef5b2a`, option A).** The bridge:
+**Bridge contract (decided by the Navigator, option A).** The bridge:
 
 - (a) accepts only AND-combined `FieldFilter` trees. An `AndFilter` is flattened into the flat list, and each `FieldFilter` leaf becomes one `Criterion`.
 - (b) throws an `IllegalArgumentException` naming the node type for an `OrFilter` or `AnyFilter` node. It never flattens OR into AND.

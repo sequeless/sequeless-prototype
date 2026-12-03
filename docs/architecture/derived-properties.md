@@ -23,7 +23,7 @@ from its `Task`s, with nothing stored in `props`; a sample plug-in computes `Per
 writing a derived property is a 400 naming it; an unknown plug-in name fails at ontology activation,
 including application startup.
 
-Out of scope (unchanged from the plan): filtering or sorting on non-materialised derived values, state
+Out of scope: filtering or sorting on non-materialised derived values, state
 machines, events. Materialised derived values are shipped in phase 6 (DR-08) for `RollupRule` only
 (`sq:materialised true`); a `sq:Plugin` cannot be materialised. See "Known limitations" below and
 `automation.md` §11.

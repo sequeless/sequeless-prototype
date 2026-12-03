@@ -103,7 +103,7 @@ with client-side deep links answered by `index.html` while real files and reserv
 
 ### DR-18 Client-side RDF authoring
 Decision: ontology edits round-trip Turtle in the browser (`projects/rdf`). Restriction edits mint blank nodes
-on the client (`edits.ts`); `POST /api/ontology` stays authoritative. Forward-compatible with backend Phase 7.
+on the client (`edits.ts`); `POST /api/ontology` stays authoritative. This design is forward-compatible with backend Phase 7. See 03-phased-plan.md.
 Reversibility: moderate.
 
 ### DR-19 Frontend pluggability
@@ -112,10 +112,10 @@ Decision: UI extension points are DI tokens with defaults (`OBJECT_SIGNALS_PANEL
 The shell adds automation to a route only when that route loads (`app.routes.ts`). Reversibility: easy.
 
 ### DR-20 Hand-written wire models
-Decision: TypeScript wire models are hand-written, not OpenAPI-generated, for two reasons recorded in
-[`docs/specs/phase-3-core-api.md`](https://github.com/sequeless/sequeless-prototype/blob/df7cb6b2e3a894caafc3c8b3ed11a80cd712bc91/docs/specs/phase-3-core-api.md) (Wire models, lines 54-60): `PropertyResponse` is a sealed interface with a
-plain `kind` discriminator that springdoc flattens, so a generator loses the discriminated union; and the
-`filter[x][y]` family is inexpressible in OpenAPI (`docs/architecture/query-port.md:341-348`). Reversibility: moderate.
+Decision: TypeScript wire models are hand-written, not OpenAPI-generated, for two reasons. First,
+`PropertyResponse` is a sealed interface with a plain `kind` discriminator. Springdoc cannot express it as a TypeScript union
+(`sequeless-ui/projects/core-api/src/lib/models/models.spec.ts:5`). Second, the
+  `filter[x][y]` family is inexpressible in OpenAPI (`docs/architecture/query-port.md:352-358`). Reversibility: moderate.
 
 ### DR-21 Browse result order and id order
 Context: `BrowsePort` promised a `(createdAt, id)` order but not how ids compare. PostgreSQL orders
@@ -143,7 +143,7 @@ no longer makes browse throw; it adds no bucket. The scalar and reference facets
 PostgreSQL agree for all code points. Reversibility: easy (query and test-double change only).
 
 ### DR-23 Relay dead-letter after three failed dispatches
-Context: under B2 route 1 (resume plan spec 13, section 3), a row whose dispatch fails is left unprocessed
+Context: under B2 route 1, a row whose dispatch fails is left unprocessed
 and retried, so a permanently failing row blocks every row behind it. `OutboxRelay` recorded this as an
 accepted limitation with no dead-letter. `sq_outbox.attempts` is write-only, so it cannot count failures.
 Decision: B2 route 1 changes from "fail and retry" to "three failed dispatches, then dead-letter". Three V7
@@ -153,8 +153,8 @@ transaction. A payload that fails to decode counts as a failed dispatch, with th
 `processed_at` NULL. Alternatives: skip-ahead, where the claim moves past a failing row (the row is silently
 lost); a separate dead-letter table (the row leaves `sq_outbox`, so O-3's count no longer sees it); set
 `processed_at` on failure (silently removes the row from the O-3 count).
-Consequences: O-3's command still counts dead-lettered rows as unprocessed, so the kind-removal gate sees
-them. The P2 to P4 plans must drain or resolve dead-lettered rows before their kinds leave the outbox. A
+Consequences: The O-3 check counts dead-lettered rows as unprocessed. The kind-removal gate therefore sees
+them. Before spec 13 steps P2 to P4 remove an outbox kind, its dead-lettered rows must be drained or resolved. A
 stamp mismatch under B2 that throws in dispatch now dead-letters after three tries instead of blocking the
 queue. The main cost: during a systemic failure (for example, the Temporal server being down), the oldest
 row fails on every poll, so a healthy row is dead-lettered every three polls. Nothing retries a
@@ -162,30 +162,30 @@ dead-lettered row; recovery is manual: reset `dead_lettered_at`, `fail_count` an
 Reversibility: moderate (three V7 columns are added; the claim query changes).
 
 ### DR-24 Actions travel on the TransitionFired row
-Context: spec 13 P2d flips the automation dispatch from `ActionRequest` rows, one per `sq:action`, to one
-`TransitionFired` row per fired transition that carries the actions. Spec line 91 said `ActionWorkflow`
-takes the `TransitionFired` row. Step P2c's decision D5 made a separate `TransitionActionWorkflow`, keyed
-`<entryId>:<index>`, instead. No document recorded that change until this entry.
+Context: spec 13 step P2 replaces one `ActionRequest` row per action with one
+`TransitionFired` row per fired transition that carries the actions.
+The per-action Temporal workflow is a separate `TransitionActionWorkflow`, keyed
+`<entryId>:<index>`.
 Decision: (a) P2d removes the `ActionRequest` writer and its dispatch cases in both adapters, and removes
 `ActionRequest` from the relay's dispatchable set. The `TransitionFired` row carries what the adapters need
 to apply its actions by index: `ontologyVersion`, `self`, `typeIri` and `machineIri`.
-`OutboxEntry.KIND_ACTION_REQUEST` is deprecated in P2d and removed in P2e. (b) Deviation from spec line 91:
+`OutboxEntry.KIND_ACTION_REQUEST` is deprecated first and was removed later. (b)
 the per-action path uses `TransitionActionWorkflow`, keyed `<entryId>:<index>`, not `ActionWorkflow`.
-`ActionWorkflow` stays registered on the worker and is never started; P2e deletes it.
+The older `ActionWorkflow` was registered but never started. It is now removed from the code.
 Alternatives: one workflow per row, keyed by the entry id. Rejected, because a row carries several actions,
 and the workflow-id reuse policy would start only the first one.
 Consequences: an `ActionRequest` row that the old version did not drain before the flip is no longer claimed,
-so the owner's mixed-version procedure ([docs/extraction/spec-13-p2d-plan.md](https://github.com/sequeless/sequeless-prototype/blob/df7cb6b2e3a894caafc3c8b3ed11a80cd712bc91/docs/extraction/spec-13-p2d-plan.md), section 8) drains them before the P2d PR merges.
+so the owner's mixed-version procedure (`spec-13-prototype-stage4-prepare.md` lines 100 to 106) drains them before PR #168 merges.
 V8 (`V8__outbox_actions_drained.sql`) then stamps any remaining `ActionRequest` row, and any `TransitionFired`
 row with no `self` key, as processed, so neither is dispatched. The drain methods of `ActionExecutor`
-(`applySetProperty` and the others) have no caller in the running application, and are removed in P2e.
+(`applySetProperty` and the others) have no caller in the running application, and were removed later.
 Reversibility: moderate. V8 marks rows processed, and reverting the code does not unmark them.
 
 ### DR-25 Timers start from the TransitionFired row, and cancellation ends
-Context: spec 13 P3 ([`docs/extraction/spec-13-p3-plan.md`](https://github.com/sequeless/sequeless-prototype/blob/df7cb6b2e3a894caafc3c8b3ed11a80cd712bc91/docs/extraction/spec-13-p3-plan.md)) takes timers off the outbox. Until P3,
+Context: spec 13 P3 takes timers off the outbox. Until P3,
 `commitTransition` wrote a `TimerScheduled` row for each timer transition the object entered and a
-`TimerCancelled` row for each it left, and the relay dispatched both kinds. Open question 1 of the plan
-asked whether leaving a timer state must still cancel the timer.
+`TimerCancelled` row for each it left, and the relay dispatched both kinds. An open question
+asked whether leaving a timer state must still cancel the timer. Leaving a timer state cancels nothing (automation.md line 525).
 Decision: (a) The `TimerScheduled` and `TimerCancelled` kinds are removed, and the relay stops claiming
 them. V9 marks their remaining rows processed, after their drain. (b) The timer starts from the
 `TransitionFired` row. `TriggerEvaluator.timersStartedBy` resolves the row's timers from the behaviour, and
@@ -203,7 +203,7 @@ tests and local development. A timer can outlive a state change by up to its dur
 Reversibility: moderate. The kinds are gone, and the V9 marks cannot be undone.
 
 ### DR-26 Signals run in the request, and the SignalReceived kind is removed
-Context: spec 13 P4 ([`docs/extraction/spec-13-p4-plan.md`](https://github.com/sequeless/sequeless-prototype/blob/df7cb6b2e3a894caafc3c8b3ed11a80cd712bc91/docs/extraction/spec-13-p4-plan.md)) takes signals off the outbox. Through P3,
+Context: spec 13 P4 takes signals off the outbox. Through P3,
 `POST /api/objects/{type}/{id}/signals/{name}` wrote a `SignalReceived` row and returned 202.
 `OutboxRelay` then routed the row to `TriggerEvaluator.onSignal`, which made a state-less object or a
 failed guard a silent no-op, so the 202 promised an effect that might never happen.
@@ -232,7 +232,7 @@ no longer audited.
 Reversibility: moderate. The kind is gone from the code, and the V11 marks cannot be undone.
 
 ### DR-27 Automation ingress takes Store events; the relay maps the outbox row
-Context: spec 13 P5b ([`docs/extraction/spec-13-p5b-plan.md`](https://github.com/sequeless/sequeless-prototype/blob/df7cb6b2e3a894caafc3c8b3ed11a80cd712bc91/docs/extraction/spec-13-p5b-plan.md)) replaces `AutomationPort.dispatch(Scope, OutboxEntry)`,
+Context: spec 13 P5b replaces `AutomationPort.dispatch(Scope, OutboxEntry)`,
 one method whose adapters switched on the kind string, with a typed Store-event ingress. Spec line 94
 (`docs/extraction/spec-13-prototype-stage4-prepare.md`) asked for `onChange` and `onTimerElapsed` to take the
 ingress event. Since P3, an elapsed timer is not an outbox row.
@@ -242,11 +242,11 @@ adapter matches on the sealed type with no `default` branch, so the compiler che
 maps each row with `StoreEvents.from(row)`. For an object-lifecycle row it runs `DerivationRecomputer.recompute`
 before the ingress (P5a). The event id is the row id, and the payload is unchanged, so workflow ids and redelivery
 keys keep their values. (c) Deviation 1 from spec line 94: `TriggerEvaluator.onTimerElapsed` keeps `OutboxEntry`,
-because an elapsed timer is not a Store event (GLOSSARY lines 77-82; OQ4(a)). (d) Deviation 2 from the spec 5.2
+because an elapsed timer is not a Store event (GLOSSARY lines 77-82). (d) Deviation 2 from the spec 13 section 5.2
 table: `ActionExecutor` (`applyAction`, `resolveWebhookAction`), the Temporal `TransitionActionWorkflow` and its
 activity keep `OutboxEntry`. The adapters rebuild it from the `TransitionFiredEvent` with kind
-`KIND_TRANSITION_FIRED`, so the kind string stays in the adapters on the action path (OQ3(a)). (e) Decided by the
-Navigator (session 06f6998baaef4a1293463bad7fa0fb07), recorded in [`docs/extraction/spec-13-p5b-plan.md`](https://github.com/sequeless/sequeless-prototype/blob/df7cb6b2e3a894caafc3c8b3ed11a80cd712bc91/docs/extraction/spec-13-p5b-plan.md) section 8.
+`KIND_TRANSITION_FIRED`, so the kind string stays in the adapters on the action path. (e) Decided by the
+Navigator during P5b planning.
 (f) The Temporal `ChangeEventWorkflow` input changed from `OutboxEntry` to `ObjectChangedEvent`, and its recompute
 activity is removed, because the relay now runs the recompute. It is the only Temporal workflow on the O-4 list
 (only dev Temporal state existed, cleared 2026-11-14).
@@ -255,7 +255,7 @@ Alternatives: two port methods, `objectChanged` and `transitionFired`, with the 
 every consumer treats alike); typed fields that the relay parses out of the row (a missing ontology-version stamp
 then needs its own rule); a separate timer record (the pre-P3 replay histories would be retired), or a `StoreEvent`
 case for timers (contradicts GLOSSARY line 81); typing `ActionExecutor` and the action workflow with
-`TransitionFiredEvent` too (OQ3(b), the plan's recommendation, not taken).
+`TransitionFiredEvent` too (proposed during planning, not taken).
 Consequences: no row, kind or migration changes. Rows written before the deploy are mapped when the new relay reads
 them. `ChangeEventWorkflow` is the only Temporal workflow whose input changes, so it is the only O-4 item; no non-dev Temporal state exists, so the loss gate is met. The deploy stops the old version before the new one starts, so an
 old worker cannot decode a new-shaped `ChangeEventWorkflow` task. `TimerWorkflow` keeps its input type, and so does
@@ -272,7 +272,7 @@ Decision: (a) Each workflow catches the `ActivityFailure` once its retries are e
 `AutomationFailure` through `AutomationFailureActivities#recordFailure`, and ends normally. The record table is
 `sq_automation_failure` (V12, already on main), keyed by the workflow id, with `ON CONFLICT DO NOTHING`. (b) The
 timer workflow records too, keyed by its `timerKey`, which is the workflow id that `TemporalAutomationPort` starts it
-under. (c) Each workflow guards the new command with `Workflow.getVersion` under its own change id, `change-event-failure-record`, `transition-action-failure-record`, or `timer-failure-record`, with `Workflow.DEFAULT_VERSION` as the minimum and 1 as the maximum. An execution recorded before the guard has no marker and keeps the old behaviour: the failure propagates. (d) A cancellation is not recorded, and a failed record write propagates so the execution shows as failed. (e) The schema changes once, in V12, and this unit adds no migration (V13 stays free). (f) Decided by the Navigator (session a8653f325ba448cab8ae305fdea665b2), Q-A option 1 and Q-B option 1.
+under. (c) Each workflow guards the new command with `Workflow.getVersion` under its own change id, `change-event-failure-record`, `transition-action-failure-record`, or `timer-failure-record`, with `Workflow.DEFAULT_VERSION` as the minimum and 1 as the maximum. An execution recorded before the guard has no marker and keeps the old behaviour: the failure propagates. (d) A cancellation is not recorded, and a failed record write propagates so the execution shows as failed. (e) The schema changes once, in V12, and this unit adds no migration (V13 stays free). (f) Decided by the Navigator.
 Alternatives: a retry cap on the timer's activity, so an endlessly failing timer is dropped (rejected: a timer that fails after its retries is recorded, not lost); leaving timers out of the record (rejected: the same silent loss); a table per workflow type (more schema for the same shape); no guard, so the new command reaches histories written before the deploy (rejected: an old execution replays into a command it never issued, which is non-determinism).
 Consequences: each guarded workflow's history gains one marker and, on a failure, one record command. A deploy stops every old worker before it starts a new one, and it runs V12 first (the operator steps are in `automation.md`, "Deploying the failure record"). The guards stay until no open execution predates them (has no marker for its change id), then they can be removed. The R2 commit `d3c0fb5` must never be deployed alone. A record write that keeps failing fails its workflow, so the failure stays visible. `maximumAttempts` must stay above zero, because zero means unlimited retries.
 Reversibility: low after the first record. A reverted worker cannot replay a history that holds a record command, so a rollback needs the same stop-then-start order and strands those executions. Roll forward instead.

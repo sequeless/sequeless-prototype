@@ -34,20 +34,6 @@ The state a new session needs to resume this repo. Each run overwrites this file
 - Before merging a release-please PR, confirm it carries `autorelease: pending`, not `autorelease: snapshot`. The snapshot label stops release-please from tagging.
 - Gate for this repo: `mvn spotless:apply && mvn -B -Prelease verify` on JDK 25. The root POM sets `maven.compiler.release` to 25.
 
-## Kept files
-
-Nothing was deleted by the docs cleanup. Each file below is named by a live pointer, so deleting it would leave that pointer dangling.
-
-- [`docs/extraction/spec-13-p2d-plan.md`](https://github.com/sequeless/sequeless-prototype/blob/df7cb6b2e3a894caafc3c8b3ed11a80cd712bc91/docs/extraction/spec-13-p2d-plan.md): cited by `docs/architecture/02-decision-records.md` line 178.
-- [`docs/extraction/spec-13-p3-plan.md`](https://github.com/sequeless/sequeless-prototype/blob/df7cb6b2e3a894caafc3c8b3ed11a80cd712bc91/docs/extraction/spec-13-p3-plan.md): cited by the same ADR at line 185.
-- [`docs/extraction/spec-13-p4-plan.md`](https://github.com/sequeless/sequeless-prototype/blob/df7cb6b2e3a894caafc3c8b3ed11a80cd712bc91/docs/extraction/spec-13-p4-plan.md): cited by the same ADR at line 206.
-- [`docs/extraction/spec-13-p5b-plan.md`](https://github.com/sequeless/sequeless-prototype/blob/df7cb6b2e3a894caafc3c8b3ed11a80cd712bc91/docs/extraction/spec-13-p5b-plan.md): cited by the same ADR at lines 235 and 249.
-- [`docs/extraction/spec-13-p2c-plan.md`](https://github.com/sequeless/sequeless-prototype/blob/df7cb6b2e3a894caafc3c8b3ed11a80cd712bc91/docs/extraction/spec-13-p2c-plan.md): named by the kept `spec-13-p2d-plan.md` at line 208.
-- [`docs/extraction/spec-13-p2e-plan.md`](https://github.com/sequeless/sequeless-prototype/blob/df7cb6b2e3a894caafc3c8b3ed11a80cd712bc91/docs/extraction/spec-13-p2e-plan.md): named by the kept `spec-13-p3-plan.md` at line 211.
-- [`docs/extraction/resume-plan-spec13.md`](https://github.com/sequeless/sequeless-prototype/blob/df7cb6b2e3a894caafc3c8b3ed11a80cd712bc91/docs/extraction/resume-plan-spec13.md): named by the numbered spec `spec-13-prototype-stage4-prepare.md` at line 5.
-- `docs/extraction/prefactor-plan.md`: named by the numbered spec `spec-13-prototype-stage4-prepare.md` at lines 143 and 360. It was superseded on 2026-11-05 by the decided specs.
-- `docs/extraction/remaining-work.md`: rewritten, not deleted. Numbered specs such as 4, 5, 17 and 18 name it.
-
 ## Next actions
 
 1. Re-check GitHub: open PRs, open issues, and `origin/main`.

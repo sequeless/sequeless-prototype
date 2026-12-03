@@ -48,12 +48,12 @@ The spec header status comes from each spec file at df7cb6b. The issue state com
 |---|---|---|---|---|---|
 | Extraction spec 1 (issue #29) | Spec 1: Stage 0: sequeless-build (parent POM, workflows, Renovate preset, BOM) *(issue #29 title)* | sequeless-build (issue title) | No spec file (`remaining-work.md:9`) | CLOSED | None. No merged prototype PR cites #29 or spec 1. |
 | Extraction spec 2 (issue #30) | Spec 2: Stage 0: sequeless-template *(issue #30 title)* | sequeless-template (issue title) | No spec file (`remaining-work.md:9`) | CLOSED | PR #63. PR #145 cites "filter #30", another repo. |
-| Extraction spec 3 (issue #31) | Spec 3 — Prototype stage 0: adopt the sequeless-build parent *(file H1)* | sequeless-prototype (spec 3, section 1) | No Status line in header | CLOSED | PRs #58, #61. PR #148 cites "#31" in a filter context. |
-| Extraction spec 4 (issue #32) | Spec 4 — Prototype stage 1 prepare: `Principal` drops `displayName` *(file H1)* | sequeless-prototype (spec 4, section 0) | No Status line in header | CLOSED | PRs #69, #74. |
-| Extraction spec 5 (issue #33) | Spec 5 — Stage 1: `sequeless-kernel` (identity, values) *(file H1)* | sequeless-kernel (title) | No Status line in header | CLOSED | PRs #70, #73, #76. |
+| Extraction spec 3 (issue #31) | Spec 3: Prototype stage 0: adopt the sequeless-build parent *(issue #31 title)* | sequeless-prototype (issue title) | not stated | CLOSED | PRs #58, #61. PR #148 cites "#31" in a filter context. |
+| Extraction spec 4 (issue #32) | Spec 4: Prototype stage 1 prepare: `Principal` drops `displayName` *(issue #32 title)* | sequeless-prototype (issue title) | not stated | CLOSED | PRs #69, #74. |
+| Extraction spec 5 (issue #33) | Spec 5: Stage 1: `sequeless-kernel` (identity, values) *(issue #33 title)* | sequeless-kernel (issue title) | not stated | CLOSED | PRs #70, #73, #76. |
 | Extraction spec 6 (issue #34) | Spec 6: Stage 1: sequeless-filter 0.1.1 (FieldResolver port) *(issue #34 title)* | sequeless-filter (issue title) | No spec file (`remaining-work.md:9`) | CLOSED | PRs #71, #77. |
 | Extraction spec 7 (issue #35) | Spec 7 — Prototype stage 1 cut-over: consume kernel and filter *(file H1)* | sequeless-prototype (spec 7, section 1) | No Status line in header. Body line 15 says "Issue #35 is open." (Known drift 2) | CLOSED | PRs #79, #80. |
-| Extraction spec 8 (issue #36) | Spec 8 — Stage 2: `sequeless-expression` *(file H1)* | sequeless-expression (title) | "Status: done (2026-11-06)" (line 5) | CLOSED | PRs #81, #82, #83. |
+| Extraction spec 8 (issue #36) | Spec 8: Stage 2: `sequeless-expression` *(issue #36 title)* | sequeless-expression (issue title) | not stated | CLOSED | PRs #81, #82, #83. |
 | Extraction spec 9 (issue #37) | Spec 9 — Prototype stage 2 cut-over: consume expression *(file H1)* | sequeless-prototype (spec 9, section 1) | No Status line in header | CLOSED | PR #84. |
 | Extraction spec 10 (issue #38) | Spec 10 — Prototype stage 3 prepare: ontology ports and the Schema, Behaviour and Automation split *(file H1; issue title differs, Known drift 5)* | sequeless-prototype (spec 10, section 0) | No Status line in header. Body line 41 says "the PR is pending." (Known drift 2) | CLOSED | PRs #85, #86, #88. |
 | Extraction spec 11 (issue #39) | Spec 11 — sequeless-ontology gains the prototype's ontology *(file H1)* | sequeless-ontology (title) | Draft (line 5). Spec header says draft; the issue shows closed. (Known drift 1) | CLOSED | PRs #89 to #91, #93 to #105, #107, #108 (18 PRs). |
@@ -92,7 +92,7 @@ Spec 18 units. Unit status is from spec 18 section 10 (`docs/extraction/spec-18-
 
 ## Spec flowchart
 
-Each edge comes from a dependency statement in section 1 of a spec file. Specs 14, 15, 16 and 19 have no file. Their edges come from section 1 of specs 11, 13 and 17. No section 1 lists spec 2 or spec 19 as a dependency. Spec 3 section 1 says spec 2 is not a dependency. Every node uses the `done` class, which shows the issue state (all 19 CLOSED on 2026-12-02). Specs 11, 12, 13 and 17 still say draft in their headers (Known drift 1).
+Each edge comes from a dependency statement in a spec file in this repo (specs 7, 9, 11, 13 and 17). Specs 14, 15, 16 and 19 have no file. Their edges come from section 1 of specs 11, 13 and 17. No section 1 lists spec 2 or spec 19 as a dependency. No spec file in this repo states an edge into spec 3, 4 or 5. Every node uses the `done` class, which shows the issue state (all 19 CLOSED on 2026-12-02). Specs 11, 12, 13 and 17 still say draft in their headers (Known drift 1).
 
 ```mermaid
 flowchart LR
@@ -115,10 +115,10 @@ flowchart LR
   S17["Extraction spec 17"]
   S18["Extraction spec 18"]
   S19["Extraction spec 19"]
-  S1 --> S3
-  S1 --> S5
-  S3 --> S4
-  S4 --> S5
+  %% edge not stated in a spec file in this repo
+  %% edge not stated in a spec file in this repo
+  %% edge not stated in a spec file in this repo
+  %% edge not stated in a spec file in this repo
   S5 --> S7
   S6 --> S7
   S5 --> S8

@@ -45,7 +45,7 @@ adapter that must filter on `kind` (the relay, an `AutomationPort`) cannot depen
   transition's actions and naming the transition (the payload is described below). The relay claims
   it like every other kind; both automation adapters apply its actions, and they start the timers
   that the move begins (see the timer path below).
-- The `ActionRequest` kind has no constant any more: P2e removed `OutboxEntry.KIND_ACTION_REQUEST`.
+- The `ActionRequest` kind has no constant any more: the code no longer defines `OutboxEntry.KIND_ACTION_REQUEST`.
   No code writes an `ActionRequest` row, and the relay does not claim one. Rows written before the
   flip were stamped processed by the V8 migration (see "Rows written before the flip" below).
 
@@ -228,7 +228,7 @@ already-published value. Each reader throws `IllegalStateException` if this fiel
 when read — a loud failure for the wiring bug of starting a worker without the auto-configuration
 having run, rather than a silent `NullPointerException` deep in workflow logic.
 
-### Failure record (spec 13, R2)
+### Failure record
 
 A Temporal activity that fails after its retries are exhausted used to fail its workflow silently: the
 outbox row was already marked processed, so nothing recorded the change. Now the workflow records the
@@ -249,15 +249,15 @@ failure and ends normally. The three workflows write the same shape, `Automation
 - A failure of the record write itself propagates, so the execution shows as failed. The record activity
   is retried under the same policy before the failure propagates.
 - Each guard is `Workflow.getVersion(changeId, Workflow.DEFAULT_VERSION, 1)`. An execution recorded before
-  the guard has no marker, so on replay it takes the default path: the failure propagates, as it did before
-  R2. A new execution writes the marker and records. The decision is DR-28.
+  the guard has no marker, so on replay it takes the default path: the failure propagates, as before the guard.
+  A new execution writes the marker and records. The decision is DR-28.
 
 ### Deploying the failure record
 
 - **Stop the old workers, then start the new ones.** The record activity adds a command to history. An
   old worker that replays a new execution sees a command it never issues, so it cannot replay it. This
-  applies to the R2 workflows (`ChangeEventWorkflow`, `TransitionActionWorkflow`) and to `TimerWorkflow`.
-- **Never deploy the R2 commit (`d3c0fb5`) on its own.** It records a failure with no guard. A worker
+  applies to `ChangeEventWorkflow`, `TransitionActionWorkflow` and `TimerWorkflow`.
+- **Never deploy commit `d3c0fb5` on its own.** It records a failure with no guard. A worker
   built from it that has a record scheduled or retrying in an open execution leaves a command in history
   that the guarded code does not issue. If such a worker has run, drain its open executions before you
   deploy this change.

@@ -54,7 +54,7 @@ The seams are ordered by how many specs each one unblocks. "Verified" means the 
   - Four `automation` files import `object.OutboxEntry` at line 4: `ActionExecutor`, `TriggerEvaluator`, `DerivationRecomputer` and `AutomationPort`.
   - Across all modules, 49 files import `OutboxEntry` or `OutboxPort`.
 - **Proposal:** create a new package, `spi.outbox`, and move both types into it. Spec 13, "outbox, automation ingress, Read port", and spec 15, `sequeless-automation`, can then move or depend on the outbox without pulling in `object`.
-- **Stale javadoc (verified):** `object/OutboxPort.java:28-29` still asks "(display name? roles? …)". `Principal` lost `displayName` in spec 4, so drop the display-name question in the same PR.
+- **Stale javadoc (verified):** `object/OutboxPort.java:28-29` still asks "(display name? roles? …)". `Principal` lost `displayName` before this plan, so drop the display-name question in the same PR.
 - **Size:** medium. The change is mechanical, mostly import rewrites.
 
 ### 5. Split `meta` into schema and behaviour (specs 10, 15). Inferred.
@@ -73,15 +73,15 @@ The seams are ordered by how many specs each one unblocks. "Verified" means the 
 - **Do after seams 1 and 2.** `MetaModelSnapshot` leaves in seam 1, and `AggregateFunction` is shared with `query`.
 - **Size:** medium. Decide it with spec 10.
 
-### 6. Expression is already clean (spec 8). Verified, no work.
+### 6. Expression is already clean. Verified, no work.
 
-`spi/expression` has one non-JDK import, `object.Value`, at `expression/ExpressionPort.java:3` and `expression/ExpressionContext.java:6`. Spec 7 rewrites it to `kernel-values`, and after that spec 8 can extract the package as it is.
+`spi/expression` has one non-JDK import, `object.Value`, at `expression/ExpressionPort.java:3` and `expression/ExpressionContext.java:6`. Spec 7 rewrites it to `kernel-values`. After that change, the expression package can be extracted as it is.
 
 ## Decision needed before spec 14 (settled)
 
 Settled: `BusinessObject` stays out of the query side (#16 decision 9). `ValidationPort` stays Command-side (#13 decision 6). `Page` is query-owned (owner decision, 2026-11-05). The analysis below is kept for history; its options are no longer open.
 
-`BusinessObject` (`object/BusinessObject.java:25`) and `Page` (`object/Page.java:9`) stay in the prototype under spec 5. Four files import them:
+`BusinessObject` (`object/BusinessObject.java:25`) and `Page` (`object/Page.java:9`) stay in the prototype. Four files import them:
 
 - `query/QueryResult.java:6`
 - `query/Query.java:7`
@@ -98,7 +98,7 @@ Record the decision in the spec 14 issue before spec 14 starts.
 
 ## Sequencing and conflicts (superseded: spec 7 runs first)
 
-- **Spec 7 runs alone.** Spec 5 §4 counts 125 importers of the six moving kernel types at `a2e402a`. Spec 7 also owns these changes:
+- **Spec 7 runs alone.** Many files import the six kernel types that move. Spec 7 also owns these changes:
   - `sequeless-app/src/test/java/org/sequeless/app/ArchitectureTest.java:50` (`spiDependsOnlyOnJdkAndItself`), which fails once `spi` imports the kernel.
   - The `spi/package-info.java` javadoc.
 - **Order:**

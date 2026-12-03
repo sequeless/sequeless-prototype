@@ -127,7 +127,7 @@ Host work this spec adds, which is not a prerequisite refactor:
 
 ## 4. Package renames
 
-Renames happen in the released repos, in place (spec 8 section 4, spec 15 section 3). Consumers change their imports in this spec. There is no bridge package.
+Renames happen in the released repos, in place. Consumers change their imports in this spec. There is no bridge package.
 
 | Prototype | Released |
 |---|---|
@@ -225,9 +225,9 @@ This cut-over changes the prototype's runtime behaviour. The differences are the
 
 ## 10. Open Navigator questions
 
-Settled by the Navigator's `set_plan` answer, in session `0e5543805193449c8caefabab95e002c`: the plan P1 to P5 (section 1 and the order of this spec); P1 is the first code PR only if the bump alone builds green, otherwise it folds into P2; the import SHA for automation is `5159284`; failure recording is host-owned, with `V12` untouched.
+Settled by the Navigator's plan answer: the plan P1 to P5 (section 1 and the order of this spec); P1 is the first code PR only if the bump alone builds green, otherwise it folds into P2; the import SHA for automation is `5159284`; failure recording is host-owned, with `V12` untouched.
 
-Settled by the Navigator (session `0e5543805193449c8caefabab95e002c`):
+Settled by the Navigator:
 
 - **Q1, Command-side value types, option (b).** The Command side keeps its own `PropertyRef`, `TypeRef` and `Audit` in `org.sequeless.spi.object`. Only the Query side moves to `org.sequeless.query.api`. The two sets are mapped at the host boundary: in the P2 REST mappers and in the P3 `ObjectReadPort` and `StoreCommandPort` bindings, in small tested mapper classes. The duplication is reconsidered when a third consumer appears or a shared value-type module exists upstream. `Page` is Query-side only and leaves in P4.
 - **Q2, failure recording, option (a).** The host keeps `AutomationFailure`, `AutomationFailureRecorder` and `PostgresAutomationFailureRecorder`, and `V12` is untouched. Nothing is added to `sequeless-automation`. P3's first task is to check the released temporal adapter for a seam: an activity interceptor, a workflow failure listener, or a host-registered activity. Without one, the host wraps at its `AutomationPort` or `ActionExecutor` boundary and calls the recorder. The released workflows are never forked. A failure that cannot be captured is recorded as a known gap in this spec and in the handoff. Follow-up, later: an upstream failure port in `sequeless-automation`, then delete the host wrapper.
@@ -239,7 +239,7 @@ Settled by the Navigator (session `0e5543805193449c8caefabab95e002c`):
 
 Settled by the Navigator. Nothing is open in this section.
 
-Settled after the P2 round, in Navigator session `0e5543805193449c8caefabab95e002c`. Each line names the commit that carries the decision.
+Settled after the P2 round. Each line names the commit that carries the decision.
 
 - **Q6, migration copies in P2.** The prototype's `postgres-query` copies `V1` and `V2` are deleted in P2 (`617e2f8`), not P4. This deviates from spec 14 (section 2.1).
 - **Q7, adapter shape.** The host's Query-side adapters call the released `QueryService`: `ReleasedBrowsePortAdapter`, `ReleasedReadPortAdapter` and `ReleasedIndexPreparationPortAdapter`, bound in `ReleasedQueryConfiguration` (`617e2f8`).

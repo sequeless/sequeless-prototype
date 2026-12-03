@@ -50,7 +50,7 @@ Out of scope, and the spec that takes it:
 
 ## 1. Identity, stage and dependencies
 
-- Stage 3, import. Spec 11 of 19. Waits for spec 5 (#33, done), spec 8 (#36, done) and spec 10 (#38, merged as `e53c0f1`, PR #85). `remaining-work.md` lists all three as done.
+- Stage 3, import. Spec 11 of 19. Waits for #33 (done), #36 (done) and spec 10 (#38, merged as `e53c0f1`, PR #85). `remaining-work.md` lists all three as done.
 - Unblocks spec 12 (#40). Specs 14 and 15 also wait for this spec.
 - Branch `spec-11-sequeless-ontology`, rebased on `origin/main` `f32f3c2`.
 - Repos touched: `sequeless-prototype` (S0 prerequisite, S6 docs), `sequeless-ontology` (S1, S1b, S2, S3, S4), and `sequeless-build` (S5a, S5b). `sequeless-filter` and `sequeless-kernel` are consumed and not changed, except under Q11 option (b), the default, where `sequeless-filter` changes: it must publish filter-core built at release 21.
@@ -266,7 +266,7 @@ The rename rewrites every reference to a moved type. That means imports, `{@link
 Notes:
 
 - Class names stay: `JenaOntologyPort`, `SnapshotMapper`, `OntologyAdministration`. Spec 10 D11 left renames to spec 11 or later. Keeping the names keeps spec 12's diff small. The core use case keeps its name (spec 10 Q2), so `OntologyAdministration` is fully qualified in core until spec 12.
-- Repo-segment package names follow spec 8: `org.sequeless.kernel.*`, `org.sequeless.filter.*` and `org.sequeless.expression.*`.
+- Each package starts with `org.sequeless.<repository>`, for example `org.sequeless.kernel.identity`, `org.sequeless.filter.api` and `org.sequeless.expression.api`.
 - The testkit's `AutomationContract` tests `spi.automation.AutomationPort`, in the scope of the prototype's automation port. `automation-contract` is a different scope, so it gets no kit class in spec 11, and the prototype keeps its copy. The simple name is shared across two scopes, which is why this is not a clash to fix.
 
 ## 5. Modules and their dependencies
@@ -394,7 +394,7 @@ The release-level problem, with evidence:
 - `bom-contracts` compiles at 21 (`maven.compiler.release` 21, pom line 28, remote `main`, verified). Its enforcer requires `[25,)`, so its tests run on JDK 25.
 - `remaining-work.md` line 83 says the Java 25 floor on sequeless-filter is consumer-facing, and it must be recorded in an ADR in that repo.
 
-**Javadoc and the release profile.** The release workflow runs `-Prelease` (`maven-release.yml`, lines 59 and 66, at `workflows-v0.1.2`). The migration branch's root POM has no `<profile>` (verified), so `-Prelease` does nothing there today. The parent 0.1.3 has a `release` profile (the `<profiles>` block is lines 318 to 350, the profile itself 319 to 349, its comment 316 to 317; verified) that binds maven-source-plugin `jar-no-fork` and maven-javadoc-plugin `jar`. It pins maven-javadoc-plugin 3.11.2 (line 56, used at lines 178 to 179). After S1b each module inherits the parent's release profile (sources and javadoc jars) and maven-javadoc-plugin 3.11.2, so `-Prelease` runs javadoc from S2 on. The S2 gate still runs `javadoc:javadoc` explicitly. Spec 8's 0.1.0 deploy failed on a javadoc error (`remaining-work.md`, line 25).
+**Javadoc and the release profile.** The release workflow runs `-Prelease` (`maven-release.yml`, lines 59 and 66, at `workflows-v0.1.2`). The migration branch's root POM has no `<profile>` (verified), so `-Prelease` does nothing there today. The parent 0.1.3 has a `release` profile (the `<profiles>` block is lines 318 to 350, the profile itself 319 to 349, its comment 316 to 317; verified) that binds maven-source-plugin `jar-no-fork` and maven-javadoc-plugin `jar`. It pins maven-javadoc-plugin 3.11.2 (line 56, used at lines 178 to 179). After S1b each module inherits the parent's release profile (sources and javadoc jars) and maven-javadoc-plugin 3.11.2, so `-Prelease` runs javadoc from S2 on. The S2 gate still runs `javadoc:javadoc` explicitly.
 
 **S1b (CI, parent and Java level PR, `sequeless-ontology`).** Three items, all before S2, because S2 adds dependencies that GitHub Packages must resolve:
 
