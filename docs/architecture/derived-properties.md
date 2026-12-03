@@ -4,17 +4,17 @@
 
 DR-08 says a type may declare properties that are *computed* rather than *stored*: a declarative
 roll-up over a related type (`sq:Rollup`), or a named plug-in implemented in code (`sq:Plugin`).
-Every property a caller saw before DR-08 was a stored property — `ValueCoercer` coerced it in,
+Every property a caller saw before this phase was a stored property — `ValueCoercer` coerced it in,
 `PostgresObjectStore` wrote it to `sq_object.props`, and reads handed it straight back. A derived
 property never goes through that path in either direction: it is computed fresh on every `GET
 /api/objects/{type}/{id}` and every page of `GET /api/objects/{type}`, and a write naming it is rejected
 before it ever reaches the store.
 
-The vocabulary terms DR-08 adds — `sq:derivedBy`, `sq:Rollup`, `sq:Plugin`, `sq:Criterion`,
+The vocabulary terms this phase adds — `sq:derivedBy`, `sq:Rollup`, `sq:Plugin`, `sq:Criterion`,
 `sq:function`, `sq:over`, `sq:via`, `sq:of`, `sq:filter`, `sq:property`, `sq:operator`, `sq:value`,
 `sq:pluginName`, plus the five function individuals (`sq:count sq:sum sq:min sq:max sq:avg`) and
 the eleven operator individuals mirroring `org.sequeless.store.spi.Operator` — are catalogued in
-`docs/architecture/sq-vocabulary.md`'s "Terms in use (derived properties, DR-08)" table; this document describes the
+`docs/architecture/sq-vocabulary.md`'s "Terms in use (phase 4)" table; this document describes the
 shapes and code paths built on top of them, following the same plain-language-then-shapes structure
 as `docs/architecture/query-port.md`.
 
@@ -24,7 +24,7 @@ writing a derived property is a 400 naming it; an unknown plug-in name fails at 
 including application startup.
 
 Out of scope: filtering or sorting on non-materialised derived values, state
-machines, events. Materialised derived values keep a stored copy in props (DR-08) for `RollupRule` only
+machines, events. Materialised derived values are shipped in phase 6 (DR-08) for `RollupRule` only
 (`sq:materialised true`); a `sq:Plugin` cannot be materialised. See "Known limitations" below and
 `automation.md` §11.
 
@@ -44,7 +44,7 @@ public record RollupRule(
     AggregateFunction function,    // sq:function
     Optional<String> ofPropertyIri,// sq:of
     List<Criterion> criteria,      // sq:filter, already resolved to SPI criteria
-    boolean materialised)          // sq:materialised, declared last
+    boolean materialised)          // sq:materialised, declared last (phase 6)
     implements DerivationRule {}
 
 public record PluginRule(String pluginName, boolean materialised) implements DerivationRule {}
@@ -52,7 +52,8 @@ public record PluginRule(String pluginName, boolean materialised) implements Der
 public enum AggregateFunction { COUNT, SUM, MIN, MAX, AVG }
 ```
 
-`Behaviour.derivation(propertyIri)` returns `Optional<DerivationRule>`. A property carrying a
+`Behaviour.derivation(propertyIri)` returns `Optional<DerivationRule>`. Before spec 10 the same
+`Optional` was `PropertyDefinition.derivation()`, the placeholder this phase populated. A property carrying a
 derivation is forced `readOnly = true` by `SnapshotMapper` regardless of any `sq:readOnly`
 assertion, so `ValueCoercer`'s existing read-only rejection path covers writes (see "Write
 rejection" below for the more specific message a derived property gets).
@@ -86,7 +87,7 @@ every requested target id; `SUM`/`MIN`/`MAX`/`AVG` are simply absent from the re
 target with no matching source rows, so "no tasks" stays distinguishable from "tasks totalling
 zero."
 
-`org.sequeless.store.spi` holds the plug-in SPI:
+`org.sequeless.store.spi` holds the plug-in SPI (spec 18):
 
 ```java
 public interface DerivationPlugin {
@@ -133,7 +134,7 @@ ex:totalEstimatedHours
 
 Both carry an `owl:maxCardinality 1` restriction on `ex:Project` so they render as scalars, the same
 way `ex:status` does on `ex:WorkItem`. `ex:estimatedHours` itself gained `owl:maxCardinality 1` on
-`ex:Task` in DR-08 specifically so the Postgres `sum()` below can extract it directly as a bare
+`ex:Task` in this phase specifically so the Postgres `sum()` below can extract it directly as a bare
 tagged JSONB value (`{"decimal": n}`) rather than unnesting a JSON list.
 
 The plug-in form, shipped only in the `reference-plugin.ttl` fixture of sequeless-ontology's
@@ -156,7 +157,7 @@ malformed `sq:filter` criterion, a `sq:lt`, `sq:lte`, `sq:gt` or `sq:gte` criter
 `sq:property` is not a number (integer, long, decimal, double) data property, an unresolvable
 `sq:pluginName`, or both `sq:Rollup` and `sq:Plugin` on the same node) are ERROR `OntologyIssue`s
 named on the derived property's own IRI, merged into `MappingResult.issues` (renamed from `warnings`
-in DR-08, and now able to carry `ERROR` severity) exactly like every other activation error —
+in this phase, and now able to carry `ERROR` severity) exactly like every other activation error —
 unknown imports, reserved terms, and so on. An unresolved `sq:pluginName` fails with exactly:
 
 ```
@@ -194,7 +195,7 @@ as `browse`. The steps:
 3. `PluginRule`s are grouped by plug-in name and each plug-in is called once per page with all of
    its target objects, via `DerivationPluginRegistry.fromServiceLoader()` — an eager, built-once
    `ServiceLoader` factory; `.get(name)` throws `IllegalStateException` for an unregistered name,
-   which cannot occur in practice since the activation-time check already rejects an
+   which should be unreachable in practice since T4's activation-time check already rejects an
    ontology naming an unregistered plug-in before any object is ever read.
 4. Merge into a copy of each object's property map: any stored value ever found under a derived
    property's IRI is dropped first (defensive — nothing should ever write one, but this makes the
@@ -307,14 +308,14 @@ coercion always short-circuits first.
 
 ## Known limitations
 
-- **Materialised rollups exist (DR-08), but only for `RollupRule`.** A rollup marked
+- **Materialised rollups exist (Phase 6 / DR-08), but only for `RollupRule`.** A rollup marked
   `sq:materialised true` is kept correct in `sq_object.props` from domain events — see
   `automation.md` §11 for the full recompute design — but `sq:materialised true` on a `sq:Plugin`
   node is a mapping *error*: a `PluginRule` has no `sourceTypeIri`/`viaIri` a recomputer could use
   to resolve which objects are affected by a given change, so there is no generic way to recompute
   it. A materialised derivation rule is therefore always a `RollupRule`.
 - **Materialisation never changes what a read returns.** `GET`/browse still always return the
-  freshly recomputed aggregate, by design, exactly as before materialisation existed. A materialised value's stored
+  freshly recomputed aggregate, by design, exactly as before Phase 6 — a materialised value's stored
   copy exists purely so `QueryPort` can filter and sort on it, never as a cache a read path
   consults. A page of many objects sharing a roll-up still costs one aggregate query per rule per
   request when read, same as an unmaterialised one.
@@ -331,19 +332,20 @@ coercion always short-circuits first.
   no mode either: its one recompute per change event is a stated scope reduction.
 - **Filtering, sorting, or faceting on a *non*-materialised derived property is now a `400`, not a
   silent no-match.** `Query`/`Criterion`/`Sort`/`facetProperties` still only ever address stored
-  properties, but naming an unmaterialised derived property on either side of a
+  properties, but as of Phase 6 naming an unmaterialised derived property on either side of a
   `filter[...]`, `sort=`, or `facets=` request parameter is rejected outright with a `400`, rather
-  than the earlier behaviour of silently matching nothing. Marking the property
+  than the pre-Phase-6 behaviour of silently matching nothing. Marking the property
   `sq:materialised true` (§ "Materialised rollups exist" above) is what makes it queryable; there is
   no other way to opt a derived property into filter/sort/facet support.
-- **Known defect, out of scope: `ex:totalEstimatedHours` throws when a Task has no `estimatedHours`.**
-  `ex:totalEstimatedHours` is a non-materialised `sq:sum`
-  Rollup. When a `Project`'s Tasks include one with no `estimatedHours` value,
+- **Known-but-out-of-scope defect, unrelated to Phase 6: `ex:totalEstimatedHours` crashes on a
+  Task with no `estimatedHours` set.** `ex:totalEstimatedHours` is a non-materialised `sq:sum`
+  Rollup (Phase 4 vintage). When a `Project`'s Tasks include one with no `estimatedHours` value,
   Postgres's `SUM()` over an all-`NULL` group returns SQL `NULL`, and `DecimalValue`'s constructor
-  rejects `null`, so `GET /api/objects/Project/{id}` throws a `NullPointerException`. This predates materialisation. The end-to-end and load tests for materialisation found it (not fixed), so they had to
+  rejects `null`, so `GET /api/objects/Project/{id}` throws a `NullPointerException`. This predates
+  Phase 6 and was found (not fixed) while building Phase 6's end-to-end/load tests, which had to
   deliberately set `estimatedHours` on every Task they created to avoid tripping it. A real fix
   would either have `SUM` coalesce `NULL` to `0`, or have the aggregate omit the key entirely from
-  the response rather than crash — left as follow-up work, not addressed by materialisation.
+  the response rather than crash — left as follow-up work, not addressed by Phase 6.
 - **Plug-ins must self-bound their own `QueryPort` usage.** Nothing in `DerivationPlanner` or
   `DerivationContext` prevents a plug-in from issuing one query per object, or from loading an
   unbounded working set into memory instead of pushing the aggregation down to `QueryPort`. The

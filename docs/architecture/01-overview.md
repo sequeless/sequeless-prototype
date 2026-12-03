@@ -100,7 +100,7 @@ for adapter writers; inbound adapters are rarer and may depend on core.
 | `DerivationPlugin` | Named code derivation used when a rule declares `sq:Plugin` | none (registry) | any | discovered by ServiceLoader, named in ontology |
 | `ClockPort`, `IdGenerator` | Deterministic time and ids for tests | core defaults | — | none |
 
-Illustrative signatures. The SPI source defines the final shapes.
+Illustrative signatures (final shape is decided in the phase that introduces the port):
 
 ```java
 public interface SchemaSource {

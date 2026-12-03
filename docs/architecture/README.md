@@ -5,6 +5,8 @@ Sequeless architecture documents, produced 2026-09-16.
 
 1. `01-overview.md` — hexagon, modules, port catalogue, SPI approach
 2. `02-decision-records.md` — one entry per significant decision
+3. `03-phased-plan.md` — nine phases with exit criteria
+4. `prompts/phase-N.md` — self-contained `/beacon:plan` prompts, one per phase
 
 ## Glossary
 
