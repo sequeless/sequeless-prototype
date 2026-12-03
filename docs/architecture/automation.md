@@ -1,5 +1,7 @@
 # Automation: outbox, relay, and durable actions
 
+Status: describes the code at 3dba281; not re-checked.
+
 DR-09 makes a type's `sq:StateMachine` fire actions when a transition succeeds. This
 document describes what actually landed. It covers the outbox contract, the relay that drains it, and the two
 `AutomationPort` adapters (`inprocess`, `temporal`). The document also covers the idempotency mechanisms that make a
@@ -19,6 +21,15 @@ used since DR-12; DR-09 adds two new `kind` values to it and a `processed_at` ma
 DR-12 adds three more `kind` values (§2). The relay claims four kinds for dispatch (§2's
 "dispatchable set"), `TransitionFired` included, and both automation adapters apply the actions of a
 `TransitionFired` row.
+
+The flowchart below traces a fired transition from commit to the adapters.
+
+```mermaid
+flowchart LR
+    F["DefaultTransitionService.fire"] --> C["One ChangeSet with TransitionFired row"]
+    C --> R["OutboxRelay ingests the row"]
+    R --> A["Adapters apply the actions by index"]
+```
 
 `OutboxRelay` (`sequeless-app`, `org.sequeless.app.automation`) is a `@Scheduled` poller that
 drains the full **dispatchable** outbox kind set, one row at a time. The relay maps each row to a
@@ -144,6 +155,26 @@ deliberately a sibling port to `ObjectStorePort`, not a method added to it. Seve
 The same reasoning already keeps `QueryPort` a sibling rather than an `ObjectStorePort`
 method.
 
+The sequence below shows one claim, its dispatch, and the rollback on a throw.
+
+```mermaid
+sequenceDiagram
+    participant R as OutboxRelay
+    participant P as OutboxPort.claimNext
+    participant DB as sq_outbox
+    participant H as handler
+    R->>P: claimNext(kinds, handler)
+    P->>DB: Claim the oldest unprocessed row
+    DB-->>P: Claimed row
+    P->>H: Call once with the tenantId and OutboxEntry
+    alt Handler returns
+        P->>DB: Stamp processed_at = now() and commit
+    else Handler throws
+        P->>DB: Roll back, row stays unprocessed, lock released
+        P-->>R: Exception propagates
+    end
+```
+
 **Drain-until-empty within one tick, but stop (not hot-loop) on a dispatch exception.**
 `pollOnce()` loops calling `claimNext(DISPATCHABLE_KINDS, ...)` until it returns
 `Optional.empty()` (queue drained). This is why the handler must return a non-`null` sentinel,
@@ -152,6 +183,17 @@ identically in `Optional.empty()`, so the sentinel is what makes them distinguis
 dispatch throws a `RuntimeException`, the loop **breaks**, not continues. The loop does not hammer a systemic failure
 (Temporal unreachable, for example) in a hot loop within one tick. The
 next `@Scheduled` tick retries naturally, at the configured poll interval, instead.
+
+The flowchart below shows the drain loop and its stop on a dispatch exception.
+
+```mermaid
+flowchart TD
+    A["Call claimNext with DISPATCHABLE_KINDS"] --> B{"Row claimed?"}
+    B -->|"No: queue drained"| C["End this tick"]
+    B -->|"Yes"| D["Dispatch the row"]
+    D -->|"Dispatch succeeds"| A
+    D -->|"RuntimeException: break the loop"| E["Next scheduled tick retries"]
+```
 
 **Why `AutomationPort` is resolved through `ObjectProvider`, not a plain constructor parameter, and
 not `@ConditionalOnBean`**. `OutboxRelay`'s constructor takes `ObjectProvider<AutomationPort>` and
@@ -186,6 +228,20 @@ HTTP call itself. Template-resolution failures in `ActionExecutor#resolveWebhook
 malformed `${expr}`) propagate immediately on the first attempt, since retrying a deterministic
 template error can never succeed.
 
+The flowchart below shows the synchronous in-process apply and the webhook retry loop.
+
+```mermaid
+flowchart TD
+    A["OutboxRelay calls ingest on its own thread"] --> B["Apply each action in index order"]
+    B --> C{"Action is sq:Webhook?"}
+    C -->|"No"| D["ActionExecutor applyAction"]
+    C -->|"Yes"| E["resolveWebhookAction, then HTTP call"]
+    E -->|"Call fails, attempts remain"| F["Wait a fixed retry delay"]
+    F --> E
+    E -->|"Call succeeds"| G["Next action"]
+    D --> G
+```
+
 ### Temporal (`sequeless.automation.adapter=temporal`)
 
 `TemporalAutomationPort.ingest` is fire-and-forget. An object-lifecycle event starts one
@@ -199,6 +255,20 @@ The relay marks the outbox row processed as soon as the workflows durably **star
 The activity uses `applyAction` for a `SetProperty`, `CreateObject` or `Log` action, and `resolveWebhookAction` plus the real HTTP call for
 a `Webhook` action. The workflow input is the raw `OutboxEntry` with no bespoke DTO, which Temporal's
 default Jackson-based `DataConverter` round-trips natively.
+
+The sequence below shows ingest starting one workflow per action.
+
+```mermaid
+sequenceDiagram
+    participant Relay as OutboxRelay
+    participant Port as TemporalAutomationPort
+    participant WF as TransitionActionWorkflow
+    Relay->>Port: ingest the TransitionFired row
+    loop Each action, in index order
+        Port->>WF: Start one workflow with id eventId:index
+    end
+    Port-->>Relay: Row marked processed once the workflows start
+```
 
 Retries are Temporal's own, not a hand-rolled loop: the webhook delivery in
 `ActionActivitiesImpl.applyTransitionAction` deliberately does **not** retry. It throws
@@ -244,6 +314,17 @@ failure and ends normally. The three workflows write the same shape, `Automation
 - Each guard is `Workflow.getVersion(changeId, Workflow.DEFAULT_VERSION, 1)`. An execution recorded before
   the guard has no marker, so on replay it takes the default path: the failure propagates, as before the guard.
   A new execution writes the marker and records. The decision is DR-28.
+
+The flowchart below shows how `recordFailure` writes a failure record after retries.
+
+```mermaid
+flowchart TD
+    A["Activity fails after its retries are exhausted"] --> B["recordFailure inserts into sq_automation_failure"]
+    B --> C{"workflow_id already recorded?"}
+    C -->|"No"| D["Workflow records the failure and ends normally"]
+    C -->|"Yes: ON CONFLICT DO NOTHING"| E["First record for the workflow id stands"]
+    B -->|"Record write fails"| F["Record activity retried, then failure propagates"]
+```
 
 ### Deploying the failure record
 
@@ -352,6 +433,20 @@ gap does not matter.
   unrelated existing tests that rely on posting `title` as a JSON list break. If you change
   `reference.ttl`'s `ex:title` declaration, note that this bracket rendering is the reason it is
   still unbounded. Note also that "fixing" it has a wider blast radius than it looks.
+
+The state diagram below shows how a row moves through dead-lettering and manual recovery.
+
+```mermaid
+stateDiagram-v2
+    state "dead-lettered" as DeadLettered
+    state "manual reset" as ManualReset
+    [*] --> Unprocessed
+    Unprocessed --> Failed: "Dispatch fails, fail_count increments"
+    Failed --> Unprocessed: "Next scheduled tick retries the row"
+    Failed --> DeadLettered: "Third failure stamps dead_lettered_at"
+    DeadLettered --> ManualReset: "Reset dead_lettered_at, fail_count and error"
+    ManualReset --> Unprocessed: "Relay claims the row again"
+```
 
 ## 7. Running Temporal locally
 
@@ -530,6 +625,23 @@ a refused start leaves no timer. Leaving a timer state cancels nothing, and no a
 state, and a timer whose object has left the state no-ops there. That staleness check is the only
 guard, so a timer can outlive a state change by up to its duration.
 
+The sequence below shows a `TransitionFired` row starting timers and a stale timer doing nothing.
+
+```mermaid
+sequenceDiagram
+    participant Move as Transition move
+    participant Relay as OutboxRelay
+    participant Adapter as AutomationPort adapter
+    participant Timer as Timer keyed by timerKey
+    participant Eval as TriggerEvaluator
+    Note over Move: Writes the state move and TransitionFired row in one ChangeSet
+    Relay->>Adapter: ingest the TransitionFired row
+    Adapter->>Timer: Start one timer per resolved timer
+    Timer->>Eval: onTimerElapsed when the due time passes
+    Eval->>Eval: Check the object's current state
+    Note over Eval: Object has left the state: no-op
+```
+
 **Recompute-then-`onChange` ordering**. For a single outbox row of kind `ObjectCreated`,
 `ObjectUpdated` or `ObjectDeleted`, the relay calls `DerivationRecomputer.recompute` **before** it
 ingests that row.
@@ -657,6 +769,19 @@ three failed dispatches, so it no longer blocks the rows behind it (§6, DR-23).
 `recompute` itself does not retry a second time. The Temporal `ChangeEventWorkflow` has no recompute
 activity, so Temporal's retry policy never applies to the recompute.
 
+The flowchart below shows the recompute cycle and its retry on a stale write.
+
+```mermaid
+flowchart TD
+    A["Re-read the target fresh"] --> B["Compute the rule with computeRule"]
+    B --> C{"Value differs from the stored value?"}
+    C -->|"No"| D["Skip the commit"]
+    C -->|"Yes"| E["Commit an Update for that version"]
+    E -->|"StaleObjectException"| F{"Attempts left?"}
+    F -->|"Yes: retry the whole cycle"| A
+    F -->|"No: exception propagates"| G["Claim rolls back, row stays unprocessed"]
+```
+
 This is exactly what a 200-concurrent-Task-update load test exercises.
 Settling on the correct
 `openTaskCount` losslessly under real contention (20-thread pool, 200 futures)
@@ -729,6 +854,19 @@ error responses:
   read for the same request. One example is an ontology reload during the signal. The `IllegalStateException` is not
   mapped (HTTP 500); the client is expected to retry (DR-26).
 
+The flowchart below shows the status codes that the signal endpoint returns.
+
+```mermaid
+flowchart TD
+    S["POST /api/objects/{type}/{id}/signals/{name}"] --> A["404: object does not exist"]
+    S --> B["400 unknown-signal: no transition on the type declares the name"]
+    S --> C["409 transition-not-available: no transition from the current state carries the name"]
+    S --> D["409 transition-not-available: first matching guard evaluates false"]
+    S --> E["409 stale-object: concurrent write before the commit"]
+    S --> F["500: automation at a different ontology version"]
+    S --> G["202 Accepted: transition applied"]
+```
+
 When several transitions from the current state match the name, the first in transition order is
 taken. If its guard fails, the request is rejected with 409; there is no fall-through to a later match.
 
@@ -741,6 +879,23 @@ user `fire()` does: the object's `Update` and one `TransitionFired` row. The ada
 actions and start its timers afterwards, as for any fired transition (§4, §9). No outbox row is written
 for the signal itself, and nothing routes it later: `TriggerEvaluator` has no `onSignal`. The request
 body is validated but not recorded, and it is not bound into any guard's `ExpressionContext`.
+
+The sequence below shows a signal that runs its transition in the request.
+
+```mermaid
+sequenceDiagram
+    participant Client
+    participant TS as TransitionService.signal
+    participant Guard as Guard evaluation
+    participant CS as ChangeSet
+    participant Adapters as Automation adapters
+    Client->>TS: POST /signals/name
+    TS->>TS: Find the first transition from the current state with a matching signal name
+    TS->>Guard: Evaluate the guard as fire() does
+    TS->>CS: Commit the Update and one TransitionFired row
+    TS-->>Client: 202 Accepted
+    Note over Adapters: Apply the row's actions and start its timers afterwards
+```
 
 **Wire-format convention: `trigger` is the raw `TriggerKind.name()`**. `TransitionSummaryResponse`
 (the DTO both the type descriptor's state-machine section and `GET /api/objects/{type}/{id}/transitions` use) gained `trigger`, `after`, `signalName`, `watch` fields

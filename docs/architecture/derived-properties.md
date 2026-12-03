@@ -1,5 +1,7 @@
 # Derived properties
 
+Status: describes the code at 3dba281; not re-checked.
+
 ## In plain language
 
 DR-08 says a type can declare properties that are *computed* rather than *stored*. A computed
@@ -200,6 +202,17 @@ as `browse`. The steps:
 4. Merge into a copy of each object's property map. The planner drops any stored value ever found under a derived
    property's IRI first. The drop is defensive: nothing ever writes one, but it makes the guarantee unconditional rather than incidental.
    `COUNT` defaults to `0` for every target. The planner simply omits other functions when the aggregate returned no value for that target.
+
+The planner groups derived properties by rule, so each rule makes one call per page.
+
+```mermaid
+flowchart TD
+    A["Collect derived properties of each object in the page"] --> B["Group by rule, not by property or object"]
+    B --> C["RollupRule: one aggregate call per page"]
+    B --> D["PluginRule: one plug-in call per page"]
+    C --> E["Send the result to every property that shares the rule"]
+    D --> E
+```
 
 `DefaultBusinessObjectService` gained a 7-arg constructor that takes the planner directly. The existing
 6-arg constructor delegates to it with a `ServiceLoader`-backed planner. So `CoreConfiguration` and
