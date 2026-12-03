@@ -284,7 +284,7 @@ only tenant the REST controllers use today.
 When `query.sorts()` is empty:
 
 - and `query.text()` is absent — ascending by `created_at`, then `id` (a stable tiebreak). This
-  matches the default order that `ObjectStorePort#browse` documented before P6a and the
+  matches the default order that `ObjectStorePort#browse` documented before spec 13 step P6a and the
   "Result order" item in `BrowsePort`'s javadoc.
 - and `query.text()` is present — descending by `ts_rank(search_vector, plainto_tsquery('simple',
   :searchText))`, then ascending by `created_at`, then `id`. This is what `PostgresQueryStore`
