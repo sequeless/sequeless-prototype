@@ -318,7 +318,7 @@ are in scope:
    reverse direction is empty.
 3. **`owl:Thing` / `rdfs:Resource` leakage.** Under `owl`, `superClasses()` also yields `owl:Thing`
    and `rdfs:Resource` at the root of every hierarchy, and `domains()`/`ranges()` return the full
-   superclass closure rather than just the most specific declared class. The `SnapshotMapper`
+   superclass closure rather than only the most specific declared class. The `SnapshotMapper`
    is required to filter out the builtin `rdf:`/`rdfs:`/`owl:`/`xsd:` namespaces when computing
    `superTypes()`, and to compute domain/range ownership itself from most-specific declared
    `rdfs:domain`/`rdfs:range` rather than from Jena's closure-inclusive accessors — so that
