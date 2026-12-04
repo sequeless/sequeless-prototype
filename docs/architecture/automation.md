@@ -1,12 +1,12 @@
 # Automation: outbox, relay, and durable actions
 
-Status: describes the code at 3dba281; not re-checked.
+Status: describes the code as merged on main; not re-checked.
 
 DR-09 makes a type's `sq:StateMachine` fire actions when a transition succeeds. This
 document describes what actually landed. It covers the outbox contract, the relay that drains it, and the two
 `AutomationPort` adapters (`inprocess`, `temporal`). The document also covers the idempotency mechanisms that make a
 retried or redispatched action safe, and how to run Temporal locally for development and tests.
-It does not restate the vocabulary (see `sq-vocabulary.md`'s "Terms in use (state machines, DR-09)" section for
+It does not restate the vocabulary (see `sq-vocabulary.md`'s "Terms in use (phase 5)" section for
 `sq:StateMachine`/`sq:State`/`sq:Transition`/action-kind terms) or the guard/interpreter design.
 This document starts where a transition is already decided available and is fired.
 
@@ -17,8 +17,8 @@ This document starts where a transition is already decided available and is fire
 outbox event. The event names the fired transition and its ontology version. The adapters apply its actions by index. The state change and the event commit atomically. So there is no window where the state has moved
 but the record of what happens next has not been durably written (or vice versa). `sq_outbox`
 is the same transactional-outbox table `ObjectCreated`/`ObjectUpdated`/`ObjectDeleted` events have
-used since DR-12; DR-09 adds two new `kind` values to it and a `processed_at` marker column.
-DR-12 adds three more `kind` values (§2). The relay claims four kinds for dispatch (§2's
+used since DR-12; Phase 5 adds two new `kind` values to it and a `processed_at` marker column.
+Phase 6 (DR-12) adds three more `kind` values (§2). The relay claims four kinds for dispatch (§2's
 "dispatchable set"), `TransitionFired` included, and both automation adapters apply the actions of a
 `TransitionFired` row.
 
@@ -402,7 +402,7 @@ the only remaining guard. This is an accepted limitation, not a bug. Durability 
 Temporal's job; the in-process adapter exists only for tests and local development, where that
 gap does not matter.
 
-## 6. Known limitations (accepted, not fixed in this change)
+## 6. Known limitations (accepted, not fixed this phase)
 
 - **`sq_outbox.attempts` is write-only**. The column exists from the original outbox
   migration (V1, where every insert sets it to `0`), but nothing reads or increments it. There is no
@@ -567,12 +567,9 @@ The full acceptance picture is green under `mvn verify` for both adapters: `Tran
 Kickoff Task titles render bracketed identically under both adapters (see §6): not an
 adapter-specific quirk.
 
-## 9. Trigger semantics (DR-09)
+## 9. Trigger semantics (Phase 6 / DR-09)
 
-At first, `sq:trigger` accepts only `sq:UserAction`, and a transition
-fires only from `POST /api/objects/{type}/{id}/transitions/{name}`. DR-09 widens this to a
-sealed `TriggerSpec` hierarchy (`org.sequeless.ontology.behaviour.api`) with a `TriggerKind kind()` discriminator (`USER_ACTION`, `ON_CHANGE`, `TIMER`, `EXTERNAL_SIGNAL`).
-So a transition can also fire from a
+Before DR-09, `sq:trigger` accepted exactly one legal value (`sq:UserAction`), and a transition could only fire from `POST /api/objects/{type}/{id}/transitions/{name}`. DR-09 widens this to a sealed `TriggerSpec` hierarchy (`org.sequeless.ontology.behaviour.api`) with a `TriggerKind kind()` discriminator (`USER_ACTION`, `ON_CHANGE`, `TIMER`, `EXTERNAL_SIGNAL`). So a transition can also fire from a
 data change, a timer, or an external signal, without becoming reachable from the REST fire
 endpoint.
 The REST fire endpoint now rejects any transition whose `trigger().kind() != TriggerKind.USER_ACTION`
@@ -589,7 +586,7 @@ with the same `TransitionNotAvailableException`/409 an unavailable transition al
 - **`ExternalSignalTrigger`** carries `sq:signalName`, an arbitrary string matched against the name
   in `POST /api/objects/{type}/{id}/signals/{name}` (§12).
 
-The full IRI/domain/range table is in `sq-vocabulary.md`'s "Terms in use (triggers, DR-09)" section.
+The full IRI/domain/range table is in `sq-vocabulary.md`'s "Terms in use (phase 6)" section.
 The section covers only the runtime *behaviour* those terms produce.
 
 **`fireAutomated` never throws for a stale trigger**. `TransitionService.fireAutomated(Scope, ObjectId, String transitionName, TriggerKind expected)` is the one entry point
@@ -710,7 +707,7 @@ and its ontology version.
 The relay claims it like any other kind, and both adapters apply its actions by index (§4) and start
 its timers.
 
-## 11. Materialised derivations (DR-08)
+## 11. Materialised derivations (Phase 6 / DR-08)
 
 A derived property (`sq-vocabulary.md`'s `sq:derivedBy`, DR-08) is, before materialisation, always
 computed fresh on every read and never stored. So it can never appear in a `filter[...]`/`sort=`
@@ -897,10 +894,15 @@ sequenceDiagram
     Note over Adapters: Apply the row's actions and start its timers afterwards
 ```
 
-**Wire-format convention: `trigger` is the raw `TriggerKind.name()`**. `TransitionSummaryResponse`
-(the DTO both the type descriptor's state-machine section and `GET /api/objects/{type}/{id}/transitions` use) gained `trigger`, `after`, `signalName`, `watch` fields
-alongside its `name`/`from`/`to`/`hasGuard` fields from DR-09. The DTO serializes `trigger` as `TriggerKind.name()`
-verbatim.
+**Wire-format convention: `trigger` is the raw `TriggerKind.name()`.** `TransitionSummaryResponse`
+(the DTO both the type descriptor's state-machine section and `GET
+/api/objects/{type}/{id}/transitions` use) gained `trigger`, `after`, `signalName`, `watch` fields
+alongside its Phase-5 `name`/`from`/`to`/`hasGuard`. `trigger` is serialized as `TriggerKind.name()`
+verbatim: SCREAMING_SNAKE_CASE (`"USER_ACTION"`, `"ON_CHANGE"`, `"TIMER"`, `"EXTERNAL_SIGNAL"`),
+not a lower-cased or hyphenated form. It matches `sq-vocabulary.md`'s existing description of
+`sq:trigger`'s individuals being matched, on the way in, against `TriggerKind`'s own enum constant
+names. `after`/`signalName`/`watch` are populated only for the trigger kind that defines them (a
+`TIMER` transition has `after` but not `signalName`, and so on). They are absent, not `null`, otherwise.
 The value uses SCREAMING_SNAKE_CASE (`"USER_ACTION"`, `"ON_CHANGE"`, `"TIMER"`, `"EXTERNAL_SIGNAL"`),
 not a lower-cased or hyphenated form. The format matches `sq-vocabulary.md`'s existing description of
 `sq:trigger`'s individuals, which the code matches on the way in against `TriggerKind`'s own enum constant

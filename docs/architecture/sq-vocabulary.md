@@ -20,7 +20,7 @@ are `org.sequeless.ontology.schema.api`, `org.sequeless.ontology.behaviour.api` 
 source of truth for that mapping, and the Jena adapter's `SqVocabulary`
 is a direct transcription of it.
 
-## Terms in use (core ontology)
+## Terms in use (phase 1)
 
 | IRI | RDF type | Domain | Range | Default | Snapshot field |
 |---|---|---|---|---|---|
@@ -51,9 +51,9 @@ Notes:
   (`WorkItem`, `Deliverable` in the reference ontology). The application must not offer such a type as
   a directly instantiable type.
 
-## Terms in use (derived properties, DR-08)
+## Terms in use (phase 4)
 
-DR-08 adds a second layer on top of `sq:`: a property can carry a
+Phase 4 (derived properties, DR-08) adds a second layer on top of `sq:`: a property can carry a
 derivation rule instead of (never alongside) a stored value. `sq:derivedBy` attaches the rule;
 `sq:Rollup` and `sq:Plugin` are the two rule shapes; `sq:Criterion` is a filter condition inside a
 rollup's `sq:filter` list.
@@ -101,7 +101,7 @@ Notes:
   check. `sq:over`/`sq:via`/`sq:of`/`sq:property`/`sq:value`/`sq:pluginName`, by contrast, each assert a
   genuinely single range and are safe to entail.
 
-## Terms in use (state machines, DR-09)
+## Terms in use (phase 5)
 
 DR-09 (state machines and automation) adds a third layer on top of `sq:`. A type can carry a state machine.
 A state machine is a set of named states, one initial, and transitions between them. Each transition has an
@@ -119,7 +119,7 @@ Each kind is built from `sq:PropertyAssignment` nodes that set property values.
 | `sq:name` | `owl:AnnotationProperty` | `sq:Transition` | `xsd:string` | none, required | `Transition.name()` |
 | `sq:from` | `owl:AnnotationProperty` | `sq:Transition` | `sq:State` | none, required | `Transition.fromStateIri()` |
 | `sq:to` | `owl:AnnotationProperty` | `sq:Transition` | `sq:State` | none, required | `Transition.toStateIri()` |
-| `sq:trigger` | `owl:AnnotationProperty` | `sq:Transition` | none (enumeration; see notes) | none, required | `Transition.trigger()`. See "Terms in use (automation triggers and materialisation)" below for the full four-value enumeration and its three added terms (`sq:watch`/`sq:after`/`sq:signalName`). Earlier, only `sq:UserAction` was used |
+| `sq:trigger` | `owl:AnnotationProperty` | `sq:Transition` | none (enumeration; see notes) | none, required | `Transition.trigger()`. See "Terms in use (phase 6)" below for the full four-value enumeration and its three added terms (`sq:watch`/`sq:after`/`sq:signalName`). Earlier, only `sq:UserAction` was used |
 | `sq:guard` | `owl:AnnotationProperty` | `sq:Transition` | `xsd:string` | absent (always available) | `Transition.guard()` |
 | `sq:guardMessage` | `owl:AnnotationProperty` | `sq:Transition` | `xsd:string` | absent (generic fallback message) | `Transition.guardMessage()` |
 | `sq:action` | `owl:AnnotationProperty` | `sq:Transition` | `rdf:List` | absent (`[]`) | `Automation.actions(TransitionRef)` |
@@ -150,15 +150,12 @@ Notes:
   The edit **removes** the existing `rdfs:domain sq:Criterion` from `sq:property`/`sq:value`'s declarations in
   the `.ttl` files, not only adds more domains.
 - `sq:trigger` has no `rdfs:range` asserted, mirroring `sq:function`/`sq:operator`: a fixed
-  enumeration (`sq:UserAction`, `sq:OnChange`, `sq:Timer`, `sq:ExternalSignal` now) that
+  enumeration (`sq:UserAction`, `sq:OnChange`, `sq:Timer`, `sq:ExternalSignal`) that
   RDFS cannot express without `owl:oneOf`.
 
-## Terms in use (automation triggers and materialisation)
+## Terms in use (phase 6)
 
-Event-driven automation (DR-09) and materialised derivations (DR-08) widen `sq:trigger` from its
-earlier single legal value to a four-way enumeration. So a `sq:Transition` can fire from something
-other than a REST caller. Event-driven automation (DR-09) and materialised derivations (DR-08) add
-`sq:materialised`. So a derived property's value can be kept correct in `sq_object.props` from domain events, instead of only ever computing it on read.
+Event-driven automation (DR-09) and materialised derivations (DR-08) widen `sq:trigger` from its earlier single legal value to a four-way enumeration. So a `sq:Transition` can fire from something other than a REST caller. The same change adds `sq:materialised`, so a derived property's value can be kept correct in `sq_object.props` from domain events, instead of only ever being computed on read.
 
 | IRI | RDF type | Domain | Range | Default | Snapshot field |
 |---|---|---|---|---|---|
@@ -222,15 +219,15 @@ Both are property-only annotations, like `sq:facet` and `sq:searchable`.
 
 Notes:
 - An asserted hint overrides its default in either direction. `sq:sortable true` makes a multi-valued property sortable; `sq:sortable false` makes a single-valued property unsortable.
-- The sort default: a property is sortable when its cardinality maximum is exactly 1. `Cardinality.maxIsExactlyOne()` in `schema-contract` implements it. `sequeless-ontology#21` proposed a default of `false` for `sq:sortable`; the merged rule follows the rule above instead.
+- The sort default: a property is sortable when its cardinality maximum is exactly 1 ([`docs/extraction/spec-17-prototype-stage4-cutover.md`](https://github.com/sequeless/sequeless-prototype/blob/df7cb6b2e3a894caafc3c8b3ed11a80cd712bc91/docs/extraction/spec-17-prototype-stage4-cutover.md), line 202). `Cardinality.maxIsExactlyOne()` in `schema-contract` implements it. `sequeless-ontology#21` proposed a default of `false` for `sq:sortable`; the merged rule follows spec 17 instead.
 - Over several subtype definitions of one property that agree, `filterable` and `sortable` hold only when every definition allows them. `query-schema-adapter` applies this rule in `PropertyMapper` (`sequeless-query#29`, merged as `3a1437de`).
 - The terms are declared in `sq-schema.ttl`, which `sequeless-ontology` owns (`sequeless-ontology#29`, merged as `8e89720`). The adapter reads them into `PropertyDefinition` (schema-contract 0.3.0).
 
-## Two terms added beyond the initial set
+## Two terms added beyond the brief
 
-The initial term set includes `sq:label` and the terms above.
-This section declares two more terms
-for the same reason: OWL has no native way to express them.
+The phase-1 brief lists `sq:label`, `sq:displayOrder`, `sq:displayGroup`, `sq:facet`, `sq:indexed`,
+`sq:searchable` and `sq:hidden`. Two more are needed and are declared here for the same reason as the
+rest: OWL has no native way to express them.
 
 - **`sq:abstract`**: OWL's `owl:Class` has no notion of "not directly instantiable"; every class is
   instantiable unless something external says otherwise. `TypeDefinition.isAbstract()` needs a
@@ -242,19 +239,19 @@ for the same reason: OWL has no native way to express them.
 ## Reserved terms (rejected if used now)
 
 These terms are named and scoped so that using them early fails loudly and clearly rather than being
-silently ignored. Each is implemented in a later release. The Jena adapter's `SqVocabulary` rejects any
-ontology document that declares or uses one of these terms. The message follows the pattern below and
-names the term and its topic:
+silently ignored. Each is implemented by a later phase; the Jena adapter's `SqVocabulary` (T7)
+rejects any ontology document that declares or uses one of these terms with a message following the
+pattern below, naming the term and the phase that will support it:
 
-> `sq:<term> is reserved for <topic> and is not supported yet.`
+> `sq:<term> is reserved for Phase <N> (<topic>) and is not supported yet.`
 
 | Term | RDF type (planned) | Reserved for |
 |---|---|---|
-| `sq:permission` | `owl:AnnotationProperty` | Authorisation (DR-11): attaches a permission requirement to a type, property or transition, evaluated by `AuthorizationPort` once Spring Security/OIDC replaces permit-all. |
+| `sq:permission` | `owl:AnnotationProperty` | Phase 8, authorisation (DR-11): attaches a permission requirement to a type, property or transition, evaluated by `AuthorizationPort` once Spring Security/OIDC replaces permit-all. |
 
 ## OWL → snapshot mapping table
 
-This table is the contract the Jena adapter's `SnapshotMapper` implements: for each OWL/`sq:`
+This table is the contract the Jena adapter's `SnapshotMapper` (T7) implements: for each OWL/`sq:`
 construct on the left, the snapshot field it produces on the right.
 
 | OWL / `sq:` construct | Snapshot field |
@@ -305,12 +302,12 @@ construct on the left, the snapshot field it produces on the right.
 mapped by the adapter's `ReasonerSetting`). Reasoning applies only to the ontology (type level), never
 to business object instances. Verified empirically against `jena-ontapi:6.1.0` against the reference
 ontology's three-level hierarchy (`Deliverable ⊐ WorkItem ⊐ {Task, Project}`), exactly three effects
-are in scope:
+are in scope for phase 1:
 
 1. **Superclass-closure depth.** Under `none`, a type's `superClasses(false)` includes only its
    directly asserted `rdfs:subClassOf` targets: for `Task`, only `WorkItem`. Under `rdfs` and `owl`,
    the closure is transitive. `Task` also takes `Deliverable`. This is the basis of the
-   `sequeless.ontology.reasoner=none` test case: with reasoning off, `Task.superTypes()`
+   `sequeless.ontology.reasoner=none` acceptance criterion: with reasoning off, `Task.superTypes()`
    omits `Deliverable`.
 2. **Inverse-property visibility.** Under `owl`, `inverseProperties()` returns the asserted
    `owl:inverseOf` partner in both directions. Visibility holds even when only one direction is asserted in the
@@ -318,14 +315,14 @@ are in scope:
    versa). Under `rdfs` and `none`, only the explicitly asserted direction resolves; the inferred
    reverse direction is empty.
 3. **`owl:Thing` / `rdfs:Resource` leakage.** Under `owl`, `superClasses()` also yields `owl:Thing`
-   and `rdfs:Resource` at the root of every hierarchy. And `domains()`/`ranges()` return the full
-   superclass closure rather than only the most specific declared class. The `SnapshotMapper` must
-   filter out the builtin `rdf:`/`rdfs:`/`owl:`/`xsd:` namespaces when computing `superTypes()`.
-   The `SnapshotMapper` must compute domain and range ownership itself. The `SnapshotMapper` must compute
-   it from the most-specific declared `rdfs:domain` and `rdfs:range`, not from Jena's closure-inclusive
-   accessors. **Property attribution (which type owns which property) is identical under all three reasoner
-   settings.** Only `superTypes()` and inverse/transitive visibility vary. This split keeps property
-   attribution independent of the reasoner.
+   and `rdfs:Resource` at the root of every hierarchy, and `domains()`/`ranges()` return the full
+   superclass closure rather than just the most specific declared class. The `SnapshotMapper` is required to
+   filter out the builtin `rdf:`/`rdfs:`/`owl:`/`xsd:` namespaces when computing `superTypes()`, and to compute
+   domain/range ownership itself from most-specific declared `rdfs:domain`/`rdfs:range` rather than from Jena's
+   closure-inclusive accessors. **Property attribution (which type owns which property) is identical under all
+   three reasoner settings, and only `superTypes()` and inverse/transitive visibility vary.** This is why the
+   phase-1 decision record separates "type → properties" (computed by the adapter, reasoner-independent) from
+   "type → superTypes" (delegated to Jena, reasoner-dependent).
 
 Consistency checking (`asInferenceModel().validate()`) is available under all three settings.
 Checking is only meaningful for `owl`/`rdfs`. An inconsistent ontology causes `SchemaSource.schema()`,

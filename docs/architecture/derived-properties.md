@@ -16,7 +16,7 @@ DR-08 adds these vocabulary terms: `sq:derivedBy`, `sq:Rollup`, `sq:Plugin`, `sq
 `sq:function`, `sq:over`, `sq:via`, `sq:of`, `sq:filter`, `sq:property`, `sq:operator`, `sq:value`,
 and `sq:pluginName`. They also include the five function individuals (`sq:count sq:sum sq:min sq:max sq:avg`) and
 the eleven operator individuals mirroring `org.sequeless.store.spi.Operator`. The
-`docs/architecture/sq-vocabulary.md` table "Terms in use (derived properties, DR-08)" lists them. This document describes the
+`docs/architecture/sq-vocabulary.md` table "Terms in use (phase 4)" lists them. This document describes the
 shapes and code paths built on top of them, following the same plain-language-then-shapes structure
 as `docs/architecture/query-port.md`.
 
@@ -26,7 +26,7 @@ Writing a derived property returns a 400 naming it. An unknown plug-in name fail
 including application startup.
 
 Out of scope: filtering or sorting on non-materialised derived values, state
-machines, events. Materialised derived values keep a stored copy in props (DR-08) for `RollupRule` only
+machines, events. Materialised derived values are shipped in phase 6 (DR-08) for `RollupRule` only
 (`sq:materialised true`); a `sq:Plugin` cannot be materialised. See "Known limitations" below and
 `automation.md` §11.
 
@@ -46,7 +46,7 @@ public record RollupRule(
     AggregateFunction function,    // sq:function
     Optional<String> ofPropertyIri,// sq:of
     List<Criterion> criteria,      // sq:filter, already resolved to SPI criteria
-    boolean materialised)          // sq:materialised, declared last
+    boolean materialised)          // sq:materialised, declared last (phase 6)
     implements DerivationRule {}
 
 public record PluginRule(String pluginName, boolean materialised) implements DerivationRule {}
@@ -88,7 +88,7 @@ every requested target id. `SUM`/`MIN`/`MAX`/`AVG` are simply absent from the re
 target with no matching source rows, so "no tasks" stays distinguishable from "tasks totalling
 zero."
 
-`org.sequeless.store.spi` holds the plug-in SPI:
+`org.sequeless.store.spi` holds the plug-in SPI (spec 18):
 
 ```java
 public interface DerivationPlugin {
@@ -317,7 +317,7 @@ coercion always short-circuits first.
   to resolve which objects a given change affects. So there is no generic way to recompute
   a plug-in-backed property. A materialised derivation rule is therefore always a `RollupRule`.
 - **Materialisation never changes what a read returns.** `GET`/browse still always return the
-  freshly recomputed aggregate, by design, exactly as before materialisation existed. A materialised value's stored
+  freshly recomputed aggregate, by design, exactly as before Phase 6 — a materialised value's stored
   copy exists purely so `QueryPort` can filter and sort on it, never as a cache a read path
   consults. A page of many objects sharing a roll-up still costs one aggregate query per rule per
   request when read, same as an unmaterialised one.
