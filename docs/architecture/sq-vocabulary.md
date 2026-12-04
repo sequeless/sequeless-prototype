@@ -18,7 +18,7 @@ to exactly one field on a record of the Schema, Behaviour or Automation half. Th
 are `org.sequeless.ontology.schema.api`, `org.sequeless.ontology.behaviour.api` and
 `org.sequeless.ontology.automation.api` in sequeless-ontology. The `sq:` vocabulary is the single
 source of truth for that mapping, and the Jena adapter's `SqVocabulary`
-is a direct transcription of it.
+is a direct transcription of it. The class lives in `sequeless-ontology`, module `ontology-jena-adapter`.
 
 ## Terms in use (phase 1)
 
@@ -196,7 +196,7 @@ Notes:
   that property. The returned value is always the freshly recomputed aggregate. Marking a rule materialised
   only makes the stored value exist so `QueryPort` can filter and sort on it.
 - `sq:materialised true` on a `sq:Plugin` node is a mapping **error**, not merely unsupported:
-  `SnapshotMapper.pluginRuleOf` rejects it outright. A `RollupRule` recomputes by re-running its
+  `SnapshotMapper.pluginRuleOf` (`sequeless-ontology`, `ontology-jena-adapter`) rejects it outright. A `RollupRule` recomputes by re-running its
   `sq:over`/`sq:via`/`sq:of`/`sq:filter` aggregate against fresh source data. A `PluginRule`, by contrast,
   has no `sourceTypeIri`/`viaIri` of its own for `DerivationRecomputer` to resolve affected targets from.
   There is no generic way to know which objects to recompute when *something* changes. Every materialised
@@ -219,8 +219,8 @@ Both are property-only annotations, like `sq:facet` and `sq:searchable`.
 
 Notes:
 - An asserted hint overrides its default in either direction. `sq:sortable true` makes a multi-valued property sortable; `sq:sortable false` makes a single-valued property unsortable.
-- The sort default: a property is sortable when its cardinality maximum is exactly 1 ([`docs/extraction/spec-17-prototype-stage4-cutover.md`](https://github.com/sequeless/sequeless-prototype/blob/df7cb6b2e3a894caafc3c8b3ed11a80cd712bc91/docs/extraction/spec-17-prototype-stage4-cutover.md), line 202). `Cardinality.maxIsExactlyOne()` in `schema-contract` implements it. `sequeless-ontology#21` proposed a default of `false` for `sq:sortable`; the merged rule follows spec 17 instead.
-- Over several subtype definitions of one property that agree, `filterable` and `sortable` hold only when every definition allows them. `query-schema-adapter` applies this rule in `PropertyMapper` (`sequeless-query#29`, merged as `3a1437de`).
+- The sort default: a property is sortable when its cardinality maximum is exactly 1 ([`docs/extraction/spec-17-prototype-stage4-cutover.md`](https://github.com/sequeless/sequeless-prototype/blob/df7cb6b2e3a894caafc3c8b3ed11a80cd712bc91/docs/extraction/spec-17-prototype-stage4-cutover.md), line 202). `Cardinality.maxIsExactlyOne()` in `schema-contract` (`sequeless-ontology`) implements it. `sequeless-ontology#21` proposed a default of `false` for `sq:sortable`; the merged rule follows spec 17 instead.
+- Over several subtype definitions of one property that agree, `filterable` and `sortable` hold only when every definition allows them. `query-schema-adapter` (`sequeless-query`) applies this rule in `PropertyMapper` (`sequeless-query#29`, merged as `3a1437de`).
 - The terms are declared in `sq-schema.ttl`, which `sequeless-ontology` owns (`sequeless-ontology#29`, merged as `8e89720`). The adapter reads them into `PropertyDefinition` (schema-contract 0.3.0).
 
 ## Two terms added beyond the brief
@@ -251,7 +251,7 @@ pattern below, naming the term and the phase that will support it:
 
 ## OWL → snapshot mapping table
 
-This table is the contract the Jena adapter's `SnapshotMapper` (T7) implements: for each OWL/`sq:`
+This table is the contract the Jena adapter's `SnapshotMapper` (`sequeless-ontology`, module `ontology-jena-adapter`; T7) implements: for each OWL/`sq:`
 construct on the left, the snapshot field it produces on the right.
 
 | OWL / `sq:` construct | Snapshot field |
@@ -299,7 +299,7 @@ construct on the left, the snapshot field it produces on the right.
 ## What the reasoner setting changes
 
 `sequeless.ontology.reasoner` selects one of three Jena `OntSpecification`s (`owl`, `rdfs`, `none`,
-mapped by the adapter's `ReasonerSetting`). Reasoning applies only to the ontology (type level), never
+mapped by the adapter's `ReasonerSetting` in `sequeless-ontology`). Reasoning applies only to the ontology (type level), never
 to business object instances. Verified empirically against `jena-ontapi:6.1.0` against the reference
 ontology's three-level hierarchy (`Deliverable ⊐ WorkItem ⊐ {Task, Project}`), exactly three effects
 are in scope for phase 1:
@@ -328,5 +328,5 @@ Consistency checking (`asInferenceModel().validate()`) is available under all th
 Checking is only meaningful for `owl`/`rdfs`. An inconsistent ontology causes `SchemaSource.schema()`,
 `BehaviourSource.behaviour()`, `AutomationSource.automation()` and `OntologyAdministration.reload()`
 to throw `OntologyException` regardless of which reasoner setting is active. The exception carries an
-`OntologyReport` that names the offending resource (for example `ex:Cyborg` in the `inconsistent.ttl`
+`OntologyReport` that names the offending resource (for example `ex:Cyborg` in the `inconsistent.ttl` (`sequeless-ontology`, module `ontology-testfixtures`)
 fixture).

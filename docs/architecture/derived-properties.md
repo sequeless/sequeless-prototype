@@ -1,6 +1,6 @@
 # Derived properties
 
-Status: not re-checked. Some class and module names predate the merge of sequeless-core into sequeless-app.
+Status: class and module references checked against the code at ab89665 (sequeless-prototype), c1e8c23 (sequeless-store), 5354979 (sequeless-ontology) and d714430 (sequeless-query). Behaviour not re-checked.
 
 ## In plain language
 
@@ -59,7 +59,7 @@ public enum AggregateFunction { COUNT, SUM, MIN, MAX, AVG }
 assertion. So `ValueCoercer`'s existing read-only rejection path covers writes (see "Write
 rejection" below for the more specific message a derived property gets).
 
-`org.sequeless.spi.query` gains an aggregation capability on `QueryPort`:
+`org.sequeless.store.spi` (`sequeless-store`) gains an aggregation capability on `QueryPort`:
 
 ```java
 public record AggregateRequest(
@@ -140,7 +140,7 @@ tagged JSONB value (`{"decimal": n}`). That avoids unnesting a JSON list.
 The plug-in form ships only in the `reference-plugin.ttl` fixture of sequeless-ontology's
 `ontology-testfixtures`. The production `sequeless-app/.../ontology/reference.ttl` deliberately
 carries no `sq:Plugin`, since the sample plug-in (`WorkloadDerivationPlugin`) lives in
-`sequeless-spi-testkit`, a test-scope dependency. If the production ontology references the plug-in form,
+`store-testkit` in `sequeless-store`, a test-scope dependency. If the production ontology references the plug-in form,
 `spring-boot:run` fails at startup by design:
 
 ```turtle
@@ -168,7 +168,7 @@ Activation merges each one into `MappingResult.issues`, exactly like every other
 sq:pluginName 'NAME' has no registered DerivationPlugin on the classpath.
 ```
 
-This check runs in `JenaOntologyPort.buildStateFrom`.
+This check runs in `JenaOntologyPort.buildStateFrom` (`sequeless-ontology`, module `ontology-jena-adapter`).
 `JenaOntologyPort.buildStateFrom` makes a fresh `ServiceLoader` lookup on every call, with no caching on the port.
 So the check fires on all three activation paths with no new wiring: startup (`OntologyStartupValidator`'s eager `ApplicationRunner` call), `reload()`, and
 `importDocument`. `sq:derivedBy` no longer asserts `rdfs:range sq:Rollup`. That assertion was a leftover: under the app's `reasoner: owl` setting, the assertion entailed `rdf:type sq:Rollup` onto *every* derivation node (including `sq:Plugin` nodes), tripping the mutual-exclusion check. Because of that, a plug-in
@@ -176,7 +176,7 @@ form activates cleanly under the real reasoner configuration, not only under `re
 
 ## Planner batching strategy
 
-`org.sequeless.core.derivation.DerivationPlanner(QueryPort, DerivationPluginRegistry)`:
+`org.sequeless.store.core.derivation.DerivationPlanner(QueryPort, DerivationPluginRegistry)` (`sequeless-store`):
 
 ```java
 List<BusinessObject> apply(Scope, Schema, Behaviour, TypeDefinition requestType, List<BusinessObject> objects)
@@ -214,11 +214,11 @@ flowchart TD
     D --> E
 ```
 
-`DefaultBusinessObjectService` gained a 7-arg constructor that takes the planner directly. The existing
+`DefaultBusinessObjectService` (`sequeless-store`) gained a 7-arg constructor that takes the planner directly. The existing
 6-arg constructor delegates to it with a `ServiceLoader`-backed planner. So `CoreConfiguration` and
 every pre-existing caller stay unchanged.
 
-`WorkloadDerivationPlugin` (`sequeless-spi-testkit`, `org.sequeless.testkit.derivation`) demonstrates the pattern a real plug-in must follow.
+`WorkloadDerivationPlugin` (`sequeless-store`, module `store-testkit`, `org.sequeless.testkit.derivation`) demonstrates the pattern a real plug-in must follow.
 The plug-in does not load every `Task` assigned to any target `Person` into memory and sum them in Java.
 Instead, the plug-in issues one `QueryPort.aggregate` call (`SUM` of `estimatedHours` over `Task` through `assignedTo`) for the whole batch of target ids at once.
 Querying once per object, or pulling an unbounded working set into memory, defeats the entire point of routing plug-ins through `DerivationContext.queryPort()`. That routing exists instead of ad hoc storage access.
@@ -277,7 +277,7 @@ Exact summary strings, verified against the real reference ontology:
 
 The criterion operator token inside a rollup summary uses the same mapping REST filters use
 (`TypeResponseMapper.OPERATOR_TOKENS`, confirmed identical to
-`DefaultBusinessObjectService.parseOperatorToken`): `eq ne in lt lte gt gte contains startswith isnull notnull`. `readOnly` required no mapper change beyond the existing pass-through. The reason is that a
+`DefaultObjectQueryService.parseOperatorToken` in `sequeless-app`): `eq ne in lt lte gt gte contains startswith isnull notnull`. `readOnly` required no mapper change beyond the existing pass-through. The reason is that a
 derived property's `PropertyDefinition.readOnly()` was already forced `true` at the snapshot level.
 
 `GET /api/objects/{type}/{id}` and `GET /api/objects/{type}` (browse). The object payload shape does not change.
