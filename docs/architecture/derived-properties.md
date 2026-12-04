@@ -1,6 +1,6 @@
 # Derived properties
 
-Status: describes the code at 3dba281; not re-checked.
+Status: not re-checked. Some class and module names predate the merge of sequeless-core into sequeless-app.
 
 ## In plain language
 
@@ -317,7 +317,7 @@ coercion always short-circuits first.
   to resolve which objects a given change affects. So there is no generic way to recompute
   a plug-in-backed property. A materialised derivation rule is therefore always a `RollupRule`.
 - **Materialisation never changes what a read returns.** `GET`/browse still always return the
-  freshly recomputed aggregate, by design, exactly as before Phase 6 — a materialised value's stored
+  freshly recomputed aggregate, by design, exactly as before Phase 6. A materialised value's stored
   copy exists purely so `QueryPort` can filter and sort on it, never as a cache a read path
   consults. A page of many objects sharing a roll-up still costs one aggregate query per rule per
   request when read, same as an unmaterialised one.

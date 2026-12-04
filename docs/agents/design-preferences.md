@@ -33,7 +33,7 @@ This project uses **hexagonal (ports-and-adapters) architecture** as its core de
 - Set `sequeless.ontology.adapter=rdf4j` in configuration
 - No code changes in core or other adapters
 
-## How Wayfinder Should Apply This
+## How Wayfinder applies this
 
 When grilling or recommending architecture:
 

@@ -39,7 +39,7 @@ The glossary groups the terms in four sections. Each link opens its section in t
 - **Event type**: The Ontology-defined shape that every event in an Observable conforms to. (`GLOSSARY.md:85-86`)
 - **Source**: Something outside Sequeless that an Integration flow connects to. (`GLOSSARY.md:89-90`)
 - **Integration flow**: A definition that connects to a Source and turns what it receives into an Observable. (`GLOSSARY.md:93-94`)
-- **Side effect**: An action that automation performs in reaction to an event. It can send a Command to a Store or to something outside Sequeless. (`GLOSSARY.md:97-98`)
+- **Side effect**: An action that automation does in reaction to an event. It can send a Command to a Store or to something outside Sequeless. (`GLOSSARY.md:97-98`)
 
 **Expressions.** See the [glossary section](../../GLOSSARY.md#expressions).
 

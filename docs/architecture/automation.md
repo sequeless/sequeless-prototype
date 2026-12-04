@@ -1,6 +1,6 @@
 # Automation: outbox, relay, and durable actions
 
-Status: describes the code as merged on main; not re-checked.
+Status: not re-checked. Some class and module names predate the merge of sequeless-core into sequeless-app.
 
 DR-09 makes a type's `sq:StateMachine` fire actions when a transition succeeds. This
 document describes what actually landed. It covers the outbox contract, the relay that drains it, and the two
@@ -597,7 +597,7 @@ signal does not use it (§12). It re-reads the object's
 `fireAutomated` returns `Optional.empty()`, silently, if any of those checks fails, rather than throwing.
 The silent return is deliberate.
 The outbox event that prompted the call (a change or a timer) can by now be
-stale. The object can have moved on, been deleted, or the guard can no longer hold.
+stale. The object can have changed, been deleted, or the guard can no longer hold.
 A stale automation hint is the normal case, not an error condition. `fireAutomated` does no
 authorization check either (no `Operation.TRANSITION`); it is system-triggered, not
 user-triggered. When a transition *does* fire this way, it shares the exact same private commit
