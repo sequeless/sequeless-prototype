@@ -1,4 +1,4 @@
-# Issue Tracker: GitHub
+# Issue tracker: GitHub
 
 Issues for this repo live in **GitHub Issues**.
 
@@ -14,7 +14,7 @@ Or open a new issue in [the GitHub UI](https://github.com/sequeless/sequeless-pr
 
 ## Reading issues
 
-Fetch issues via the `gh` CLI or the GitHub UI.
+Fetch issues through the `gh` CLI or the GitHub UI.
 
 ## PRs as a request surface
 

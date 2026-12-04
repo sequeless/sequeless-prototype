@@ -131,7 +131,7 @@ Each row names the type that origin/main uses for one business concept. Released
 | Command side | no code counterpart | None | The Command use cases move to `store-core` (spec 18, Q3, line 24) |
 | Store Command | `StoreCommandPort`, with `CreateObjectCommand`, `SetPropertyCommand` and `FireTransitionCommand`. The host implements the port | Released `automation-api`, package `org.sequeless.automation.api` ([spec 17, line 137](https://github.com/sequeless/sequeless-prototype/blob/df7cb6b2e3a894caafc3c8b3ed11a80cd712bc91/docs/extraction/spec-17-prototype-stage4-cutover.md#L137)). Import: `sequeless-app/src/main/java/org/sequeless/app/automation/AutomationBindingConfiguration.java:5`. Host implementation: `sequeless-app/src/main/java/org/sequeless/app/automation/BusinessObjectStoreCommandPort.java:53`, which imports the three Command types at lines 7 to 9 | Q7 places the inbound Store Command port in `org.sequeless.store.api` ([spec 18, line 28](https://github.com/sequeless/sequeless-prototype/blob/df7cb6b2e3a894caafc3c8b3ed11a80cd712bc91/docs/extraction/spec-18-prototype-stage5-final-fold.md#L28)). The spec names no type for it |
 | Observable | no code counterpart | None | Not named in spec 18 |
-| Domain event | No type covers every Domain event. `StoreEvent` covers only Store events (next row) | Released `automation-api`, package `org.sequeless.automation.api`. Import: `sequeless-app/src/main/java/org/sequeless/app/automation/StoreEvents.java:4`. `StoreEvent` is sealed: `docs/architecture/automation.md`, section 1, line 33 | Not named in spec 18 |
+| Domain event | No type covers every Domain event. `StoreEvent` covers only Store events (next row) | Released `automation-api`, package `org.sequeless.automation.api`. Import: `sequeless-app/src/main/java/org/sequeless/app/automation/StoreEvents.java:4`. `StoreEvent` is sealed: `docs/architecture/automation.md`, section 1, line 45 | Not named in spec 18 |
 | Store event | `ObjectChangedEvent` and `TransitionFiredEvent` | Released `automation-api`. Imports: `sequeless-app/src/main/java/org/sequeless/app/automation/StoreEvents.java:3` and `:6` | Not named in spec 18 |
 | Event type | no code counterpart | None | Not named in spec 18 |
 | Source | no code counterpart | None | Not named in spec 18 |
@@ -154,9 +154,9 @@ These business concepts have no type. Each note names the nearest code, where on
 - **Query side**: No type groups this side. The host types that answer a Browse or a Read are `ObjectQueryService`, which has `read` (`sequeless-app/src/main/java/org/sequeless/app/automation/BusinessObjectReadPort.java:15`), `BrowsePort` (`BrowsePort.java:75`) and `ReadPort` (`ReadPort.java:46`).
 - **Command**: The imports show no shared Command type. The Store Command types in the table are the nearest.
 - **Command side**: No type groups this side. Its use cases include `BusinessObjectService` and `TransitionService`. The host imports them from `store-core` at `sequeless-app/src/main/java/org/sequeless/app/automation/AutomationBindingConfiguration.java:8` and `:9`. Inbound use-case interfaces live in the `core.api` packages (`docs/architecture/01-overview.md:86`).
-- **Observable**: The imports show no Observable type. The relay drains outbox rows one at a time and maps each to a StoreEvent (`docs/architecture/automation.md`, lines 23 to 25).
+- **Observable**: The imports show no Observable type. The relay drains outbox rows one at a time and maps each to a StoreEvent (`docs/architecture/automation.md`, lines 34 to 36).
 - **Event type**: The imports show no type for an Ontology-defined event shape.
-- **Source**: The imports show no type for an outside system. `AutomationSource` is a different concept. It reads the automation of an Ontology through `automation()` (`docs/architecture/sq-vocabulary.md:333`; `AutomationSource` is defined in `docs/architecture/README.md:16`).
+- **Source**: The imports show no type for an outside system. `AutomationSource` is a different concept. It reads the automation of an Ontology through `automation()` (`docs/architecture/sq-vocabulary.md:329`; `AutomationSource` is defined in `docs/architecture/index.md:16`).
 - **Integration flow**: The imports show no Integration flow type.
 - **Template**: No type holds Template text. The webhook body and the log message are string fields (`sq:body` and `sq:message`, `docs/architecture/sq-vocabulary.md:133` and `:134`).
 - **Signature**: No type holds the names that an Expression can use. No source maps `ExpressionContext` to a Signature. `GLOSSARY.md:113` says to avoid the word "context" for a Signature.
@@ -164,9 +164,9 @@ These business concepts have no type. Each note names the nearest code, where on
 
 ## Technical terms missing from GLOSSARY
 
-The glossary has no business row for the technical terms below. The first list comes from `docs/architecture/README.md`. The second comes from `docs/architecture/sq-vocabulary.md`.
+The glossary has no business row for the technical terms below. The first list comes from `docs/architecture/index.md`. The second comes from `docs/architecture/sq-vocabulary.md`.
 
-From `docs/architecture/README.md`, lines 13 to 26: Business object (line 13), Type (14), Meta-model (15), Derived property (17), Derived object (18), State machine (19), Projection (21), Port (22), Adapter (23), SPI (24), Outbox (25) and Scope (26). Automation appears in line 16, in "Schema, Behaviour and Automation". `GLOSSARY.md` has an "Automation" heading at line 71 but no term for it.
+From `docs/architecture/index.md`, lines 13 to 26: Business object (line 13), Type (14), Meta-model (15), Derived property (17), Derived object (18), State machine (19), Projection (21), Port (22), Adapter (23), SPI (24), Outbox (25) and Scope (26). Automation appears in line 16, in "Schema, Behaviour and Automation". `GLOSSARY.md` has an "Automation" heading at line 71 but no term for it.
 
 From `docs/architecture/sq-vocabulary.md`:
 

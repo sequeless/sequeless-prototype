@@ -22,9 +22,9 @@ The state a new session needs to resume this repo. Each run overwrites this file
 
 ## Owner actions
 
-- **#53, Maven Central namespace:** register for the Sonatype Central Portal and verify the chosen namespace (DNS TXT or GitHub-based); create a publishing token and a GPG signing key; store them as org secrets, never in issues. Not blocking. It is needed only when moving from JitPack to Central.
+- **#53, Maven Central namespace:** Register for the Sonatype Central Portal and verify the chosen namespace (DNS TXT or GitHub-based). Create a publishing token and a GPG signing key. Store the publishing token and the GPG signing key as org secrets, never in issues. Not blocking. It is needed only when moving from JitPack to Central.
 - **V8 timing, the claim index:** pick a window for the V8 rebuild of `sq_outbox_unprocessed_dispatchable_idx` (it takes an exclusive lock), or ask for the non-transactional route. Branch `spec-13-dead-letter-index-v8` is held and unmerged.
-- **#1, #9, #10:** decide whether the Phase 7 maps resume now that the extraction has finished.
+- **#1, #9, #10:** Issues #1, #9 and #10 cover meta-model evolution. Decide whether that work resumes now that the extraction is complete.
 
 ## Rules
 
