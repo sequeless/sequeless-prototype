@@ -1,64 +1,29 @@
-# Rdf
+# rdf
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.2.0.
+A TypeScript library for the Sequeless ontology as RDF. It parses and serializes Turtle with the n3 package. It reads classes, properties and state machines from a store, and it applies edits as quad deltas with an undo journal.
 
-## Code scaffolding
+## Use it
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+The core-api, ontology and automation libraries import from this library. This library imports nothing from the other libraries.
 
-```bash
-ng generate component component-name
+```ts
+import { DeltaJournal, parseOntology, serializeOntology } from '@sequeless/rdf';
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+## Status
+
+Pre-1.0. Version 0.0.1 in `projects/rdf/package.json`. Nothing in this repository publishes the library. The build output goes to `sequeless-ui/dist/rdf`. Peer dependencies: Angular `^22.2.0`.
+
+## Build and test
+
+Run `npm ci` in `sequeless-ui` once. Then run these commands from `sequeless-ui`:
 
 ```bash
-ng generate --help
+npm run ng -- build rdf
+npm run ng -- test rdf --watch=false
+npm run ng -- lint rdf
 ```
 
-## Building
+## Documentation
 
-To build the library, run:
-
-```bash
-ng build rdf
-```
-
-This command will compile your project, and the build artifacts will be placed in the `dist/` directory.
-
-### Publishing the Library
-
-Once the project is built, you can publish your library by following these steps:
-
-1. Navigate to the `dist` directory:
-
-   ```bash
-   cd dist/rdf
-   ```
-
-2. Run the `npm publish` command to publish your library to the npm registry:
-   ```bash
-   npm publish
-   ```
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+- [The `sq:` vocabulary](../../../docs/architecture/sq-vocabulary.md): the meaning of each `sq:` term.
