@@ -34,14 +34,7 @@ Import each library by its package name. The path mapping in `tsconfig.json` poi
 
 ## End-to-end tests
 
-The Playwright suite lives in `e2e/`. It is opt-in and never runs in `verify` or CI. Its browsers must already be installed. The config never downloads them.
-
-Start the shell or the API jar first. Then run `npm run e2e` from the repository root. These variables point the suite at the running stack:
-
-- `E2E_BASE_URL`: default `http://localhost:4200`, the dev server. Use `http://localhost:8080` for the API jar.
-- `E2E_OBJECT_TYPE` (default `Project`), `E2E_SIGNAL_TYPE` (default `Project`) and `E2E_SIGNAL_NAME` (default `reopen`).
-
-`E2E_SKIP_BROWSER_CHECK=1` skips the browser check. Use it only for `npx playwright test --list`.
+The Playwright suite lives in `e2e/`. It is opt-in. Setup and run steps are in [docs/e2e-tests.md](../docs/e2e-tests.md).
 
 ## Status
 
@@ -56,7 +49,7 @@ npm run ci:ui                      # clean install, lint, unit tests and the she
 npm run build:ui                   # shell production build
 npm run lint:ui                    # lint
 npm run test:ui -- --watch=false   # unit tests, once
-npm run e2e                        # opt-in, see End-to-end tests
+npm run e2e                        # opt-in, see docs/e2e-tests.md
 ```
 
 Unit tests run with Vitest through the Angular unit-test builder.
