@@ -1,65 +1,69 @@
-# SequelessUi
+# sequeless-ui
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.2.0.
+The Angular workspace for the Sequeless user interface. It holds the `sequeless-shell` application and seven Angular libraries under `projects/`. The shell calls the Sequeless REST API under `/api`.
 
-## Development server
+## Use it
 
-To start a local development server, run:
-
-```bash
-ng serve
-```
-
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
-
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+Run the API and the shell in two terminals, then open the shell in a browser:
 
 ```bash
-ng generate component component-name
+npm run start:api   # the API on http://localhost:8080
+npm start           # the shell dev server on http://localhost:4200
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+The API needs PostgreSQL on `localhost:5432`. Start it with `docker compose up -d` from the repository root.
+
+The dev server proxies `/api`, `/actuator`, `/v3/api-docs` and `/swagger-ui` to port 8080. The settings are in `proxy.conf.json`.
+
+To serve the shell from the API jar, run `npm run build:ui` before `mvn -B verify`. The build writes the shell into `sequeless-app/src/main/resources/static`.
+
+Import each library by its package name. The path mapping in `tsconfig.json` points each name at the library's `src/public-api.ts`.
+
+## Modules
+
+| Module | Purpose |
+|---|---|
+| [sequeless-shell](projects/sequeless-shell/) | The application. It mounts the objects, ontology and automation routes and sets up the core-api providers. |
+| [core-api](projects/core-api/) | API clients, the HTTP setup with ETag handling, and the injection tokens for the UI slots. |
+| [rdf](projects/rdf/) | The ontology as RDF: Turtle parsing and serializing, the store, and edit deltas with an undo journal. |
+| [ui-kit](projects/ui-kit/) | Reusable widgets: field renderers, the relationship picker, a Turtle editor and a state machine graph. |
+| [objects](projects/objects/) | Screens to browse, create, view and edit business objects. |
+| [ontology](projects/ontology/) | Screens to edit types, properties, state machines and the raw Turtle. |
+| [automation](projects/automation/) | The state machine view, trigger and guard editors, and the signal catalogue. |
+| [testing](projects/testing/) | Test fixtures, such as the Project type detail. |
+
+## End-to-end tests
+
+The Playwright suite lives in `e2e/`. It is opt-in and never runs in `verify` or CI. Its browsers must already be installed. The config never downloads them.
+
+Start the shell or the API jar first. Then run `npm run e2e` from the repository root. These variables point the suite at the running stack:
+
+- `E2E_BASE_URL`: default `http://localhost:4200`, the dev server. Use `http://localhost:8080` for the API jar.
+- `E2E_OBJECT_TYPE` (default `Project`), `E2E_SIGNAL_TYPE` (default `Project`) and `E2E_SIGNAL_NAME` (default `reopen`).
+
+`E2E_SKIP_BROWSER_CHECK=1` skips the browser check. Use it only for `npx playwright test --list`.
+
+## Status
+
+Pre-release. `sequeless-ui/package.json` sets version 0.0.0 and `"private": true`. Angular is `^22.2.0` in the same file. Each library gives its own version in its README.
+
+## Build and test
+
+Prerequisites: Node.js and npm. The `engines` field in the root `package.json` sets the minimum Node.js version. Run these commands from the repository root:
 
 ```bash
-ng generate --help
+npm run ci:ui                      # clean install, lint, unit tests and the shell build
+npm run build:ui                   # shell production build
+npm run lint:ui                    # lint
+npm run test:ui -- --watch=false   # unit tests, once
+npm run e2e                        # opt-in, see End-to-end tests
 ```
 
-## Building
+Unit tests run with Vitest through the Angular unit-test builder.
 
-To build the project run:
+## Documentation
 
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-The Playwright suite lives in `e2e/` and is opt-in: it is not part of `verify` or CI. Install nothing at run time;
-the browsers must already be present (Playwright never downloads them from this config). Start the stack, then run:
-
-```bash
-npm run e2e
-```
-
-Set these to point the suite at a running stack:
-
-- `E2E_BASE_URL`: default `http://localhost:4200` (the `ng serve` proxy). Use `http://localhost:8080` for the fat jar.
-- `E2E_OBJECT_TYPE` (default `Project`), `E2E_SIGNAL_TYPE` (default `Project`), `E2E_SIGNAL_NAME` (default `reopen`).
-
-`E2E_SKIP_BROWSER_CHECK=1` skips the browser check; use it only for `npx playwright test --list`.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+- [Architecture index](../docs/architecture/index.md): the index of the architecture docs and their glossary.
+- [Glossary](../GLOSSARY.md): the shared terms, such as Browse, Read and Object view.
+- [Decision records](../docs/architecture/02-decision-records.md): the architecture decisions.
+- [Angular CLI reference](https://angular.dev/tools/cli): the `ng` commands that this workspace uses.
