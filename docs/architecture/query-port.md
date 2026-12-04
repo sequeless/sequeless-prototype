@@ -14,15 +14,15 @@ prove too slow". This document describes the shape that decision was built again
 The last section sketches what a future OpenSearch adapter would look like without changing that shape.
 
 This document reflects the shipped query implementation. Its parts are the SPI records in
-`sequeless-spi/src/main/java/org/sequeless/spi/query`, the core browse use case in
-`sequeless-core/src/main/java/org/sequeless/core/usecase/DefaultBusinessObjectService.java`, the
+`sequeless-app/src/main/java/org/sequeless/spi/query`, the browse use case in
+`sequeless-app/src/main/java/org/sequeless/app/query/DefaultObjectQueryService.java`, the
 REST layer in `sequeless-app/src/main/java/org/sequeless/app/rest/ObjectsController.java`.
 And the default adapter is in
-`sequeless-adapter-persistence-postgres/src/main/java/org/sequeless/adapter/persistence/postgres/PostgresQueryStore.java`.
+`sequeless-store/store-postgres-jsonb-adapter/src/main/java/org/sequeless/store/postgres/PostgresQueryStore.java`.
 
 ## Shapes
 
-`org.sequeless.spi.query` (module `sequeless-spi`):
+`org.sequeless.spi.query` (module `sequeless-app`; `Criterion`, `Operator` and `QueryPort` are in `org.sequeless.store.spi` in `sequeless-store`):
 
 ```java
 public record Query(
@@ -120,7 +120,7 @@ private static final Pattern FILTER_KEY = Pattern.compile("filter\\[([^\\]]+)\\]
 | `isnull` | `IS_NULL` |
 | `notnull` | `NOT_NULL` |
 
-The use case, `DefaultBusinessObjectService.parseOperatorToken`, parses `<op>` tokens and matches them case-insensitively.
+The use case, `DefaultObjectQueryService.parseOperatorToken` (`sequeless-app`), parses `<op>` tokens and matches them case-insensitively.
 The controller regex does not match the `<op>` tokens itself;
 it only splits the key into a property and a raw token. `<property>` is a short name or full IRI, resolved
 against the browsed type's (and its subtypes') properties.
@@ -169,9 +169,9 @@ before it ever reaches the client. The mapper resolves each facet
 IRI against the *browsed type's own* `properties()` list, falling back to the IRI's own local name.
 The fallback applies when a facet property is not found there.
 The fallback follows the same rule `Schema` uses for short names generally.
-`DefaultBusinessObjectService.browse` validates facet/filter/sort properties against a wider set than `requestType.properties()`.
+`DefaultObjectQueryService.browse` (`sequeless-app`) validates facet/filter/sort properties against a wider set than `requestType.properties()`.
 That set holds every property attributed to the resolved type *or any of its transitive subtypes*,
-through `TypeHierarchy.typeAndSubtypes`.
+through `TypeHierarchy.typeAndSubtypes` (`sequeless-store`).
 So a facet declared only on a concrete subtype (not on an abstract type being browsed) can validly appear in `QueryResult.facets()`
 without appearing in `requestType.properties()`. If there is no fallback, such a facet's key is silently dropped from the response.
 
@@ -216,7 +216,7 @@ reference domain, `WorkItem.title` and `WorkItem.description`, inherited by `Tas
 
 Rather than a single `GENERATED ALWAYS AS` `tsvector` column, `sq_object` carries a plain
 `search_vector tsvector` column maintained by a `BEFORE INSERT OR UPDATE` trigger
-(`sq_object_update_search_vector`, `V2__query_indexes_and_search.sql`). A generated column's
+(`sq_object_update_search_vector`, `V6__search_vector_command.sql` in `sequeless-store`). A generated column's
 expression is fixed at DDL time. The expression cannot depend on a dynamic, ontology-driven set of searchable
 properties that changes as the ontology is re-imported. The trigger instead reads a registry table,
 `sq_searchable_property (tenant_id, property_iri)`, and recomputes `search_vector` by concatenating
@@ -255,7 +255,7 @@ on the `Schema`'s properties:
 - For every property with `sq:searchable=true` not already present in `sq_searchable_property`:
   inserts it, and `prepare` returns `true` if any new searchable property was registered.
   The host then runs the Command-side backfill of `search_vector` for every existing row of the tenant.
-  The backfill runs in the same transaction, through `SearchVectorBackfillPort` (implemented by `PostgresObjectStore`).
+  The backfill runs in the same transaction, through `SearchVectorBackfillPort` (`sequeless-store`; implemented by `PostgresObjectStore`).
   So the registry rows and the backfill commit or roll back together. Its statement stays in sync with the trigger's logic.
 
 Both loops skip already-registered properties, so a repeat call with an unchanged `Schema` is a
@@ -288,7 +288,7 @@ When `query.sorts()` is empty:
   "Result order" item in `BrowsePort`'s javadoc.
 - and `query.text()` is present: descending by `ts_rank(search_vector, plainto_tsquery('simple',
   :searchText))`, then ascending by `created_at`, then `id`. This is what `PostgresQueryStore`
-  actually implements and what the `BrowseContract` test suite's `textSearchRanksBestMatchFirst`
+  actually implements and what the `BrowseContract` test suite's (`query-testkit`, `sequeless-query`) `textSearchRanksBestMatchFirst`
   exercises, and `textSearchBreaksRankTiesByCreatedAtThenUnsignedId` pins the
   `created_at`, then `id` tie-break. `BrowsePort`'s javadoc ("Result order") states the same
   precedence: explicit sort wins; otherwise relevance; otherwise `(createdAt, id)` ascending.
@@ -304,7 +304,7 @@ Missing sort-key values sort last ascending and first descending.
 DR-13 allows a separate search index adapter if facet queries prove too slow; the OpenSearch example
 below is a sketch, not a recorded decision. Nothing about `QueryPort`'s shape is Postgres-specific.
 So an OpenSearch-backed implementation sits behind the exact same interface without
-`sequeless-core` (or any use case calling `BusinessObjectService.browse`) ever knowing the
+`sequeless-store` (or any use case calling `BusinessObjectService.browse`) ever knowing the
 difference:
 
 - **`browse(scope, schema, query)`**: translate `query.criteria()` into a `bool` query's `filter` clauses: `EQ`/`IN` as `term`/`terms`,
@@ -342,7 +342,7 @@ shape was designed to satisfy, not an aspiration.
 - **Multi-valued properties are out of scope for filter/sort/facet/index.** A property with
   cardinality `max > 1` (or unbounded) cannot be filtered, sorted, faceted, or indexed in this phase.
   The reference domain's only such property, `hasTask` (`Project` → `Task`, unbounded), is never
-  filtered/sorted/faceted by any Phase 3 acceptance criterion, and `DefaultBusinessObjectService`'s
+  filtered/sorted/faceted by any Phase 3 acceptance criterion, and `DefaultObjectQueryService`'s (`sequeless-app`)
   property resolution explicitly rejects a multi-valued property used in a filter/sort/facet
   position. This can be revisited in a later phase (for example, `CONTAINS`-style "any element matches"
   semantics over an array-valued extraction).

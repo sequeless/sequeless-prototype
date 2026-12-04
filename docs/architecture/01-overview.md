@@ -70,7 +70,7 @@ compile-time dependencies.
 
 | Module | Responsibility | Can depend on |
 |---|---|---|
-| `sequeless-prototype` | Root POM: parent `sequeless-build-parent`, versions, convergence pins, module list, japicmp config | none |
+| `sequeless-prototype` | Root POM: parent `sequeless-build-parent` (from `sequeless-build`), versions, convergence pins, module list, japicmp config | none |
 | `sequeless-app` | Spring Boot application: REST inbound adapter, wiring, Actuator, OpenAPI, the host-side adapters and SPI types (`org.sequeless.adapter.*`, `org.sequeless.store.postgres`, `org.sequeless.spi`), ArchUnit tests, end-to-end tests with Testcontainers | the released kernel, ontology, store, query, expression and automation artifacts (see its `pom.xml`) |
 
 The released artifacts are versioned and published from their own repositories; this repository consumes them.
@@ -83,7 +83,7 @@ Rules enforced by ArchUnit in `sequeless-app` and by Maven scopes:
 - Only `sequeless-app` can reference Spring MVC. And within `sequeless-app`, only the REST and config packages, plus a few named admin, query and automation classes, can reach the core use cases.
 - Lombok is banned from the SPI packages and `org.sequeless.store.core`.
 
-Inbound use-case interfaces live in the `…core.api` packages (for example `org.sequeless.store.core.api`), not in the SPI. The SPI is
+Inbound use-case interfaces live in the `…core.api` packages (for example `org.sequeless.store.core.api` in `sequeless-store`), not in the SPI. The SPI is
 for adapter writers; inbound adapters are rarer and can depend on core.
 
 ## Port catalogue
@@ -98,7 +98,7 @@ for adapter writers; inbound adapters are rarer and can depend on core.
 | `AutomationPort` | Durably execute transition actions and timers, and handle change triggers, from outbox rows ingested as Store events (object-lifecycle and `TransitionFired`). External signals are applied in the request, not through this port | `temporal` | `inprocess` | `sequeless.automation.adapter=temporal` |
 | `AuthorizationPort` | Decide whether a principal can do an operation on a type, object or field | `permit-all` | Spring Security + OIDC | `sequeless.authz.adapter=permit-all` |
 | `DerivationPlugin` | Named code derivation used when a rule declares `sq:Plugin` | none (registry) | any | discovered by ServiceLoader, named in ontology |
-| `ClockPort`, `IdGenerator` | Deterministic time and ids for tests | core defaults | none | none |
+| `ClockPort`, `IdGenerator` (neither type exists on origin/main) | Deterministic time and ids for tests | core defaults | none | none |
 
 Illustrative signatures (final shape is decided in the phase that introduces the port):
 
@@ -164,7 +164,7 @@ Startup fails with a clear message if a property names an adapter that is not on
 and descriptors declare a compatible range. The released artifacts version independently of the app.
 japicmp is configured in the root POM, but no module declares it at present.
 
-**Compliance.** The released testkits (for example `store-testkit`) publish one abstract contract test
+**Compliance.** The released testkits (for example `store-testkit` in `sequeless-store`) publish one abstract contract test
 class per port (for example `ObjectStoreContract` and `AuthorizationContract`). An
 adapter test extends the class and supplies a factory. Contracts cover the reference domain,
 optimistic locking, atomicity of commit with outbox rows, facet counts, and idempotent dispatch.

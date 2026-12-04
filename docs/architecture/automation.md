@@ -1,6 +1,6 @@
 # Automation: outbox, relay, and durable actions
 
-Status: not re-checked. Some class and module names predate the merge of sequeless-core into sequeless-app.
+Status: class and module references checked against the code at ab89665 (sequeless-prototype), c1e8c23 (sequeless-store), 15468e0 (sequeless-automation) and 5354979 (sequeless-ontology). Behaviour not re-checked.
 
 DR-09 makes a type's `sq:StateMachine` fire actions when a transition succeeds. This
 document describes what actually landed. It covers the outbox contract, the relay that drains it, and the two
@@ -12,7 +12,7 @@ This document starts where a transition is already decided available and is fire
 
 ## 1. Overview
 
-`DefaultTransitionService.fire` (`sequeless-core`, `org.sequeless.core.usecase`) moves an object's
+`DefaultTransitionService.fire` (`sequeless-store`, module `store-core`, `org.sequeless.store.core.usecase`) moves an object's
 `state` and, in the same `ChangeSet`/`ObjectStorePort#commit` call, writes one `TransitionFired`
 outbox event. The event names the fired transition and its ontology version. The adapters apply its actions by index. The state change and the event commit atomically. So there is no window where the state has moved
 but the record of what happens next has not been durably written (or vice versa). `sq_outbox`
@@ -37,7 +37,7 @@ drains the full **dispatchable** outbox kind set, one row at a time. The relay m
 `sequeless.automation.adapter`. The adapter is either `inprocess`
 (synchronous, in the relay's own thread; for tests and local development) or `temporal` (durable,
 retried, the production default per DR-09). Both adapters call back into the same `ActionExecutor`
-implementation (`DefaultActionExecutor` in `sequeless-core`) to apply a `TransitionFired` row's actions.
+implementation (`DefaultActionExecutor` in `sequeless-automation`, module `automation-core`) to apply a `TransitionFired` row's actions.
 The other dispatchable kinds route to `TriggerEvaluator`/`DerivationRecomputer` instead. See §9.
 
 DR-12 widens this considerably. What was originally a single `ActionRequest`-only queue
@@ -46,11 +46,11 @@ sealed `StoreEvent` type, with no default branch, not a single hard-coded call.
 
 ## 2. The outbox and the `TransitionFired` payload shape
 
-`OutboxEntry` (`sequeless-spi/src/main/java/org/sequeless/spi/outbox/OutboxEntry.java`) is the one
+`OutboxEntry` (`sequeless-store/store-core/src/main/java/org/sequeless/spi/outbox/OutboxEntry.java`) is the one
 record type every outbox row uses, keyed by a `kind` string. DR-09 adds two constants to it,
 deliberately declared on `OutboxEntry` itself rather than on `DefaultTransitionService`. An
 adapter that needs to filter on `kind` (the relay, an `AutomationPort`) cannot depend on
-`sequeless-core`. And the `noAdapterDependsOnCore` ArchUnit rule forbids it from trying.
+`org.sequeless.store.core` (`sequeless-store`). And the `noAdapterDependsOnCore` ArchUnit rule (`sequeless-app`'s `ArchitectureTest`) forbids it from trying.
 
 - `OutboxEntry.KIND_TRANSITION_FIRED = "TransitionFired"`. One per fired transition, carrying the
   transition's actions and naming the transition (the payload is described below). The relay claims
@@ -103,7 +103,7 @@ stamps, at app start, every `ActionRequest` row still unprocessed, dead-lettered
 also stamps a `TransitionFired` row that has no `self` key (one written before that key existed).
 Because the old version drained its actions as `ActionRequest` rows, V8 also stamps that row.
 
-`org.sequeless.core.statemachine.PayloadValueCodec` encodes `self`'s values as single-key tagged maps.
+`org.sequeless.store.core.statemachine.PayloadValueCodec` (`sequeless-store`) encodes `self`'s values as single-key tagged maps.
 The maps are: `{text: String}`,
 `{integer: Long}`, `{decimal: BigDecimal}`, `{bool: Boolean}`, `{dateTime: String}` (through
 `Instant.toString()`), `{date: String}` (through `LocalDate.toString()`), `{ref: String}` (a UUID),
@@ -119,7 +119,7 @@ principal. A Temporal activity retry
 re-read" a design property rather than an incidental optimization. `ActionExecutor`'s per-action
 methods need nothing beyond the frozen payload and the one action the adapter passes in. A test feeds a real
 `DefaultTransitionService.fire(...)` call's `TransitionFired` row straight into `DefaultActionExecutor`
-to confirm it (`DefaultActionExecutorTest`).
+to confirm it (`DefaultActionExecutorTest` in `sequeless-automation`).
 
 **What the per-action path reads, and when**. The row names the transition (`machineIri`,
 `fromState`, `transitionName`) and its `ontologyVersion`, but not the actions. Both adapters read the
@@ -137,7 +137,7 @@ non-retryable `ApplicationFailure`, so Temporal does not retry them.
 plain `@Component` with one `@Scheduled(fixedDelayString = "${sequeless.automation.relay.poll-interval-ms:1000}")` method, `pollOnce()`.
 
 **Claim → dispatch → mark processed, in one short transaction**. `OutboxRelay` does not touch SQL
-itself; it calls `OutboxPort#claimNext(Set<String> kinds, BiFunction<String, OutboxEntry, T> handler)` (`sequeless-spi/src/main/java/org/sequeless/store/spi/OutboxPort.java`). DR-12
+itself; it calls `OutboxPort#claimNext(Set<String> kinds, BiFunction<String, OutboxEntry, T> handler)` (`sequeless-store/store-core/src/main/java/org/sequeless/store/spi/OutboxPort.java`). DR-12
 widened this from the original `claimNextActionRequest()` (no `kinds` parameter, hardcoded
 to `ActionRequest` alone) to take an explicit, caller-chosen kind set.
 The set is explicit because a single relay now fans its one polling loop out to several inbound ports (`ActionExecutor`, `TriggerEvaluator`,
@@ -217,7 +217,7 @@ its own `@AutoConfiguration` gated with `@ConditionalOnProperty(name = "sequeles
 
 ### In-process (`sequeless.automation.adapter=inprocess`)
 
-`InProcessAutomationPort` (`sequeless-adapter-automation-inprocess`) applies a `TransitionFired` row's
+`InProcessAutomationPort` (`sequeless-automation`, module `automation-inprocess-adapter`) applies a `TransitionFired` row's
 actions synchronously, to completion, on `OutboxRelay`'s own calling thread, in index order.
 `InProcessAutomationPort` calls `ActionExecutor#applyAction` for each action, or `resolveWebhookAction` for a `sq:Webhook` action.
 And `InProcessAutomationPort` delivers the resolved request itself. There is no separate durable engine to pass to.
@@ -296,7 +296,7 @@ having run. The failure is not a silent `NullPointerException` deep in workflow 
 A Temporal activity that fails after its retries are exhausted used to fail its workflow silently.
 The outbox row was already marked processed, so nothing recorded the change. Now the workflow records the
 failure and ends normally. The three workflows write the same shape, `AutomationFailure`, through
-`AutomationFailureActivities#recordFailure`, into `sq_automation_failure` (V12):
+`AutomationFailureActivities#recordFailure` (no such type on origin/main; the transition-action record activity is `ActionActivities#recordTransitionActionFailure` in `sequeless-automation`), into `sq_automation_failure` (V12):
 
 | Workflow | Guard change id | Record's `workflow_id` | `workflow_type` | Transition columns |
 |---|---|---|---|---|
@@ -374,8 +374,8 @@ successful no-op.
 **(b) `DefaultActionExecutor`'s own idempotent writes (action-execution layer, independent of
 (a))**. Even a duplicate ingest that somehow got past the workflow-id guard cannot produce a duplicate side-effect.
 The same holds for an in-process relay retry, which has no equivalent guard of its own (see (c)).
-This holds because `DefaultActionExecutor` (`sequeless-core`,
-`org.sequeless.core.automation.DefaultActionExecutor`) is idempotent by construction:
+This holds because `DefaultActionExecutor` (`sequeless-automation`,
+`org.sequeless.automation.core.DefaultActionExecutor`) is idempotent by construction:
 
 - `applyAction`'s `CreateObject` case derives the new object's id deterministically (
   `UUID.nameUUIDFromBytes((row.id() + ":" + actionIndex).getBytes(UTF_8))`) rather than
@@ -589,7 +589,7 @@ with the same `TransitionNotAvailableException`/409 an unavailable transition al
 The full IRI/domain/range table is in `sq-vocabulary.md`'s "Terms in use (phase 6)" section.
 The section covers only the runtime *behaviour* those terms produce.
 
-**`fireAutomated` never throws for a stale trigger**. `TransitionService.fireAutomated(Scope, ObjectId, String transitionName, TriggerKind expected)` is the one entry point
+**`fireAutomated` never throws for a stale trigger**. `TransitionService.fireAutomated(Scope, ObjectId, String transitionName, TriggerKind expected)` (`sequeless-store`, `org.sequeless.store.core.api`) is the one entry point
 `DefaultTriggerEvaluator` calls, for its two automated trigger kinds, `ON_CHANGE` and `TIMER`. A
 signal does not use it (§12). It re-reads the object's
 *current* version itself. It re-checks the named transition both exists and departs the object's
@@ -613,7 +613,7 @@ move begins. `TriggerEvaluator.timersStartedBy` resolves them from the behaviour
 start one timer per resolved timer before they apply the row's actions. Each timer is keyed by
 `OutboxEntry.timerKey` (`objectId + "|" + stateIri + "|" + transitionName`, where `stateIri` is the
 timer transition's own `fromStateIri`, the state it waits in). That is one static method in
-`spi/outbox`, shared by core and both adapters. The in-process scheduler keys its map by this string,
+`spi/outbox` (`sequeless-store`, module `store-core`), shared by core and both adapters. The in-process scheduler keys its map by this string,
 and Temporal uses it as the workflow id. A second start for the same key does not move the due time:
 the in-process scheduler uses `putIfAbsent`.
 On Temporal, `REJECT_DUPLICATE` refuses the duplicate id, so the first run keeps its due time while it is open. Once that run has closed,
@@ -721,7 +721,7 @@ non-materialised derived property, and the one residual defect it documents) is 
 
 **`Recompute` is not a new outbox kind**. The same
 `ObjectCreated`/`ObjectUpdated`/`ObjectDeleted` events the store already writes drive a recompute. There is no
-separate `KIND_RECOMPUTE`. `DefaultDerivationRecomputer.recompute(Scope, OutboxEntry changeEvent)`
+separate `KIND_RECOMPUTE`. `DefaultDerivationRecomputer.recompute(Scope, OutboxEntry changeEvent)` (`sequeless-store`, module `store-core`)
 finds every materialised rule whose `sourceTypeIri` covers the changed object's type and whose
 `viaIri` is declared on it.
 The recomputer resolves the target(s) (the property's current values on the changed
@@ -815,7 +815,7 @@ serialize/coalesce support to the Temporal adapter is recorded as follow-up work
 
 **A datatype-inference fix this materialisation work exposed**. Persisting a materialised value and
 later reading it back through a datatype-aware cast surfaced a real, general bug in
-`SnapshotMapper.dataPropertyMeta` (`sequeless-adapter-ontology-jena`).
+`SnapshotMapper.dataPropertyMeta` (`sequeless-ontology`, module `ontology-jena-adapter`).
 The OWL reasoner's
 `property.ranges()` leaks the inferred XSD supertype (`xsd:decimal`) alongside a property's own
 narrower asserted range (`xsd:integer`/`xsd:long`).
@@ -867,7 +867,7 @@ flowchart TD
 When several transitions from the current state match the name, the first in transition order is
 taken. If its guard fails, the request is rejected with 409; there is no fall-through to a later match.
 
-**`signal()` runs the transition in the request**. `TransitionService.signal` (implemented by
+**`signal()` runs the transition in the request**. `TransitionService.signal` (`sequeless-store`, `org.sequeless.store.core.api`; implemented by
 `DefaultTransitionService`) finds the first transition departing the object's *current* state whose
 `signalName` matches.
 The method evaluates its guard as `fire()` does.
@@ -912,7 +912,7 @@ A `TIMER` transition has `after` but not `signalName`, and so on: such fields ar
 **Both transition-listing endpoints filter to `USER_ACTION` only**. The type descriptor (`GET /api/types/{type}`) and the per-object transitions listing (`GET /api/objects/{type}/{id}/transitions`)
 both filter their `TransitionSummaryResponse` lists down to `trigger().kind() == USER_ACTION`.
 The descriptor answers "what can a client fire directly," not "every transition this state machine
-defines." `StateMachineInterpreter.availableTransitions`, by contrast, stays deliberately
+defines." `StateMachineInterpreter.availableTransitions` (`sequeless-store`), by contrast, stays deliberately
 unfiltered.
 `fire()` and `fireAutomated()` both share it for eligibility checking.
 An automated
@@ -924,5 +924,5 @@ listings.
 itself. This exists specifically so a test can register its own `@Primary` mutable `Clock` bean and
 call `.advance(Duration)` directly.
 That makes timer-elapsed behaviour deterministically testable
-without a real wall-clock wait. The same seam `AutomationContract`'s `advanceTime(Duration)` hook
+without a real wall-clock wait. The same seam `AutomationContract`'s (`sequeless-automation`, module `automation-testkit`) `advanceTime(Duration)` hook
 (the in-process side of it) relies on.

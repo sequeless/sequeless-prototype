@@ -119,12 +119,12 @@ Decision: TypeScript wire models are hand-written, not OpenAPI-generated, for tw
 
 ## DR-21 Browse result order and id order
 Context: `BrowsePort` promised a `(createdAt, id)` order but not how ids compare. PostgreSQL orders
-`uuid` as unsigned bytes (checked on 18.6). `InMemoryBrowsePort` used the signed `UUID.compareTo`, so
+`uuid` as unsigned bytes (checked on 18.6). `InMemoryBrowsePort` (in `query-testkit`, `sequeless-query`) used the signed `UUID.compareTo`, so
 the two disagreed on half of random id pairs, unseen because no contract test had a tie. Decision: ids,
 and relationship values used as sort keys, compare in unsigned byte order of the 16-byte UUID
 (lowercase canonical-string order). Explicit sorts tie-break by `id`; text search by relevance, then
 `createdAt`, then `id`; the default is `createdAt`, then `id`. Missing values sort last ascending and
-first descending. `createdAt` compares as stored, at the adapter's precision. `BrowseContract` pins each
+first descending. `createdAt` compares as stored, at the adapter's precision. `BrowseContract` (in `query-testkit`, `sequeless-query`) pins each
 tie-break with fixed ids. Alternatives: Java signed order (a non-native PostgreSQL `ORDER BY`); an
 unspecified id order (the contract cannot pin ties, so the double and PostgreSQL can disagree). An order per adapter (the double stops
 standing in for PostgreSQL). Consequences: PostgreSQL is unchanged. A keyword sort on the id string, as
@@ -237,7 +237,7 @@ one method whose adapters switched on the kind string, with a typed Store-event 
 ([`docs/extraction/spec-13-prototype-stage4-prepare.md`](https://github.com/sequeless/sequeless-prototype/blob/df7cb6b2e3a894caafc3c8b3ed11a80cd712bc91/docs/extraction/spec-13-prototype-stage4-prepare.md)) asked for `onChange` and `onTimerElapsed` to take the
 ingress event. Since P3, an elapsed timer is not an outbox row.
 Decision: (a) The ingress is one method, `ingest(Scope, StoreEvent)`. `StoreEvent` is a sealed interface over two
-records: `ObjectChangedEvent` (with a `Change` enum: CREATED, UPDATED, DELETED) and `TransitionFiredEvent`. Each
+records: `ObjectChangedEvent` (with a `Change` enum: CREATED, UPDATED, DELETED) and `TransitionFiredEvent` (both in `sequeless-automation`, module `automation-api`). Each
 adapter matches on the sealed type with no `default` branch, so the compiler checks the routing. (b) `OutboxRelay`
 maps each row with `StoreEvents.from(row)`. For an object-lifecycle row it runs `DerivationRecomputer.recompute`
 before the ingress (P5a). The event id is the row id, and the payload is unchanged, so workflow ids and redelivery
@@ -269,7 +269,7 @@ failed after its retries failed silently, because the relay had already marked t
 `TimerWorkflow` whose `onTimerElapsed` failed had the same gap. The record needs a table (V12, on main), and the record
 write is a new Temporal command in each workflow's history.
 Decision: (a) Each workflow catches the `ActivityFailure` once its retries are exhausted, writes one
-`AutomationFailure` through `AutomationFailureActivities#recordFailure`, and ends normally. The record table is
+`AutomationFailure` through `AutomationFailureActivities#recordFailure` (no such type on origin/main; the transition-action record activity is `ActionActivities#recordTransitionActionFailure` in `sequeless-automation`), and ends normally. The record table is
 `sq_automation_failure` (V12, already on main), keyed by the workflow id, with `ON CONFLICT DO NOTHING`. (b) The
 timer workflow records too, keyed by its `timerKey`, which is the workflow id that `TemporalAutomationPort` starts it
 under. (c) Each workflow guards the new command with `Workflow.getVersion` under its own change id, `change-event-failure-record`, `transition-action-failure-record`, or `timer-failure-record`, with `Workflow.DEFAULT_VERSION` as the minimum and 1 as the maximum. An execution recorded before the guard has no marker and keeps the old behaviour: the failure propagates. (d) A cancellation is not recorded, and a failed record write propagates so the execution shows as failed. (e) The schema changes once, in V12, and this unit adds no migration (V13 stays free). (f) Decided by the Navigator.
@@ -285,22 +285,22 @@ Consequences: one release train for the Store. The ontology adapter ships with `
 Reversibility: moderate until 0.1.0 is released, then low.
 
 ## DR-30 Store packages are `org.sequeless.store.{spi,api,core,postgres}`, renamed before the move
-Context: the prototype's packages are `org.sequeless.spi` and `org.sequeless.core`. Every released family has its own `org.sequeless.<family>` root, and publishing the prototype's names would put them into a released contract.
+Context: the prototype's packages are `org.sequeless.spi` and `org.sequeless.core` (the latter is now `org.sequeless.store.core` in `sequeless-store`). Every released family has its own `org.sequeless.<family>` root, and publishing the prototype's names would put them into a released contract.
 Decision: (a) The four packages are `store.spi` (outbound ports that adapters implement and the core calls), `store.api` (the inbound Store Command port and its types), `store.core` (use cases) and `store.postgres` (the Postgres adapter) (Q7). (b) The renames land in the prototype as rename-only commits with CI green, before the import SHA, so the move is a pure copy (units U2 to U4). (c) `DerivationRecomputer` is in `store.api`; `DerivationPlugin`, `DerivationContext` and `QueryPort` are in `store.spi` (Q12). `AuthorizationPort` is in `store.spi`; `AccessDecision` and `Operation` move to `store.api` in U3 (Q-C). (d) The Flyway location is unchanged, and `app.*` and the host stay under `org.sequeless.app`.
 Alternatives: keep `org.sequeless.spi` in the released artifacts (clashes with the query and automation families); Option C of Q7 (`store.spi` for ports, `store.api` for types, `store.core`, `store.postgres`) as the fallback if one shape is needed.
 Consequences: the released package names freeze at 0.1.0.
 Reversibility: low after 0.1.0.
 
 ## DR-31 The Store owns migrations V1 and V3 to V12 on the default history; the query set runs separately
-Context: V1 creates `sq_object`, `sq_ontology_document` and `sq_outbox` in one file on one Flyway history. V12 creates `sq_automation_failure`. The query set has its own history, `flyway_schema_history_query`. V1 is frozen by `PostgresMigrationFrozenSetsTest`.
+Context: V1 creates `sq_object`, `sq_ontology_document` and `sq_outbox` in one file on one Flyway history. V12 creates `sq_automation_failure`. The query set has its own history, `flyway_schema_history_query`. V1 is frozen by `PostgresMigrationFrozenSetsTest` (in `sequeless-store`).
 Decision: (a) `store-postgres-jsonb-adapter` owns V1 and V3 to V12 (there is no V2), byte-identical, including `sq_ontology_document`, as the published table contract (Q2, Q4). (b) Its `PostgresMigrations` runs the command set only, on `flyway_schema_history` (Q23). (c) The host runs the command set and then the query set, in that order (Q23). (d) The frozen command sets that move are `post-p2`, `post-p3`, `post-p4` and `post-p7` (Q15). `frozen-migrations/3328993` and `frozen-migrations/fbb82c5` stay in the host (Q-B). `post-p7/query` is retired from the Store repository.
 Alternatives: the Store runs both sets (couples the Store release to the query migration history; rejected); the ontology document table in its own history (forks V1; rejected).
 Consequences: the table layout is a published contract. A breaking change to it is a major version of the module. The host's migrate order is recorded here so the cut-over can name it.
 Reversibility: low. V1 and V3 to V12 are frozen, and a change to their bytes or their history breaks deployed databases.
 
 ## DR-32 Command contract doubles move to `store-testkit`; Query contracts stay with `query-testkit`
-Context: `query-testkit` 0.2.1 publishes the Query contracts and their in-memory doubles. The prototype's `sequeless-spi-testkit` holds both the Command and the Query doubles.
-Decision: (a) The Command doubles (`InMemoryObjectStorePort`, `InMemoryAggregateQueryPort`, `InMemoryAggregateObjectStorePort`, `WorkloadDerivationPlugin` with its service entry and `ontology/unknown-plugin.ttl`) move to `store-testkit`'s main sources (Q20). The Command-side `schema()` builder is split out of `QueryFixtures` into `store-testkit` (Q19). (b) The Query-side testkit files are deleted from the prototype when browse and read move to the host (Q24, U6). (c) `store-core`'s tests do not depend on `store-testkit`, so there is no Maven cycle (Q21).
+Context: `query-testkit` 0.2.1 publishes the Query contracts and their in-memory doubles. The prototype's `sequeless-spi-testkit` (since replaced by `store-testkit` in `sequeless-store`) holds both the Command and the Query doubles.
+Decision: (a) The Command doubles (`InMemoryObjectStorePort`, `InMemoryAggregateQueryPort` (no such type on origin/main), `InMemoryAggregateObjectStorePort`, `WorkloadDerivationPlugin` with its service entry and `ontology/unknown-plugin.ttl`) move to `store-testkit`'s main sources (Q20). The Command-side `schema()` builder is split out of `QueryFixtures` (`sequeless-app` test sources) into `store-testkit` (Q19). (b) The Query-side testkit files are deleted from the prototype when browse and read move to the host (Q24, U6). (c) `store-core`'s tests do not depend on `store-testkit`, so there is no Maven cycle (Q21).
 Alternatives: keep duplicate Query contracts in the Store (duplicates a released contract; rejected).
 Consequences: the `store-testkit` surface is published at 0.1.0. U6 lists each class, because the surface is a one-way door.
 Reversibility: moderate before 0.1.0; low after.
@@ -321,7 +321,7 @@ Reversibility: low. Released versions are immutable.
 
 ## DR-35 The host is one module, and the emptied modules go after the fold
 Context: #46 says "the single host". #19 keeps all Spring wiring in the host, and the adapter modules depend on the root `sequeless-spi` for the descriptor types until they move into the host.
-Decision: (a) `sequeless-app` is the one host module. The persistence, Jena and permit-all wiring fold into it, in that order, one module at a time, each as a CI-green commit (Q9, U12a to U12c). (b) The root `sequeless-spi` keeps `AdapterDescriptor`, `AdapterDescriptorProvider` and `SpiVersion` until the fold, because moving them earlier makes a Maven cycle. The fold moves them into `sequeless-app` and deletes the module (Q22, U12d). This withdraws Q17.
+Decision: (a) `sequeless-app` is the one host module. The persistence, Jena and permit-all wiring fold into it, in that order, one module at a time, each as a CI-green commit (Q9, U12a to U12c). (b) The root `sequeless-spi` keeps `AdapterDescriptor`, `AdapterDescriptorProvider` and `SpiVersion` until the fold (the fold is done: these types now sit in `sequeless-app`, and the module is gone), because moving them earlier makes a Maven cycle. The fold moves them into `sequeless-app` and deletes the module (Q22, U12d). This withdraws Q17.
 Alternatives: move the descriptor types into `sequeless-app` in U6 (a Maven cycle until the fold; rejected).
 Consequences: `FatJarServesUiAndApiIT` stays green on every fold unit.
 Reversibility: moderate. The host is not published.
