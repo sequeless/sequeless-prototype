@@ -344,7 +344,7 @@ shape was designed to satisfy, not an aspiration.
   The reference domain's only such property, `hasTask` (`Project` → `Task`, unbounded), is never
   filtered/sorted/faceted by any Phase 3 acceptance criterion, and `DefaultBusinessObjectService`'s
   property resolution explicitly rejects a multi-valued property used in a filter/sort/facet
-  position. This may be revisited in a later phase (e.g. `CONTAINS`-style "any element matches"
+  position. This can be revisited in a later phase (for example, `CONTAINS`-style "any element matches"
   semantics over an array-valued extraction).
 - **Startup index preparation covers the default tenant only.** `OntologyStartupValidator` calls
   index preparation for `TenantId.DEFAULT` alone (see "`prepare` and the index registry" above).

@@ -155,7 +155,7 @@ Notes:
 
 ## Terms in use (phase 6)
 
-Event-driven automation (DR-09) and materialised derivations (DR-08) widen `sq:trigger` from its earlier single legal value to a four-way enumeration. So a `sq:Transition` can fire from something other than a REST caller. The same change adds `sq:materialised`, so a derived property's value can be kept correct in `sq_object.props` from domain events, instead of only ever being computed on read.
+Event-driven automation (DR-09) and materialised derivations (DR-08) widen `sq:trigger` from its earlier single legal value to a four-way enumeration. So a `sq:Transition` can fire from something other than a REST caller. The same change adds `sq:materialised`. So a derived property's value can be kept correct in `sq_object.props` from domain events, instead of only ever being computed on read.
 
 | IRI | RDF type | Domain | Range | Default | Snapshot field |
 |---|---|---|---|---|---|
@@ -316,7 +316,7 @@ are in scope for phase 1:
    reverse direction is empty.
 3. **`owl:Thing` / `rdfs:Resource` leakage.** Under `owl`, `superClasses()` also yields `owl:Thing`
    and `rdfs:Resource` at the root of every hierarchy, and `domains()`/`ranges()` return the full
-   superclass closure rather than just the most specific declared class. The `SnapshotMapper` is required to
+   superclass closure rather than the most specific declared class. The `SnapshotMapper` is required to
    filter out the builtin `rdf:`/`rdfs:`/`owl:`/`xsd:` namespaces when computing `superTypes()`, and to compute
    domain/range ownership itself from most-specific declared `rdfs:domain`/`rdfs:range` rather than from Jena's
    closure-inclusive accessors. **Property attribution (which type owns which property) is identical under all

@@ -320,7 +320,7 @@ Consequences: every release PR gets a user empty-commit re-trigger, and it merge
 Reversibility: low. Released versions are immutable.
 
 ## DR-35 The host is one module, and the emptied modules go after the fold
-Context: #46 says "the single host". #19 keeps all Spring wiring in the host, and the adapter modules depend on the root `sequeless-spi` for the descriptor types until they fold in.
+Context: #46 says "the single host". #19 keeps all Spring wiring in the host, and the adapter modules depend on the root `sequeless-spi` for the descriptor types until they move into the host.
 Decision: (a) `sequeless-app` is the one host module. The persistence, Jena and permit-all wiring fold into it, in that order, one module at a time, each as a CI-green commit (Q9, U12a to U12c). (b) The root `sequeless-spi` keeps `AdapterDescriptor`, `AdapterDescriptorProvider` and `SpiVersion` until the fold, because moving them earlier makes a Maven cycle. The fold moves them into `sequeless-app` and deletes the module (Q22, U12d). This withdraws Q17.
 Alternatives: move the descriptor types into `sequeless-app` in U6 (a Maven cycle until the fold; rejected).
 Consequences: `FatJarServesUiAndApiIT` stays green on every fold unit.
