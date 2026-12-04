@@ -64,8 +64,8 @@ you already have one):
 
 Maven uses this entry to download the parent.
 
-Then run the API and the Angular dev server in two terminals. The dev server proxies `/api`, `/actuator`
-and `/v3/api-docs` to the API on port 8080 (`sequeless-ui/proxy.conf.json`). The API needs PostgreSQL
+Then run the API and the Angular dev server in two terminals. The dev server proxies `/api`, `/actuator`,
+`/v3/api-docs` and `/swagger-ui` to the API on port 8080 (`sequeless-ui/proxy.conf.json`). The API needs PostgreSQL
 on `localhost:5432` (`docker compose up -d`):
 
 ```bash
@@ -79,97 +79,19 @@ The API loads the Ontology, checks each object against its SHACL shapes, and sto
 
 ## Swapping an adapter by property
 
-Each outbound port has a `sequeless.<port>.adapter` property that sets its adapter at startup. These
-are the properties this application wires and the adapters each accepts:
+Each outbound port has a `sequeless.<port>.adapter` property that sets its adapter at startup. The
+[configuration page](docs/configuration.md) lists the properties, the adapters each accepts, the ways to
+set a property, and the startup failure for an unknown adapter.
 
-| Property | Adapters | Notes |
-|---|---|---|
-| `sequeless.authz.adapter` | `permit-all` | checked at startup |
-| `sequeless.ontology.adapter` | `jena` | checked at startup |
-| `sequeless.validation.adapter` | `shacl` | checked at startup; requires the `jena` ontology adapter |
-| `sequeless.persistence.adapter` | `postgres` | checked at startup |
-| `sequeless.query.adapter` | `postgres` | defaults to `postgres` when unset; only with `sequeless.persistence.adapter=postgres` |
-| `sequeless.outbox.adapter` | `postgres` | defaults to `postgres` when unset; only with `sequeless.persistence.adapter=postgres` |
-| `sequeless.expression.adapter` | `jexl` | set in `application.yaml` |
-| `sequeless.automation.adapter` | `inprocess`, `temporal` | optional; unset wires no automation adapter |
+## Writing an adapter
 
-The port registry checks the four properties marked "checked at startup" when the context starts.
-Each property must be set, must name a known adapter compatible with the SPI, and must match exactly one bean. The
-examples below use `sequeless.authz.adapter`.
-
-The property can be set the same way as any Spring Boot property. Pick one:
-
-**`application.yaml`** (the shipped `sequeless-app/src/main/resources/application.yaml` sets it this way):
-
-```yaml
-sequeless:
-  authz:
-    adapter: permit-all
-```
-
-**Command line:**
-
-```bash
-mvn -pl sequeless-app spring-boot:run -Dspring-boot.run.arguments=--sequeless.authz.adapter=permit-all
-```
-
-**Environment variable:**
-
-```bash
-SEQUELESS_AUTHZ_ADAPTER=permit-all java -jar sequeless-app/target/sequeless-app-0.1.0-SNAPSHOT-exec.jar
-```
-
-Naming an adapter the registry does not know fails startup fast. Spring Boot's failure analysis
-reports the problem instead of a raw stack trace. Run
-`java -jar sequeless-app/target/sequeless-app-0.1.0-SNAPSHOT-exec.jar --sequeless.authz.adapter=missing`.
-The description and the action are:
-
-```text
-Property 'sequeless.authz.adapter' is set to 'missing', which is not a known AuthorizationPort adapter. Available adapters: [permit-all]
-
-Set 'sequeless.authz.adapter' to one of: permit-all
-```
-
-### Writing an adapter
-
-1. Implement the port interface. The port is in a released artifact (for example `org.sequeless.store.spi`)
-   or in `org.sequeless.spi.query` in `sequeless-app`; the [port catalogue](docs/architecture/01-overview.md#port-catalogue)
-   names each one.
-2. Ship a Spring `@AutoConfiguration` class, guarded by
-   `@ConditionalOnProperty(name = "sequeless.<port>.adapter", havingValue = "<name>")`. Omit
-   `matchIfMissing` for a port the registry checks at startup. The port registry, not Spring,
-   decides what happens when its property is absent or ambiguous. Add `matchIfMissing = true` only
-   where the adapter is the default when the property is unset. The Postgres query and outbox
-   adapters are examples.
-3. Register that class in
-   `src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports`.
-4. Register an `AdapterDescriptorProvider` in
-   `src/main/resources/META-INF/services/org.sequeless.spi.AdapterDescriptorProvider`, so the
-   adapter is discoverable by `ServiceLoader` outside of Spring too.
-5. Extend the matching abstract contract test in the released testkit, for example `AuthorizationContract`
-   in `store-testkit`. The contract lists the requirements every adapter must meet.
-
-The permit-all adapter, `org.sequeless.adapter.authz.permitall` in `sequeless-app`, is a complete, minimal
-example of all five steps.
+An adapter needs five steps to plug into the application. The [writing an adapter page](docs/writing-an-adapter.md)
+lists them. The permit-all adapter is a complete example.
 
 ## Module map
 
-The root reactor has one module, `sequeless-app`. It is a Spring Boot application. The `sequeless-bom` import in the root `pom.xml` sets the versions of the released artifacts below.
-
-`sequeless-app` depends on these released artifacts of the `org.sequeless` group, grouped by artifact prefix:
-
-| Prefix | Artifacts |
-|---|---|
-| `kernel-*` | `kernel-identity`, `kernel-values` |
-| `ontology-*` | `ontology-core`, `ontology-jena-adapter`, `ontology-testfixtures` (test scope) |
-| `store-*` | `store-core`, `store-postgres-jsonb-adapter`, `store-testkit` (test scope) |
-| `query-*` | `query-core`, `query-field`, `query-schema-adapter`, `query-postgres-jsonb-adapter`, `query-spring-boot-autoconfig`, `query-testkit` (test scope) |
-| `automation-*` | `automation-api`, `automation-core`, `automation-contract`, `automation-inprocess-adapter`, `automation-temporal-adapter`, `automation-spring-boot-autoconfig` |
-| `expression-*` | `expression-api`, `expression-spring-boot-autoconfig` |
-| Other | `schema-contract`, `behaviour-contract` |
-
-See [docs/architecture/01-overview.md](docs/architecture/01-overview.md) for the full port catalogue
-and the boundary rules ArchUnit enforces.
+The root reactor has one module, `sequeless-app`. The [module map](docs/module-map.md) lists the released
+artifacts it depends on, grouped by artifact prefix.
 
 ## Status
 
@@ -200,13 +122,7 @@ The full UI gate (clean install, lint, tests, shell build) is `npm run ci:ui`; `
 
 ### Build notes
 
-- The root POM's parent is `org.sequeless:sequeless-build-parent` 0.1.2 (GitHub Packages). Its
-  dependency analysis and JaCoCo read Java 25 class files; 0.1.1 needed two version overrides for that.
-  The root is `sequeless-prototype`, formerly `sequeless-parent`.
-- `sequeless-app` skips `dependency:analyze`. It depends on its adapters only so their auto-configuration
-  runs, and no app code names them. `ArchitectureTest` enforces the boundaries of `sequeless-app`.
-- The root pins `commons-io`, `guava` and `error_prone_annotations`. Jena, Temporal and gRPC disagree on
-  these versions, so the pins move the host to 2.22.0, 33.6.0-jre and 2.50.0.
+The [build notes](docs/build-notes.md) cover the parent POM, the dependency analysis and the version pins that the build relies on.
 
 ### End-to-end tests
 
@@ -227,6 +143,10 @@ Run with `npm run e2e` from the repo root.
 - [REST API contract](docs/overview/contracts/rest-api.md): the endpoints, the ETag rules and the errors.
 - [Repository landscape](docs/overview/repository-landscape.md): the repositories and how they depend on each other.
 - [Direction](docs/overview/direction.md): the current state of the project and its open work.
+- [Configuration](docs/configuration.md): the adapter properties, how to set them and the startup failure for an unknown adapter.
+- [Writing an adapter](docs/writing-an-adapter.md): the five steps to add an adapter.
+- [Module map](docs/module-map.md): the module and the released artifacts it depends on.
+- [Build notes](docs/build-notes.md): the parent POM, the dependency analysis and the version pins.
 
 ## Related repositories
 
