@@ -103,7 +103,7 @@ with client-side deep links answered by `index.html` while real files and reserv
 
 ### DR-18 Client-side RDF authoring
 Decision: ontology edits round-trip Turtle in the browser (`projects/rdf`). Restriction edits mint blank nodes
-on the client (`edits.ts`); `POST /api/ontology` stays authoritative. This design is forward-compatible with backend Phase 7. See 03-phased-plan.md.
+on the client (`edits.ts`); `POST /api/ontology` stays authoritative. This design is forward-compatible with backend Phase 7. See [03-phased-plan.md](https://github.com/sequeless/sequeless-prototype/blob/df7cb6b2e3a894caafc3c8b3ed11a80cd712bc91/docs/architecture/03-phased-plan.md).
 Reversibility: moderate.
 
 ### DR-19 Frontend pluggability
@@ -175,7 +175,7 @@ The older `ActionWorkflow` was registered but never started. It is now removed f
 Alternatives: one workflow per row, keyed by the entry id. Rejected, because a row carries several actions,
 and the workflow-id reuse policy would start only the first one.
 Consequences: an `ActionRequest` row that the old version did not drain before the flip is no longer claimed,
-so the owner's mixed-version procedure (`spec-13-prototype-stage4-prepare.md` lines 100 to 106) drains them before PR #168 merges.
+so the owner's mixed-version procedure ([`spec-13-prototype-stage4-prepare.md`](https://github.com/sequeless/sequeless-prototype/blob/df7cb6b2e3a894caafc3c8b3ed11a80cd712bc91/docs/extraction/spec-13-prototype-stage4-prepare.md) lines 100 to 106) drains them before PR #168 merges.
 V8 (`V8__outbox_actions_drained.sql`) then stamps any remaining `ActionRequest` row, and any `TransitionFired`
 row with no `self` key, as processed, so neither is dispatched. The drain methods of `ActionExecutor`
 (`applySetProperty` and the others) have no caller in the running application, and were removed later.
@@ -234,7 +234,7 @@ Reversibility: moderate. The kind is gone from the code, and the V11 marks canno
 ### DR-27 Automation ingress takes Store events; the relay maps the outbox row
 Context: spec 13 P5b replaces `AutomationPort.dispatch(Scope, OutboxEntry)`,
 one method whose adapters switched on the kind string, with a typed Store-event ingress. Spec line 94
-(`docs/extraction/spec-13-prototype-stage4-prepare.md`) asked for `onChange` and `onTimerElapsed` to take the
+([`docs/extraction/spec-13-prototype-stage4-prepare.md`](https://github.com/sequeless/sequeless-prototype/blob/df7cb6b2e3a894caafc3c8b3ed11a80cd712bc91/docs/extraction/spec-13-prototype-stage4-prepare.md)) asked for `onChange` and `onTimerElapsed` to take the
 ingress event. Since P3, an elapsed timer is not an outbox row.
 Decision: (a) The ingress is one method, `ingest(Scope, StoreEvent)`. `StoreEvent` is a sealed interface over two
 records: `ObjectChangedEvent` (with a `Change` enum: CREATED, UPDATED, DELETED) and `TransitionFiredEvent`. Each
@@ -278,7 +278,7 @@ Consequences: each guarded workflow's history gains one marker and, on a failure
 Reversibility: low after the first record. A reverted worker cannot replay a history that holds a record command, so a rollback needs the same stop-then-start order and strands those executions. Roll forward instead.
 
 ### DR-29 One Store repository, and the ontology Postgres adapter stays in the ontology repository
-Context: spec 18 (`docs/extraction/spec-18-prototype-stage5-final-fold.md`, issue #46) folds the Store out of the prototype. #46 names four artifacts: `store-core`, `store-testkit`, `store-postgres-jsonb-adapter` and `ontology-postgres-adapter`.
+Context: spec 18 ([`docs/extraction/spec-18-prototype-stage5-final-fold.md`](https://github.com/sequeless/sequeless-prototype/blob/df7cb6b2e3a894caafc3c8b3ed11a80cd712bc91/docs/extraction/spec-18-prototype-stage5-final-fold.md), issue #46) folds the Store out of the prototype. #46 names four artifacts: `store-core`, `store-testkit`, `store-postgres-jsonb-adapter` and `ontology-postgres-adapter`.
 Decision: (a) One new repository, `sequeless-store`, with the three Store modules (spec section 2, Q1). (b) `ontology-postgres-adapter` is a module of `sequeless-ontology`, released with it (Q13). It has no compile-time dependency on the Store adapter and ships no migration; its tests take the Store adapter at test scope (Q2, Q-F). (c) The host keeps all Spring wiring, including the Postgres autoconfiguration and the adapter descriptor (Q8, Q-A).
 Alternatives: four repositories (four release pipelines for one table contract); an ontology adapter inside the Store repository (the wrong family).
 Consequences: one release train for the Store. The ontology adapter ships with `sequeless-ontology`, which keeps its own release order.

@@ -222,7 +222,7 @@ Both are property-only annotations, like `sq:facet` and `sq:searchable`. They ar
 
 Notes:
 - An asserted hint overrides its default in either direction. `sq:sortable true` makes a multi-valued property sortable; `sq:sortable false` makes a single-valued property unsortable.
-- The sort default is the spec 17 sort rule: a property is sortable when its cardinality maximum is exactly 1 (`docs/extraction/spec-17-prototype-stage4-cutover.md`, line 202). `Cardinality.maxIsExactlyOne()` in `schema-contract` implements it. `sequeless-ontology` issue #21 proposed a default of `false` for `sq:sortable`; the merged rule follows spec 17 instead.
+- The sort default is the spec 17 sort rule: a property is sortable when its cardinality maximum is exactly 1 ([`docs/extraction/spec-17-prototype-stage4-cutover.md`](https://github.com/sequeless/sequeless-prototype/blob/df7cb6b2e3a894caafc3c8b3ed11a80cd712bc91/docs/extraction/spec-17-prototype-stage4-cutover.md), line 202). `Cardinality.maxIsExactlyOne()` in `schema-contract` implements it. `sequeless-ontology` issue #21 proposed a default of `false` for `sq:sortable`; the merged rule follows spec 17 instead.
 - Over several subtype definitions of one property that agree, `filterable` and `sortable` hold only when every definition allows them. `query-schema-adapter` applies this rule in `PropertyMapper` (`sequeless-query` PR #29, merged as `3a1437de`).
 - The terms are declared in `sq-schema.ttl`, which `sequeless-ontology` owns (`sequeless-ontology` PR #29, merged as `8e89720`). The adapter reads them into `PropertyDefinition` (schema-contract 0.3.0).
 

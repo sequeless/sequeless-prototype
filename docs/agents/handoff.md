@@ -4,7 +4,7 @@ The state a new session needs to resume this repo. Each run overwrites this file
 
 ## Start here
 
-1. Read [`docs/extraction/remaining-work.md`](../extraction/remaining-work.md) for the closed status.
+1. Read [`docs/extraction/remaining-work.md`](https://github.com/sequeless/sequeless-prototype/blob/df7cb6b2e3a894caafc3c8b3ed11a80cd712bc91/docs/extraction/remaining-work.md) for the closed status.
 2. Check GitHub: `origin/main`, open PRs, and the open issues below.
 
 ## State (2026-11-28, origin/main `154735f`)
@@ -12,13 +12,13 @@ The state a new session needs to resume this repo. Each run overwrites this file
 - The CQRS extraction is closed. Specs 1 to 19 are complete. Spec issues #29 to #47 are all CLOSED.
 - Open PRs: none.
 - Open issues: #1, #9 and #10 (Phase 7 maps, deferred until the extraction finished), #53 (owner item), and #67 (Renovate Dependency Dashboard, not a unit).
-- Spec documents are in [`docs/extraction/`](../extraction/). Architecture decisions are in [`docs/architecture/02-decision-records.md`](../architecture/02-decision-records.md).
+- Spec documents are in [`docs/extraction/`](https://github.com/sequeless/sequeless-prototype/tree/df7cb6b2e3a894caafc3c8b3ed11a80cd712bc91/docs/extraction). Architecture decisions are in [`docs/architecture/02-decision-records.md`](../architecture/02-decision-records.md).
 
 ## Release
 
 - The shared release workflow is sequeless-build's `maven-release.yml`. Tag `workflows-v0.1.4` exists on sequeless-build and holds that file (checked 2026-11-28).
 - This repo's CI pins `maven-ci.yml` and `maven-codeql.yml` at `workflows-v0.1.3` (`.github/workflows/ci.yml` and `codeql.yml`). No file on `main` calls `maven-release.yml`.
-- No release gap is open. The closed release gaps are listed in remaining-work.md.
+- No release gap is open. The closed release gaps are listed in [remaining-work.md](https://github.com/sequeless/sequeless-prototype/blob/df7cb6b2e3a894caafc3c8b3ed11a80cd712bc91/docs/extraction/remaining-work.md).
 
 ## Owner actions
 
@@ -41,4 +41,4 @@ The state a new session needs to resume this repo. Each run overwrites this file
 
 ## Open follow-ups
 
-- The DR-11 misattribution, the Mockito bump in sequeless-ontology, and the V8 index rebuild are listed in remaining-work.md.
+- The DR-11 misattribution, the Mockito bump in sequeless-ontology, and the V8 index rebuild are listed in [remaining-work.md](https://github.com/sequeless/sequeless-prototype/blob/df7cb6b2e3a894caafc3c8b3ed11a80cd712bc91/docs/extraction/remaining-work.md).
