@@ -51,12 +51,17 @@ export const ACTIONS: readonly { kind: ActionKind; label: string; fields: readon
 
 export interface ActionView {
   kind: string;
+  /** The kind in plain words, e.g. "Call a webhook". */
+  label: string;
   summary: string;
+  /** [field label, value], with property and type references shown by their labels. */
   fields: [string, string][];
 }
 
 export interface Rule extends TransitionView {
   key: string;
+  /** A readable name. Transitions cannot carry a label of their own (issue #286), so it is derived from sq:name. */
+  label: string;
   fromLabel: string;
   toLabel: string;
   actions: ActionView[];
@@ -64,6 +69,15 @@ export interface Rule extends TransitionView {
 
 function local(iri: string): string {
   return iri.slice(Math.max(iri.lastIndexOf('#'), iri.lastIndexOf('/')) + 1);
+}
+
+const KIND_LABELS: Record<string, string> = { SetProperty: 'Set a property', Webhook: 'Call a webhook', Log: 'Write a log line', CreateObject: 'Create an object' };
+const FIELD_LABELS: Record<string, string> = { url: 'URL', method: 'Method', body: 'Body', message: 'Message', property: 'Property', expression: 'Value', value: 'Value', type: 'Object type', properties: 'Fields to set' };
+
+/** "autoApprove" -> "Auto approve", "expire_hold" -> "Expire hold". */
+export function humanize(name: string): string {
+  const words = name.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ').trim().toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 function cells(store: RdfStore, head: Term): Term[] {
@@ -84,7 +98,7 @@ function closure(store: RdfStore, node: Term, seen = new Set<string>()): Quad[] 
   return [...own, ...own.flatMap((x) => closure(store, x.object, seen))];
 }
 
-function readActions(store: RdfStore, transition: Term): ActionView[] {
+function readActions(store: RdfStore, transition: Term, labelOf: (iri: string) => string): ActionView[] {
   const head = store.match(transition, namedNode(SQ.action), null)[0]?.object;
   if (!head) {
     return [];
@@ -97,12 +111,12 @@ function readActions(store: RdfStore, transition: Term): ActionView[] {
       .filter((x) => x.predicate.value !== RDF.type)
       .map((x): [string, string] => [
         local(x.predicate.value),
-        x.object.termType === 'BlankNode' ? `${cells(store, x.object).length} assignment(s), edit in Turtle` : x.object.termType === 'NamedNode' ? local(x.object.value) : x.object.value,
+        x.object.termType === 'BlankNode' ? `${cells(store, x.object).length} field(s), edit in Turtle` : x.object.termType === 'NamedNode' ? labelOf(x.object.value) : x.object.value,
       ]);
     const value = (key: string) => fields.find(([k]) => k === key)?.[1] ?? '';
     const summary =
-      kind === 'Webhook' ? `${value('method') || 'POST'} ${value('url')}` : kind === 'Log' ? `log “${value('message')}”` : kind === 'SetProperty' ? `set ${value('property')} = ${value('expression') || value('value')}` : kind === 'CreateObject' ? `create a ${value('type')}` : kind;
-    return { kind, summary, fields };
+      kind === 'Webhook' ? `${value('method') || 'POST'} ${value('url')}` : kind === 'Log' ? `“${value('message')}”` : kind === 'SetProperty' ? `${value('property')} = ${value('expression') || value('value')}` : kind === 'CreateObject' ? `a new ${value('type')}` : kind;
+    return { kind, label: KIND_LABELS[kind] ?? humanize(kind), summary, fields: fields.map(([k, v]): [string, string] => [FIELD_LABELS[k] ?? humanize(k), v]) };
   });
 }
 
@@ -158,7 +172,9 @@ export function automationEditing(typeIri: () => string) {
       return [];
     }
     const label = (iri: string) => m.states.find((x) => x.iri === iri)?.label ?? local(iri);
-    return m.transitions.map((t, i) => ({ ...t, key: t.name ?? String(i), fromLabel: label(t.fromIri), toLabel: label(t.toIri), actions: readActions(s, t.node) }));
+    const names = new Map<string, string>([...readClasses(s).map((c): [string, string] => [c.iri, c.label ?? local(c.iri)]), ...readProperties(s).map((p): [string, string] => [p.iri, p.label ?? local(p.iri)])]);
+    const labelOf = (iri: string) => names.get(iri) ?? local(iri);
+    return m.transitions.map((t, i) => ({ ...t, key: t.name ?? String(i), label: humanize(t.name ?? `Transition ${i + 1}`), fromLabel: label(t.fromIri), toLabel: label(t.toIri), actions: readActions(s, t.node, labelOf) }));
   });
   /** The properties a guard can read through `self.`, own and inherited. */
   const properties = computed(() => {
@@ -199,6 +215,15 @@ export function automationEditing(typeIri: () => string) {
   const replace = (node: Term, predicate: string, object: Term) =>
     apply((s) => ({ removed: s.match(node, namedNode(predicate), null), added: [q(node, namedNode(predicate), object)] }));
 
+  /** The display label of a type or property, for anything that would otherwise show an IRI's local name. */
+  const labelOf = (iri: string): string => {
+    const s = store();
+    if (!s) {
+      return local(iri);
+    }
+    return readProperties(s).find((p) => p.iri === iri)?.label ?? readClasses(s).find((c) => c.iri === iri)?.label ?? local(iri);
+  };
+
   return {
     session,
     machine,
@@ -206,6 +231,7 @@ export function automationEditing(typeIri: () => string) {
     properties,
     watchable,
     local,
+    labelOf,
     setTrigger: (rule: Rule, trigger: TriggerView) => apply((s) => setTransitionTrigger(s, rule.node, trigger)),
     setKind: (rule: Rule, kind: TriggerKind) =>
       apply((s) =>

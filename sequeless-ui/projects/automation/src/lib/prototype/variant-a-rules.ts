@@ -61,7 +61,7 @@ import { demoData } from './demo-data';
                   <option value="">this {{ typeName() }} itself</option>
                   @for (p of edit.watchable(); track p.iri) {
                     <option [value]="p.iri" [selected]="rule.trigger.watchIris.includes(p.iri)">
-                      any {{ edit.local(p.domainIri) }} linked by {{ edit.local(p.iri) }}
+                      any {{ edit.labelOf(p.domainIri) }} linked by “{{ edit.labelOf(p.iri) }}”
                     </option>
                   }
                 </select>
@@ -105,7 +105,7 @@ import { demoData } from './demo-data';
           <ol>
             @for (a of rule.actions; track $index) {
               <li>
-                <span class="kind">{{ a.kind }}</span> {{ a.summary }}
+                <span class="kind">{{ a.label }}</span> {{ a.summary }}
                 <button type="button" class="x" (click)="edit.removeAction(rule, $index)">remove</button>
               </li>
             }
@@ -196,6 +196,7 @@ import { demoData } from './demo-data';
       small, .chips, ol, .plus, .add { margin-left: 0; }
       select, input { max-width: 100%; }
       .wide { width: 100%; }
+      .num { width: 88px; flex: none; }
       .chips { flex-wrap: nowrap; overflow-x: auto; padding: 4px 0; white-space: nowrap; }
       .chips button { flex: none; padding: 6px 10px; }
       li { flex-wrap: wrap; }

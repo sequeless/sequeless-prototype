@@ -13,6 +13,7 @@ import { ProtoBrowseA } from './variant-a-command-bar';
 import { ProtoBrowseB } from './variant-b-facet-rail';
 import { ProtoBrowseC } from './variant-c-grid';
 import { ProtoBrowseD } from './variant-d-combined';
+import { ProtoBrowseE } from './variant-e-one-bar';
 
 const VARIANTS: readonly PrototypeVariant[] = [
   { key: '', name: 'Current page' },
@@ -20,12 +21,13 @@ const VARIANTS: readonly PrototypeVariant[] = [
   { key: 'B', name: 'Facet rail' },
   { key: 'C', name: 'Filter grid' },
   { key: 'D', name: 'Basic + Advanced' },
+  { key: 'E', name: 'One bar' },
 ];
 
 @Component({
   selector: 'sq-object-browse-prototype',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SqObjectBrowse, ProtoBrowseA, ProtoBrowseB, ProtoBrowseC, ProtoBrowseD, SqPrototypeSwitcher],
+  imports: [SqObjectBrowse, ProtoBrowseA, ProtoBrowseB, ProtoBrowseC, ProtoBrowseD, ProtoBrowseE, SqPrototypeSwitcher],
   providers: [ProtoBrowseStore],
   template: `
     @switch (store.variant()) {
@@ -40,6 +42,9 @@ const VARIANTS: readonly PrototypeVariant[] = [
       }
       @case ('D') {
         <sq-proto-browse-d />
+      }
+      @case ('E') {
+        <sq-proto-browse-e />
       }
       @default {
         <sq-object-browse />

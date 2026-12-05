@@ -30,7 +30,7 @@ type Tab = 'trigger' | 'condition' | 'actions' | 'try' | 'runs';
           @for (e of d.edges; track e.key) {
             <g class="edge" [class.sel]="e.key === selectedKey()" [class.auto]="e.auto" (click)="select(e.key)">
               <path [attr.d]="e.path" marker-end="url(#sq-proto-arrow)" />
-              <text [attr.x]="e.x" [attr.y]="e.y">{{ e.glyph }} {{ e.key }}</text>
+              <text [attr.x]="e.x" [attr.y]="e.y">{{ e.glyph }} {{ e.label }}</text>
             </g>
           }
           @for (n of d.nodes; track n.iri) {
@@ -48,7 +48,7 @@ type Tab = 'trigger' | 'condition' | 'actions' | 'try' | 'runs';
         <tbody>
           @for (rule of edit.rules(); track rule.key) {
             <tr [class.sel]="rule.key === selectedKey()" (click)="select(rule.key)">
-              <td><strong>{{ rule.name }}</strong></td>
+              <td><strong>{{ rule.label }}</strong></td>
               <td>{{ rule.fromLabel }} → {{ rule.toLabel }}</td>
               <td>{{ label(rule) }}</td>
               <td>{{ rule.guard ? '🔒' : '—' }}</td>
@@ -61,7 +61,12 @@ type Tab = 'trigger' | 'condition' | 'actions' | 'try' | 'runs';
     </div>
     <aside #inspector>
       @if (selected(); as rule) {
-        <input class="name" [value]="rule.name ?? ''" (change)="edit.rename(rule, $any($event.target).value); selectedKey.set($any($event.target).value)" />
+        <h3 class="title">{{ rule.label }}</h3>
+        <label class="api">
+          Name
+          <input class="name" [value]="rule.name ?? ''" (change)="edit.rename(rule, $any($event.target).value); selectedKey.set($any($event.target).value)" />
+          <small>Used in the API and on the button. The label above is derived from it: a transition cannot carry its own label yet.</small>
+        </label>
         <p class="route">
           <select (change)="edit.setFrom(rule, $any($event.target).value)">
             @for (s of edit.machine()!.states; track s.iri) {
@@ -80,6 +85,7 @@ type Tab = 'trigger' | 'condition' | 'actions' | 'try' | 'runs';
             <button type="button" [class.on]="tab() === t[0]" (click)="tab.set(t[0])">{{ t[1] }}</button>
           }
         </nav>
+        <div class="pane">
         @switch (tab()) {
           @case ('trigger') {
             @for (t of triggers; track t.kind) {
@@ -90,8 +96,8 @@ type Tab = 'trigger' | 'condition' | 'actions' | 'try' | 'runs';
             }
             @switch (rule.trigger.kind) {
               @case ('TIMER') {
-                <p>
-                  After <input #n type="number" min="1" [value]="duration(rule).amount" (change)="edit.setTrigger(rule, { kind: 'TIMER', after: join(+n.value, u.value) })" />
+                <p class="inline">
+                  After <input #n class="num" type="number" min="1" [value]="duration(rule).amount" (change)="edit.setTrigger(rule, { kind: 'TIMER', after: join(+n.value, u.value) })" />
                   <select #u (change)="edit.setTrigger(rule, { kind: 'TIMER', after: join(+n.value, u.value) })">
                     <option value="M" [selected]="duration(rule).unit === 'M'">minutes</option>
                     <option value="H" [selected]="duration(rule).unit === 'H'">hours</option>
@@ -101,18 +107,18 @@ type Tab = 'trigger' | 'condition' | 'actions' | 'try' | 'runs';
                 </p>
               }
               @case ('ON_CHANGE') {
-                <p>
+                <p class="inline">
                   Watch
                   <select (change)="edit.setTrigger(rule, { kind: 'ON_CHANGE', watchIris: $any($event.target).value ? [$any($event.target).value] : [] })">
                     <option value="">this object itself</option>
                     @for (p of edit.watchable(); track p.iri) {
-                      <option [value]="p.iri" [selected]="rule.trigger.watchIris.includes(p.iri)">{{ edit.local(p.domainIri) }} via {{ edit.local(p.iri) }}</option>
+                      <option [value]="p.iri" [selected]="rule.trigger.watchIris.includes(p.iri)">any {{ edit.labelOf(p.domainIri) }} linked by “{{ edit.labelOf(p.iri) }}”</option>
                     }
                   </select>
                 </p>
               }
               @case ('EXTERNAL_SIGNAL') {
-                <p>Signal name <input [value]="rule.trigger.signalName" (change)="edit.setTrigger(rule, { kind: 'EXTERNAL_SIGNAL', signalName: $any($event.target).value })" /></p>
+                <p class="inline">Signal name <input class="grow" [value]="rule.trigger.signalName" (change)="edit.setTrigger(rule, { kind: 'EXTERNAL_SIGNAL', signalName: $any($event.target).value })" /></p>
                 <pre>POST /api/objects/{{ typeName() }}/&#123;id&#125;/signals/{{ rule.trigger.signalName }}</pre>
               }
             }
@@ -128,6 +134,7 @@ type Tab = 'trigger' | 'condition' | 'actions' | 'try' | 'runs';
             <ul class="props">
               @for (p of edit.properties(); track p.iri) {
                 <li (click)="g.value = g.value + 'self.' + edit.local(p.iri); g.focus()">
+                  <span>{{ p.label ?? edit.local(p.iri) }}</span>
                   <code>self.{{ edit.local(p.iri) }}</code>
                   <small>{{ p.kind === 'attribute' ? p.datatype.toLowerCase() : 'link' }}{{ p.derivation && !p.derivation.materialised ? ' · computed on read, may be stale in a guard' : '' }}</small>
                 </li>
@@ -138,7 +145,7 @@ type Tab = 'trigger' | 'condition' | 'actions' | 'try' | 'runs';
             <ol>
               @for (a of rule.actions; track $index) {
                 <li>
-                  <b>{{ a.kind }}</b>
+                  <b>{{ a.label }}</b>
                   <button type="button" class="x" (click)="edit.removeAction(rule, $index)">remove</button>
                   <dl>
                     @for (f of a.fields; track f[0]) {
@@ -166,7 +173,7 @@ type Tab = 'trigger' | 'condition' | 'actions' | 'try' | 'runs';
           @case ('try') {
             <p class="note">
               <span class="mocktag">mock</span>
-              Pick an object to see whether <b>{{ rule.name }}</b> would be allowed for it, with your unsaved edits. The
+              Pick an object to see whether <b>{{ rule.label }}</b> would be allowed for it, with your unsaved edits. The
               check is worked out in this browser; the server has no dry run yet.
             </p>
             <select (change)="tryId.set($any($event.target).value)">
@@ -187,7 +194,7 @@ type Tab = 'trigger' | 'condition' | 'actions' | 'try' | 'runs';
               <ul class="try">
                 @for (c of t.checks; track c.rule) {
                   <li [class.ok]="c.available" [class.me]="c.rule === rule.key">
-                    {{ c.available ? '✓' : '✗' }} <b>{{ c.rule }}</b> {{ c.reason }}
+                    <span>{{ c.available ? '✓' : '✗' }}</span> <b>{{ c.label }}</b> <span>{{ c.reason || 'Allowed' }}</span>
                   </li>
                 }
               </ul>
@@ -208,6 +215,7 @@ type Tab = 'trigger' | 'condition' | 'actions' | 'try' | 'runs';
             </ul>
           }
         }
+        </div>
         <button type="button" class="x del" (click)="edit.removeRule(rule)">Delete this transition</button>
       } @else {
         <p class="note">Select a transition to edit it.</p>
@@ -217,9 +225,8 @@ type Tab = 'trigger' | 'condition' | 'actions' | 'try' | 'runs';
   styles: `
     .node text.count { font-size: 9px; fill: var(--sq-ink-500); }
     .mocktag { background: var(--sq-warning-container); color: var(--sq-warning); border-radius: 4px; padding: 1px 6px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; }
-    .facts { grid-template-columns: 110px 1fr; background: var(--sq-paper-100); border-radius: 8px; padding: 8px; }
     .runs { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 12px; }
-    .runs li { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 0 10px; padding: 6px 8px; border-radius: 6px; border-left: 3px solid var(--sq-success); background: var(--sq-paper-100); }
+    .runs li { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 0 12px; padding: 8px 12px; border-radius: var(--sq-radius-sm); border-left: 3px solid var(--sq-success); background: var(--sq-paper-100); }
     .runs li.refused { border-left-color: var(--sq-amber-500); }
     .runs li.failed { border-left-color: var(--sq-danger); }
     .runs li span { grid-column: 2; color: var(--sq-ink-500); }
@@ -234,43 +241,66 @@ type Tab = 'trigger' | 'condition' | 'actions' | 'try' | 'runs';
     .edge text { text-anchor: middle; font-size: 11px; fill: var(--mat-sys-on-surface-variant); }
     .edge.sel path { stroke: var(--mat-sys-primary); stroke-width: 3; }
     .edge.sel text { fill: var(--mat-sys-primary); font-weight: 700; }
-    :host { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 20px; align-items: start; }
-    .legend, .note { font-size: 12px; color: var(--mat-sys-on-surface-variant); }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 8px 0; }
-    th { text-align: left; font-size: 11px; color: var(--mat-sys-on-surface-variant); padding: 4px 6px; }
-    td { padding: 6px; border-top: 1px solid var(--mat-sys-outline-variant); }
+    /* One spacing scale throughout: 4 / 8 / 12 / 16 / 24. */
+    :host { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 24px; align-items: start; }
+    .diagram { border: 1px solid var(--sq-line); border-radius: var(--sq-radius-md); background: var(--sq-paper-0); padding: 8px; margin-top: 12px; }
+    .legend, .note { font-size: 12px; line-height: 1.5; color: var(--sq-ink-500); margin: 8px 0 16px; }
+    .note { margin: 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 0 0 12px; }
+    th { text-align: left; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--sq-ink-500); padding: 8px 12px; }
+    td { padding: 10px 12px; border-top: 1px solid var(--sq-line); }
     tbody tr { cursor: pointer; }
-    tr.sel { background: var(--mat-sys-secondary-container); }
-    aside { border: 1px solid var(--mat-sys-outline-variant); border-radius: 12px; padding: 14px; position: sticky; top: 8px; font-size: 13px; }
-    .name { font-size: 18px; font-weight: 600; border: 0; border-bottom: 1px dashed var(--mat-sys-outline); background: transparent; width: 100%; }
-    nav { display: flex; border-bottom: 1px solid var(--mat-sys-outline-variant); margin: 8px 0 12px; }
-    nav button { flex: 1; border: 0; background: none; padding: 8px 0; cursor: pointer; border-bottom: 2px solid transparent; }
-    nav button.on { border-color: var(--mat-sys-primary); color: var(--mat-sys-primary); font-weight: 600; }
-    .radio { display: grid; grid-template-columns: 20px 1fr; gap: 6px; padding: 8px; border: 1px solid var(--mat-sys-outline-variant); border-radius: 8px; margin-bottom: 6px; cursor: pointer; }
-    .radio.on { border-color: var(--mat-sys-primary); background: var(--mat-sys-surface-container-low); }
-    .radio b { display: block; }
-    .radio span { color: var(--mat-sys-on-surface-variant); font-size: 12px; }
-    .radio b { color: var(--mat-sys-on-surface); font-size: 13px; }
-    label { display: grid; gap: 3px; margin-bottom: 8px; font-size: 12px; }
-    textarea, input, select { padding: 5px; font-size: 13px; }
+    tbody tr:hover { background: var(--sq-brand-50); }
+    tr.sel, tr.sel:hover { background: var(--sq-brand-100); }
+    aside { border: 1px solid var(--sq-line); border-radius: var(--sq-radius-lg); background: var(--sq-paper-0); padding: 16px; position: sticky; top: 8px; font-size: 13px; display: grid; gap: 12px; }
+    .title { margin: 0; font-size: 20px; }
+    .api { display: grid; gap: 4px; font-size: 12px; color: var(--sq-ink-500); margin: 0; }
+    .api small { font-size: 11px; line-height: 1.4; }
+    .name { font-family: var(--sq-font-mono); font-size: 13px; padding: 8px; }
+    .route { margin: 0; display: flex; align-items: center; gap: 8px; }
+    .route select { flex: 1; min-width: 0; }
+    nav { display: flex; border-bottom: 1px solid var(--sq-line); margin: 0; }
+    nav button { flex: 1; border: 0; background: none; border-radius: 0; padding: 10px 0; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+    nav button.on { border-color: var(--sq-brand-600); color: var(--sq-brand-700); font-weight: 600; }
+    .pane { display: grid; gap: 12px; }
+    .pane p { margin: 0; line-height: 1.6; }
+    /* A sentence with controls in it: everything on one line where it fits, wrapping as whole items. */
+    .inline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .inline input, .inline select { height: 40px; box-sizing: border-box; }
+    .inline .num { width: 88px; flex: none; }
+    .inline select, .inline .grow { flex: 1 1 140px; min-width: 0; }
+    .inline .num + select { flex: 0 1 120px; }
+    .radio { display: grid; grid-template-columns: 20px 1fr; gap: 8px; padding: 12px; border: 1px solid var(--sq-line); border-radius: var(--sq-radius-md); margin: 0; cursor: pointer; }
+    .radio.on { border-color: var(--sq-brand-600); background: var(--sq-brand-50); }
+    .radio b { display: block; color: var(--sq-ink-900); font-size: 13px; margin-bottom: 2px; }
+    .radio span { color: var(--sq-ink-500); font-size: 12px; line-height: 1.5; }
+    label { display: grid; gap: 4px; margin: 0; font-size: 12px; color: var(--sq-ink-700); }
+    textarea, input:not([type='radio']):not([type='checkbox']), select { padding: 8px; font-size: 13px; }
     textarea { font-family: var(--sq-font-mono); }
-    h5 { margin: 10px 0 4px; font-size: 11px; text-transform: uppercase; color: var(--mat-sys-on-surface-variant); }
-    .props { list-style: none; padding: 0; margin: 0; max-height: 220px; overflow: auto; }
-    .props li { display: flex; justify-content: space-between; padding: 3px 4px; cursor: pointer; border-radius: 4px; }
-    .props li:hover { background: var(--mat-sys-secondary-container); }
-    ol { padding-left: 18px; }
-    dl { display: grid; grid-template-columns: 80px 1fr; gap: 2px 8px; margin: 4px 0 8px; font-size: 12px; }
-    dt { color: var(--mat-sys-on-surface-variant); }
-    dd { margin: 0; word-break: break-all; }
-    form { display: grid; gap: 6px; background: var(--mat-sys-surface-container-low); padding: 8px; border-radius: 8px; }
-    pre { background: var(--sq-code-bg); color: var(--sq-code-fg); padding: 6px 8px; border-radius: 6px; font-size: 11px; white-space: pre-wrap; }
-    .x { border: 0; background: none; color: var(--mat-sys-error); cursor: pointer; font-size: 12px; }
-    .del { margin-top: 16px; }
-    .try { list-style: none; padding: 0; }
-    .try li { padding: 4px 6px; border-radius: 6px; color: var(--mat-sys-error); }
-    .try li.ok { color: var(--sq-success); }
-    .try li.me { background: var(--mat-sys-surface-container); }
-    code { background: var(--mat-sys-surface-container); padding: 1px 4px; border-radius: 4px; }
+    h5 { margin: 4px 0 0; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--sq-ink-500); }
+    .props { list-style: none; padding: 0; margin: 0; max-height: 240px; overflow: auto; display: grid; gap: 2px; }
+    .props li { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; padding: 6px 8px; cursor: pointer; border-radius: var(--sq-radius-sm); }
+    .props li small { grid-column: 1 / -1; color: var(--sq-ink-500); font-size: 11px; }
+    .props li:hover { background: var(--sq-brand-50); }
+    ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; counter-reset: step; }
+    ol li { counter-increment: step; border: 1px solid var(--sq-line); border-radius: var(--sq-radius-md); padding: 12px; display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+    ol li b::before { content: counter(step) '. '; color: var(--sq-ink-500); }
+    ol li.none { display: block; color: var(--sq-ink-500); }
+    ol li.none::before { content: none; }
+    dl { grid-column: 1 / -1; display: grid; grid-template-columns: 96px 1fr; gap: 4px 12px; margin: 0; font-size: 12px; }
+    dt { color: var(--sq-ink-500); }
+    dd { margin: 0; word-break: break-word; }
+    form { display: grid; gap: 8px; background: var(--sq-paper-100); padding: 12px; border-radius: var(--sq-radius-md); }
+    pre { background: var(--sq-code-bg); color: var(--sq-code-fg); padding: 8px 12px; border-radius: var(--sq-radius-sm); font-size: 11px; white-space: pre-wrap; margin: 0; }
+    .x { border: 0 !important; background: none !important; color: var(--sq-danger) !important; cursor: pointer; font-size: 12px; padding: 0; min-height: 0 !important; }
+    .del { justify-self: start; padding: 8px 0; }
+    .try { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
+    .try li { display: grid; grid-template-columns: 16px auto 1fr; gap: 8px; padding: 8px; border-radius: var(--sq-radius-sm); color: var(--sq-ink-500); }
+    .try li b { color: var(--sq-danger); font-weight: 600; }
+    .try li.ok b, .try li.ok span:first-child { color: var(--sq-success); }
+    .try li.me { background: var(--sq-brand-50); outline: 1px solid var(--sq-brand-200); }
+    .facts { grid-template-columns: 120px 1fr; background: var(--sq-paper-100); border-radius: var(--sq-radius-md); padding: 12px; }
+    code { background: var(--sq-paper-200); padding: 1px 6px; border-radius: 4px; font-size: 12px; }
     @media (max-width: 900px) {
       :host { display: block; }
       .diagram { overflow-x: auto; }
@@ -283,7 +313,7 @@ type Tab = 'trigger' | 'condition' | 'actions' | 'try' | 'runs';
       td:nth-child(4) { grid-column: 2; grid-row: 1; }
       td:nth-child(5) { grid-column: 3; grid-row: 1; }
       aside { position: static; margin-top: 16px; scroll-margin-top: 64px; }
-      dl { grid-template-columns: 70px 1fr; }
+      tbody tr:hover { background: none; }
     }
   `,
 })
@@ -302,21 +332,21 @@ export class ProtoAutomationB {
   protected readonly demo = demoData(() => this.typeName(), this.edit);
   protected readonly tryId = signal('');
   /** The chosen object's relevant values and the verdict for every rule, the selected one included. */
-  protected readonly tried = computed<{ facts: [string, string][]; checks: DemoCheck[] } | null>(() => {
+  protected readonly tried = computed<{ facts: [string, string][]; checks: (DemoCheck & { label: string })[] } | null>(() => {
     const o = this.demo.objects().find((x) => x.id === this.tryId());
     if (!o) {
       return null;
     }
     const state = this.edit.machine()?.states.find((s) => s.iri === this.demo.stateOf(o));
-    const facts: [string, string][] = [['state', state?.label ?? '—']];
+    const facts: [string, string][] = [['State', state?.label ?? '—']];
     for (const p of this.edit.properties()) {
       const name = this.edit.local(p.iri);
       if (this.edit.rules().some((r) => r.guard?.includes('self.' + name))) {
         const v = o.properties[name];
-        facts.push([name, v === undefined || v === null ? 'empty' : String(v)]);
+        facts.push([p.label ?? name, v === undefined || v === null ? 'empty' : String(v)]);
       }
     }
-    return { facts, checks: this.edit.rules().map((r) => this.demo.check(r, o)) };
+    return { facts, checks: this.edit.rules().map((r) => ({ ...this.demo.check(r, o), label: r.label })) };
   });
   protected readonly join = joinDuration;
 
@@ -347,6 +377,7 @@ export class ProtoAutomationB {
         const offset = forward ? -18 : 18;
         return {
           key: r.key,
+          label: r.label,
           auto: r.trigger.kind !== 'USER_ACTION',
           glyph: (r.guard ? '🔒' : '') + glyphs[r.trigger.kind],
           path: `M ${cx(from) + offset} ${y0} Q ${(cx(from) + cx(to)) / 2} ${peak} ${cx(to) - offset} ${y0}`,
