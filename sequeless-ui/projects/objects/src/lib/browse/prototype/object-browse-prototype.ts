@@ -51,14 +51,16 @@ const VARIANTS: readonly PrototypeVariant[] = [
       }
     }
     @if (store.variant()) {
-      <pre class="request">{{ store.lastRequest() }}</pre>
+      <pre class="request" [class.raised]="store.variant() === 'E'">{{ store.lastRequest() }}</pre>
     }
-    <sq-prototype-switcher [variants]="variants" question="Search and filter" />
+    <!-- Variant E pins its pagination footer to the bottom of the viewport; the bar moves up to clear it. -->
+    <sq-prototype-switcher [variants]="variants" question="Search and filter" [raised]="store.variant() === 'E'" />
   `,
   styles: `
     .request { margin: 24px 0 72px; padding: 8px 12px; background: var(--sq-code-bg); color: var(--sq-code-fg); border-radius: 6px; font-size: 12px; white-space: pre-wrap; word-break: break-all; }
     @media (max-width: 900px) {
       .request { font-size: 10px; margin-bottom: 24px; }
+      .request.raised { margin-bottom: 80px; }
     }
   `,
 })

@@ -42,7 +42,7 @@ type Control = 'buckets' | 'range' | 'date' | 'boolean' | 'pick' | 'text';
               @for (b of buckets(s.property.name); track b.value) {
                 <label class="bucket">
                   <input type="checkbox" [checked]="b.on" (change)="toggle(s.property.name, b.id)" />
-                  <span>{{ b.value }}</span>
+                  <span>{{ store.bucketText(s.property.name, b.value) }}</span>
                   <span class="meter"><i [style.width.%]="b.share"></i></span>
                   <small>{{ b.count }}</small>
                 </label>

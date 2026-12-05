@@ -19,7 +19,7 @@ export interface PrototypeVariant {
   host: { '(document:keydown)': 'onKey($event)' },
   template: `
     @if (dev) {
-      <div class="bar" role="group" aria-label="Prototype variant">
+      <div class="bar" [class.raised]="raised()" role="group" aria-label="Prototype variant">
         <button type="button" aria-label="Previous variant" (click)="step(-1)">←</button>
         <span class="label">
           <small>{{ question() }}</small>
@@ -45,6 +45,10 @@ export interface PrototypeVariant {
       color: #fff;
       font: 13px/1.2 system-ui, sans-serif;
       box-shadow: 0 6px 24px rgb(0 0 0 / 0.35);
+    }
+    /* Lifted clear of a footer the page pins to the bottom of the viewport. */
+    .bar.raised {
+      bottom: 72px;
     }
     .label {
       display: flex;
@@ -75,6 +79,7 @@ export interface PrototypeVariant {
     }
     @media (max-width: 900px) {
       .bar { bottom: 10px; gap: 6px; max-width: calc(100vw - 16px); }
+      .bar.raised { bottom: 66px; }
       .label { min-width: 0; width: 180px; }
       button { width: 40px; height: 40px; }
     }
@@ -83,6 +88,8 @@ export interface PrototypeVariant {
 export class SqPrototypeSwitcher {
   readonly variants = input.required<readonly PrototypeVariant[]>();
   readonly question = input('Prototype');
+  /** True when the page pins a footer to the bottom of the viewport: the bar sits above it instead of on it. */
+  readonly raised = input(false);
 
   protected readonly dev = isDevMode();
   private readonly route = inject(ActivatedRoute);

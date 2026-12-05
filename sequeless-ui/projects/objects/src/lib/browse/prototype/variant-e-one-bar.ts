@@ -62,7 +62,7 @@ import { BROWSE_D_STYLES, ProtoBrowseD } from './variant-d-combined';
                     @for (b of buckets(p.name); track b.value) {
                       <label class="bucket">
                         <input type="checkbox" [checked]="b.on" (change)="toggle(p.name, b.id)" />
-                        <span>{{ b.value }}</span><span class="meter"><i [style.width.%]="b.share"></i></span><small>{{ b.count }}</small>
+                        <span>{{ store.bucketText(p.name, b.value) }}</span><span class="meter"><i [style.width.%]="b.share"></i></span><small>{{ b.count }}</small>
                       </label>
                     }
                   }
@@ -143,7 +143,7 @@ import { BROWSE_D_STYLES, ProtoBrowseD } from './variant-d-combined';
           <button type="button" [class.on]="!store.clauses(facet).length" (click)="store.replace(facet, all, [])">All</button>
           @for (b of store.facets()[facet] ?? []; track b.value) {
             <button type="button" [class.on]="store.value(facet, 'eq') === b.value" (click)="store.replace(facet, all, [{ property: facet, op: 'eq', value: b.value }])">
-              {{ b.value }} <small>{{ b.count }}</small>
+              {{ store.bucketText(facet, b.value) }} <small>{{ b.count }}</small>
             </button>
           }
         </nav>
@@ -216,8 +216,8 @@ import { BROWSE_D_STYLES, ProtoBrowseD } from './variant-d-combined';
 
     <footer class="pager">
       <label>
-        Rows per page
-        <select (change)="store.update({ size: +$any($event.target).value, page: 0 })">
+        <span class="wide">Rows per page</span>
+        <select aria-label="Rows per page" (change)="store.update({ size: +$any($event.target).value, page: 0 })">
           @for (s of sizes; track s) {
             <option [value]="s" [selected]="s === store.state().size">{{ s }}</option>
           }
@@ -225,11 +225,11 @@ import { BROWSE_D_STYLES, ProtoBrowseD } from './variant-d-combined';
       </label>
       <span>{{ from() }}–{{ to() }} of {{ store.total() }}</span>
       <span class="pages">
-        <button type="button" [disabled]="page() === 0" aria-label="First page" (click)="go(0)">«</button>
+        <button type="button" class="wide" [disabled]="page() === 0" aria-label="First page" (click)="go(0)">«</button>
         <button type="button" [disabled]="page() === 0" aria-label="Previous page" (click)="go(page() - 1)">‹</button>
-        <span>Page {{ page() + 1 }} of {{ pages() }}</span>
+        <span class="wide">Page {{ page() + 1 }} of {{ pages() }}</span>
         <button type="button" [disabled]="page() >= pages() - 1" aria-label="Next page" (click)="go(page() + 1)">›</button>
-        <button type="button" [disabled]="page() >= pages() - 1" aria-label="Last page" (click)="go(pages() - 1)">»</button>
+        <button type="button" class="wide" [disabled]="page() >= pages() - 1" aria-label="Last page" (click)="go(pages() - 1)">»</button>
       </span>
     </footer>
   `,
@@ -245,8 +245,9 @@ import { BROWSE_D_STYLES, ProtoBrowseD } from './variant-d-combined';
     .combo span { font-weight: 600; font-size: 12px; color: var(--sq-brand-700); }
     .combo input { flex: 1; min-width: 0; border: 0 !important; box-shadow: none !important; background: transparent; padding: 10px 0; }
     .combo .cond input { font-family: var(--sq-font-mono); }
-    .acts { display: flex; gap: 8px; align-items: center; }
-    .acts .menu { flex: 1; }
+    /* On phones the popovers hang from the whole row, not from one narrow button, so none is cut off at the screen edge. */
+    .acts { position: relative; display: flex; gap: 8px; align-items: center; }
+    .acts .menu { position: static; flex: 1; }
     .acts .menu summary { text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .acts .seg button { padding: 7px 11px; font-size: 15px; }
     .pop { left: 0; right: auto; max-height: 60vh; overflow: auto; }
@@ -256,15 +257,23 @@ import { BROWSE_D_STYLES, ProtoBrowseD } from './variant-d-combined';
     .strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; margin-bottom: 8px; }
     .strip .tabs { padding: 4px 0; flex: 1 1 100%; }
     .found { font-size: 14px; white-space: nowrap; }
+    /* Pinned: sticks to the bottom of the scrolling mat-sidenav-content while the results pass under it, and
+       comes to rest in its own place after the last row. Below the popovers (30) and the suggestions (25). */
+    .pager { position: sticky; bottom: 0; z-index: 20; flex-wrap: nowrap; margin-top: 12px; padding: 8px 0; background: var(--sq-paper-50); border-top: 1px solid var(--sq-line); box-shadow: 0 -6px 12px -8px rgb(from var(--sq-ink-900) r g b / 0.25); }
+    .pager .wide { display: none; }
+    .pager select { margin-left: 0; }
     @media (min-width: 901px) {
       .onebar { grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; }
       .combo { grid-template-columns: minmax(180px, 1fr) minmax(0, 2.4fr); }
       .combo .cond { border-top: 0; border-left: 1px solid var(--sq-line); }
-      .acts .menu { flex: none; }
+      .acts .menu { position: relative; flex: none; }
       .acts .menu summary { padding: 10px 14px; }
       .acts .seg button { padding: 10px 12px; }
       .strip .tabs { flex: 1 1 auto; }
       .suggest { left: 0; right: auto; min-width: 440px; }
+      .pager { padding: 10px 0; }
+      .pager .wide { display: revert; }
+      .pager select { margin-left: 6px; }
     }
     `,
   ],

@@ -31,7 +31,7 @@ const COMPARE: readonly [FilterOperator, string][] = [
           </button>
           @for (b of store.facets()[facet] ?? []; track b.value) {
             <button type="button" [class.on]="store.value(facet, 'eq') === b.value" (click)="store.set(facet, 'eq', b.value)">
-              {{ b.value }} <small>{{ b.count }}</small>
+              {{ store.bucketText(facet, b.value) }} <small>{{ b.count }}</small>
             </button>
           }
         </nav>

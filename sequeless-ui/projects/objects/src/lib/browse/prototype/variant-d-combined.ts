@@ -122,7 +122,7 @@ export const BROWSE_D_STYLES = `
         <button type="button" [class.on]="!store.clauses(facet).length" (click)="store.replace(facet, all, [])">All</button>
         @for (b of store.facets()[facet] ?? []; track b.value) {
           <button type="button" [class.on]="store.value(facet, 'eq') === b.value" (click)="store.replace(facet, all, [{ property: facet, op: 'eq', value: b.value }])">
-            {{ b.value }} <small>{{ b.count }}</small>
+            {{ store.bucketText(facet, b.value) }} <small>{{ b.count }}</small>
           </button>
         }
       </nav>
@@ -224,7 +224,7 @@ export const BROWSE_D_STYLES = `
                   @for (b of buckets(p.name); track b.value) {
                     <label class="bucket">
                       <input type="checkbox" [checked]="b.on" (change)="toggle(p.name, b.id)" />
-                      <span>{{ b.value }}</span><span class="meter"><i [style.width.%]="b.share"></i></span><small>{{ b.count }}</small>
+                      <span>{{ store.bucketText(p.name, b.value) }}</span><span class="meter"><i [style.width.%]="b.share"></i></span><small>{{ b.count }}</small>
                     </label>
                   }
                 }

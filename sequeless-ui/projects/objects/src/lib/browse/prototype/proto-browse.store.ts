@@ -98,6 +98,12 @@ export class ProtoBrowseStore {
     return values.map((v) => lookup?.get(String(v)) ?? String(v)).join(', ');
   }
 
+  /** Text for one facet bucket. A relationship facet's buckets are already display labels. */
+  bucketText(property: string, value: string): string {
+    const p = this.property(property);
+    return p && isRelationshipProperty(p) ? value : readable(value);
+  }
+
   label(property: string, id: string): string {
     return this.lookups()[property]?.get(id) ?? id;
   }
@@ -189,6 +195,16 @@ export class ProtoBrowseStore {
       this.loading.set(false);
     }
   }
+}
+
+// These are values of a plain property, not lifecycle states; state itself cannot be filtered (issue #271).
+/** "in-progress" -> "In progress", "on_hold" -> "On hold". Display only: filters keep the raw value. */
+export function readable(value: string): string {
+  if (!/^[A-Za-z]+([-_][A-Za-z0-9]+)*$/.test(value)) {
+    return value;
+  }
+  const words = value.replace(/[-_]/g, ' ');
+  return words[0].toUpperCase() + words.slice(1);
 }
 
 function displayLabel(object: BusinessObjectResponse): string {
