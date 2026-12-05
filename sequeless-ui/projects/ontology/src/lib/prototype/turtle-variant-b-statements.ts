@@ -85,22 +85,22 @@ const { namedNode, literal, quad } = DataFactory;
     .grid { display: grid; grid-template-columns: 240px minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
     nav { max-height: 70vh; overflow: auto; border-right: 1px solid var(--mat-sys-outline-variant); padding-right: 8px; }
     nav input { width: 100%; box-sizing: border-box; padding: 6px; }
-    nav button { display: flex; justify-content: space-between; width: 100%; border: 0; background: none; text-align: left; padding: 4px 6px; border-radius: 6px; cursor: pointer; font-family: ui-monospace, monospace; font-size: 12px; }
+    nav button { display: flex; justify-content: space-between; width: 100%; border: 0; background: none; text-align: left; padding: 4px 6px; border-radius: 6px; cursor: pointer; font-family: var(--sq-font-mono); font-size: 12px; }
     nav button.on { background: var(--mat-sys-primary); color: var(--mat-sys-on-primary); }
     h5 { margin: 12px 0 4px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--mat-sys-on-surface-variant); }
-    h3 { margin: 0 0 8px; font-family: ui-monospace, monospace; }
+    h3 { margin: 0 0 8px; font-family: var(--sq-font-mono); }
     h3 small { font: 12px sans-serif; color: var(--mat-sys-on-surface-variant); }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th { text-align: left; font-size: 11px; color: var(--mat-sys-on-surface-variant); padding: 4px; }
     td { border-top: 1px solid var(--mat-sys-outline-variant); padding: 3px 4px; }
     td input { width: 100%; box-sizing: border-box; border: 1px solid transparent; background: transparent; padding: 5px; font-size: 13px; }
     td input:focus, .new input { border-color: var(--mat-sys-outline); }
-    td input.iri { font-family: ui-monospace, monospace; color: var(--mat-sys-primary); }
+    td input.iri { font-family: var(--sq-font-mono); color: var(--mat-sys-primary); }
     td button { border: 0; background: none; cursor: pointer; }
     .nested, .hint { color: var(--mat-sys-on-surface-variant); font-size: 12px; }
     .error { color: var(--mat-sys-error); }
     code { background: var(--mat-sys-surface-container); padding: 1px 4px; border-radius: 4px; font-size: 12px; }
-    pre { background: #111; color: #9fe; padding: 10px; border-radius: 8px; font-size: 11px; white-space: pre-wrap; word-break: break-word; margin: 0; max-height: 60vh; overflow: auto; }
+    pre { background: var(--sq-code-bg); color: var(--sq-code-fg); padding: 10px; border-radius: 8px; font-size: 11px; white-space: pre-wrap; word-break: break-word; margin: 0; max-height: 60vh; overflow: auto; }
   `,
 })
 export class ProtoTurtleB {

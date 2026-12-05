@@ -93,7 +93,7 @@ import { DATATYPE_HELP, FLAGS, HINTS, typeEditing } from './hints';
   `,
   styles: `
     :host { display: block; max-width: 980px; }
-    .notice { background: var(--mat-sys-tertiary-container); border-radius: 10px; padding: 12px 16px; margin-bottom: 16px; font-size: 13px; }
+    .notice { background: var(--sq-warning-container); border-radius: 10px; padding: 12px 16px; margin-bottom: 16px; font-size: 13px; }
     .notice strong { display: block; }
     section { margin-bottom: 24px; }
     h3 small { font-weight: 400; color: var(--mat-sys-on-surface-variant); }

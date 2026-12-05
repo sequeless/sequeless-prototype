@@ -111,7 +111,7 @@ interface Suggestion {
     :host { display: block; font-family: var(--mat-sys-body-medium-font, sans-serif); }
     .bar { display: flex; align-items: center; gap: 8px; border: 2px solid var(--mat-sys-primary); border-radius: 10px; padding: 6px 12px; background: var(--mat-sys-surface-container-lowest); }
     .prompt { font-weight: 600; color: var(--mat-sys-primary); white-space: nowrap; }
-    input { flex: 1; border: 0; outline: 0; font: 15px ui-monospace, monospace; background: transparent; padding: 8px 0; }
+    input { flex: 1; border: 0; outline: 0; font: 15px var(--sq-font-mono); background: transparent; padding: 8px 0; }
     .count { color: var(--mat-sys-on-surface-variant); white-space: nowrap; }
     .suggest { list-style: none; margin: 4px 0 0; padding: 4px; border: 1px solid var(--mat-sys-outline-variant); border-radius: 8px; max-width: 520px; box-shadow: 0 4px 16px rgb(0 0 0 / 0.12); }
     .suggest li { padding: 5px 8px; border-radius: 6px; cursor: pointer; display: flex; gap: 12px; justify-content: space-between; }

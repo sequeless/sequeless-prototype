@@ -26,5 +26,7 @@ export class App {
     { path: '/objects', label: 'Objects', icon: 'view_list' },
     { path: '/ontology', label: 'Ontology', icon: 'schema' },
     { path: '/automation', label: 'Automation', icon: 'bolt' },
+    // PROTOTYPE: the living reference for the design system.
+    { path: '/design-system', label: 'Design system', icon: 'palette' },
   ];
 }

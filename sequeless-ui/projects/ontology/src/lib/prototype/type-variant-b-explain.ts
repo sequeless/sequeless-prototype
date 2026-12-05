@@ -90,7 +90,7 @@ import { DATATYPE_HELP, FLAGS, HINTS, typeEditing } from './hints';
     header { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
     .title { font-size: 22px; border: 0; border-bottom: 1px dashed var(--mat-sys-outline); background: transparent; padding: 4px 0; width: 260px; }
     .pending { margin-left: auto; font-size: 12px; padding: 3px 10px; border-radius: 999px; background: var(--mat-sys-surface-container); }
-    .pending.dirty { background: var(--mat-sys-error-container); }
+    .pending.dirty { background: var(--sq-warning-container); color: var(--sq-warning); }
     code { font-size: 11px; color: var(--mat-sys-on-surface-variant); }
     table { border-collapse: collapse; width: 100%; font-size: 13px; }
     th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--mat-sys-on-surface-variant); padding: 6px; border-bottom: 2px solid var(--mat-sys-outline-variant); cursor: help; }
@@ -106,7 +106,7 @@ import { DATATYPE_HELP, FLAGS, HINTS, typeEditing } from './hints';
     aside h5 { margin: 14px 0 4px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--mat-sys-on-surface-variant); }
     aside p { margin: 0; }
     aside ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 3px; font-size: 12px; }
-    pre { background: #111; color: #9fe; padding: 8px; border-radius: 6px; font-size: 11px; white-space: pre-wrap; word-break: break-word; margin: 0; }
+    pre { background: var(--sq-code-bg); color: var(--sq-code-fg); padding: 8px; border-radius: 6px; font-size: 11px; white-space: pre-wrap; word-break: break-word; margin: 0; }
     .dt { font-size: 12px; margin-top: 6px !important; color: var(--mat-sys-on-surface-variant); }
   `,
 })

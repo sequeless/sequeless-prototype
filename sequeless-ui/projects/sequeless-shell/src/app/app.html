@@ -1,5 +1,15 @@
 <mat-sidenav-container class="shell">
   <mat-sidenav mode="side" opened class="shell-sidenav">
+    <a class="brand" routerLink="/">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect width="24" height="24" rx="6" fill="var(--sq-iris-600)" />
+        <path d="M17 7.5H10.5a3 3 0 0 0 0 6h3a3 3 0 0 1 0 6H7" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" />
+        <circle cx="17" cy="7.5" r="2.1" fill="#fff" />
+        <circle cx="12" cy="13.5" r="2.1" fill="var(--sq-code-fg)" />
+        <circle cx="7" cy="19.5" r="2.1" fill="#fff" />
+      </svg>
+      <span>sequeless</span>
+    </a>
     <mat-nav-list>
       @for (link of navLinks; track link.path) {
         <a mat-list-item [routerLink]="link.path" routerLinkActive="active-link">
@@ -8,11 +18,9 @@
         </a>
       }
     </mat-nav-list>
+    <p class="tagline">Business objects from your ontology.</p>
   </mat-sidenav>
   <mat-sidenav-content>
-    <mat-toolbar color="primary" class="shell-toolbar">
-      Sequeless
-    </mat-toolbar>
     <div class="shell-content">
       <router-outlet />
     </div>

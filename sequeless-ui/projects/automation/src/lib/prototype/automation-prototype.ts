@@ -49,7 +49,7 @@ const VARIANTS: readonly PrototypeVariant[] = [
     <sq-prototype-switcher [variants]="variants" question="Automation editor" />
   `,
   styles: `
-    .runtime { background: var(--mat-sys-tertiary-container); border-radius: 8px; padding: 8px 12px; font-size: 12px; max-width: 900px; }
+    .runtime { background: var(--sq-iris-100); color: var(--sq-iris-700); border-radius: 8px; padding: 8px 12px; font-size: 12px; max-width: 900px; }
   `,
 })
 export class SqAutomationPrototype {

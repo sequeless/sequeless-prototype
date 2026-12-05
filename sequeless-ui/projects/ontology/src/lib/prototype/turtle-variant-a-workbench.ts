@@ -86,17 +86,17 @@ const COMMON = ['owl:Class', 'owl:DatatypeProperty', 'owl:ObjectProperty', 'owl:
     .grid { display: grid; grid-template-columns: 220px minmax(0, 1fr) 280px; gap: 12px; height: 62vh; }
     nav, aside { overflow: auto; font-size: 12px; border: 1px solid var(--mat-sys-outline-variant); border-radius: 8px; padding: 8px; }
     nav input { width: 100%; box-sizing: border-box; padding: 5px; }
-    nav a { display: block; padding: 2px 4px; color: inherit; text-decoration: none; font-family: ui-monospace, monospace; border-radius: 4px; }
+    nav a { display: block; padding: 2px 4px; color: inherit; text-decoration: none; font-family: var(--sq-font-mono); border-radius: 4px; }
     nav a:hover { background: var(--mat-sys-secondary-container); }
     h5 { margin: 10px 0 4px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--mat-sys-on-surface-variant); }
     .editor { border: 1px solid var(--mat-sys-outline-variant); border-radius: 8px; overflow: hidden; }
     .editor ::ng-deep .cm-editor { height: 100%; font-size: 13px; }
-    aside p { margin: 2px 0; font-family: ui-monospace, monospace; font-size: 11px; word-break: break-word; }
-    .add { color: #0a7a33; }
+    aside p { margin: 2px 0; font-family: var(--sq-font-mono); font-size: 11px; word-break: break-word; }
+    .add { color: var(--sq-success); }
     .del { color: var(--mat-sys-error); }
     .none { color: var(--mat-sys-on-surface-variant); font-family: inherit !important; }
     code, kbd { background: var(--mat-sys-surface-container); padding: 0 3px; border-radius: 3px; }
-    footer { margin-top: 8px; padding: 8px 12px; border-radius: 8px; background: #e6f4ea; font-size: 13px; display: flex; gap: 12px; align-items: center; }
+    footer { margin-top: 8px; padding: 8px 12px; border-radius: 8px; background: var(--sq-success-container); font-size: 13px; display: flex; gap: 12px; align-items: center; }
     footer.bad { background: var(--mat-sys-error-container); }
     footer span { margin-left: auto; font-size: 11px; opacity: 0.75; }
   `,

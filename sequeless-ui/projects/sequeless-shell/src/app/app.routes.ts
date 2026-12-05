@@ -26,6 +26,11 @@ export const routes: Routes = [
       return [{ path: "", providers: [provideAutomationEditors()], children: ontologyRoutes }];
     },
   },
+  // PROTOTYPE: throwaway reference page for the design system tokens and primitives.
+  {
+    path: "design-system",
+    loadComponent: () => import("@sequeless/ui-kit").then((m) => m.SqDesignSystemPage),
+  },
   {
     path: "automation",
     loadChildren: () => import("@sequeless/automation").then((m) => m.automationRoutes),

@@ -139,9 +139,9 @@ import type { ActionKind, Rule } from './automation-editing';
     select, input { padding: 4px 6px; font-size: 14px; border: 1px solid var(--mat-sys-outline); border-radius: 6px; background: var(--mat-sys-surface-container-lowest); }
     .num { width: 64px; }
     .wide { width: calc(100% - 120px); box-sizing: border-box; }
-    .mono { font-family: ui-monospace, monospace; }
+    .mono { font-family: var(--sq-font-mono); }
     .chips { margin-left: 100px; display: flex; flex-wrap: wrap; gap: 4px; font-size: 11px; align-items: center; color: var(--mat-sys-on-surface-variant); }
-    .chips button { border: 0; background: var(--mat-sys-secondary-container); border-radius: 999px; padding: 2px 8px; cursor: pointer; font: 11px ui-monospace, monospace; }
+    .chips button { border: 0; background: var(--mat-sys-secondary-container); border-radius: 999px; padding: 2px 8px; cursor: pointer; font: 11px var(--sq-font-mono); }
     .chips .op { background: var(--mat-sys-surface-container-high); }
     ol { margin: 4px 0 4px 100px; padding-left: 18px; }
     li { padding: 2px 0; display: flex; gap: 8px; align-items: baseline; }

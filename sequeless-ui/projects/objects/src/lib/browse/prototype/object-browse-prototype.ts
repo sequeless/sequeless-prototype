@@ -46,7 +46,7 @@ const VARIANTS: readonly PrototypeVariant[] = [
     <sq-prototype-switcher [variants]="variants" question="Search and filter" />
   `,
   styles: `
-    .request { margin: 24px 0 72px; padding: 8px 12px; background: #111; color: #9fe; border-radius: 6px; font-size: 12px; white-space: pre-wrap; word-break: break-all; }
+    .request { margin: 24px 0 72px; padding: 8px 12px; background: var(--sq-code-bg); color: var(--sq-code-fg); border-radius: 6px; font-size: 12px; white-space: pre-wrap; word-break: break-all; }
   `,
 })
 export class SqObjectBrowsePrototype {
