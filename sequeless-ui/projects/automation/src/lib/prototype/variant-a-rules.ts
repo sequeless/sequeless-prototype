@@ -7,6 +7,7 @@ import { SqImportBar } from '@sequeless/ontology';
 
 import { ACTIONS, automationEditing, joinDuration, splitDuration, TRIGGERS } from './automation-editing';
 import type { ActionKind, Rule } from './automation-editing';
+import { demoData } from './demo-data';
 
 @Component({
   selector: 'sq-proto-automation-a',
@@ -15,6 +16,14 @@ import type { ActionKind, Rule } from './automation-editing';
   template: `
     <sq-import-bar />
     @if (edit.machine(); as m) {
+      <div class="states">
+        @for (s of m.states; track s.iri) {
+          <span class="state" [class.initial]="s.iri === m.initialStateIri">
+            {{ s.label }} <b>{{ demo.count(s.iri) }}</b>
+          </span>
+        }
+        <small>{{ typeName() }} objects in each state{{ demo.statesMocked() ? ' (mock: derived from each task’s status)' : ' (from the server)' }}</small>
+      </div>
       @for (rule of edit.rules(); track rule.key) {
         <article [class.auto]="rule.trigger.kind !== 'USER_ACTION'">
           <header>
@@ -117,6 +126,19 @@ import type { ActionKind, Rule } from './automation-editing';
           } @else {
             <button type="button" class="plus" (click)="adding.set(rule.key)">+ Add an action</button>
           }
+          <details class="runs">
+            <summary>
+              <span class="mocktag">mock</span> {{ demo.runSummary(rule) }}
+              @if (demo.waiting(rule); as n) {
+                · {{ n }} waiting on this timer
+              }
+            </summary>
+            <ul>
+              @for (r of demo.runs(rule); track $index) {
+                <li [class]="r.outcome"><time>{{ r.ago }}</time><b>{{ r.object }}</b><span>{{ r.detail }}</span></li>
+              }
+            </ul>
+          </details>
         </article>
       }
       <button type="button" class="plus big" (click)="edit.addRule()">+ New rule</button>
@@ -125,6 +147,21 @@ import type { ActionKind, Rule } from './automation-editing';
     }
   `,
   styles: `
+    .states { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0 4px; }
+    .states .state { border: 1px solid var(--sq-line); background: var(--sq-paper-0); border-radius: var(--sq-radius-pill); padding: 5px 12px; font-size: 13px; }
+    .states .state.initial { border-width: 2px; }
+    .states .state b { min-width: 0; display: inline; color: var(--sq-ink-900); margin-left: 4px; font-size: 13px; text-transform: none; letter-spacing: 0; flex-basis: auto; }
+    .states small { margin: 0; flex-basis: 100%; }
+    .runs { margin-top: 12px; border-top: 1px dashed var(--sq-line); padding-top: 8px; font-size: 12px; color: var(--sq-ink-700); }
+    .runs summary { cursor: pointer; }
+    .mocktag { background: var(--sq-warning-container); color: var(--sq-warning); border-radius: 4px; padding: 1px 6px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; }
+    .runs ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
+    .runs li { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 0 10px; padding: 6px 8px; border-radius: 6px; border-left: 3px solid var(--sq-success); background: var(--sq-paper-100); }
+    .runs li.refused { border-left-color: var(--sq-amber-500); }
+    .runs li.failed { border-left-color: var(--sq-danger); }
+    .runs li b { min-width: 0; color: var(--sq-ink-900); display: inline; font-size: 12px; text-transform: none; letter-spacing: 0; flex-basis: auto; }
+    .runs li span { grid-column: 2; color: var(--sq-ink-500); }
+    .runs time { color: var(--sq-ink-500); grid-row: span 2; }
     :host { display: block; max-width: 900px; }
     article { border: 1px solid var(--mat-sys-outline-variant); border-left: 5px solid var(--mat-sys-outline); border-radius: 10px; padding: 12px 16px; margin: 12px 0; }
     article.auto { border-left-color: var(--mat-sys-tertiary); }
@@ -141,7 +178,7 @@ import type { ActionKind, Rule } from './automation-editing';
     .wide { width: calc(100% - 120px); box-sizing: border-box; }
     .mono { font-family: var(--sq-font-mono); }
     .chips { margin-left: 100px; display: flex; flex-wrap: wrap; gap: 4px; font-size: 11px; align-items: center; color: var(--mat-sys-on-surface-variant); }
-    .chips button { border: 0; background: var(--mat-sys-secondary-container); border-radius: 999px; padding: 2px 8px; cursor: pointer; font: 11px var(--sq-font-mono); }
+    .chips button { border: 0; background: var(--mat-sys-secondary-container); border-radius: 999px; padding: 2px 8px; cursor: pointer; font: 11px var(--sq-font-mono); font-variant-ligatures: none; }
     .chips .op { background: var(--mat-sys-surface-container-high); }
     ol { margin: 4px 0 4px 100px; padding-left: 18px; }
     li { padding: 2px 0; display: flex; gap: 8px; align-items: baseline; }
@@ -169,6 +206,7 @@ export class ProtoAutomationA {
   readonly typeIri = input.required<string>();
   readonly typeName = input.required<string>();
   protected readonly edit = automationEditing(() => this.typeIri());
+  protected readonly demo = demoData(() => this.typeName(), this.edit);
   protected readonly triggers = TRIGGERS;
   protected readonly actions = ACTIONS;
   protected readonly adding = signal('');

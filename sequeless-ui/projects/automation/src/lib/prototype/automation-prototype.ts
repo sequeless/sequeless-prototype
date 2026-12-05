@@ -41,8 +41,9 @@ const VARIANTS: readonly PrototypeVariant[] = [
       @if (mocked()) {
         <p class="mock">
           <strong>Mock data.</strong> Task has no state machine on the server, so a made-up one was added here as an
-          unsaved edit, in this browser tab only. Reloading the page brings it back. "Review &amp; import" would save it
-          for real; leave that alone unless you want it kept.
+          unsaved edit, in this browser tab only, and each real task was given a state from its status. Run history and
+          "Try it" are also mock, on every type. "Review &amp; import" would save the state machine for real; leave that
+          alone unless you want it kept.
         </p>
       }
       @if (variant() === 'A') {

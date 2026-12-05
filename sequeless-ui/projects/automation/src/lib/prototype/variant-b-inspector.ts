@@ -4,16 +4,16 @@
  * Try it tabs for the selected transition. "Try it" asks the real API which transitions an existing object
  * may take right now.
  */
-import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, input, signal, viewChild } from '@angular/core';
-import { ObjectsClient } from '@sequeless/core-api';
-import type { BusinessObjectResponse, TransitionResponse } from '@sequeless/core-api';
+import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, input, signal, viewChild } from '@angular/core';
+import type { BusinessObjectResponse } from '@sequeless/core-api';
 import { SqImportBar } from '@sequeless/ontology';
-import { firstValueFrom } from 'rxjs';
 
 import { ACTIONS, automationEditing, joinDuration, splitDuration, TRIGGERS } from './automation-editing';
 import type { ActionKind, Rule } from './automation-editing';
+import { demoData } from './demo-data';
+import type { DemoCheck } from './demo-data';
 
-type Tab = 'trigger' | 'condition' | 'actions' | 'try';
+type Tab = 'trigger' | 'condition' | 'actions' | 'try' | 'runs';
 
 @Component({
   selector: 'sq-proto-automation-b',
@@ -36,11 +36,12 @@ type Tab = 'trigger' | 'condition' | 'actions' | 'try';
           @for (n of d.nodes; track n.iri) {
             <g class="node" [class.initial]="n.initial">
               <rect [attr.x]="n.x" y="140" width="120" height="40" rx="8" />
-              <text [attr.x]="n.x + 60" y="165">{{ n.label }}</text>
+              <text [attr.x]="n.x + 60" y="160">{{ n.label }}</text>
+              <text class="count" [attr.x]="n.x + 60" y="174">{{ demo.count(n.iri) }} {{ demo.count(n.iri) === 1 ? 'object' : 'objects' }}</text>
             </g>
           }
         </svg></div>
-        <p class="legend">Drawn from your unsaved edits; click an arrow to edit it. Dashed = automatic · 🔒 condition · ⏱ timer · 📡 signal · ↻ on change. Bold box = initial state.</p>
+        <p class="legend">Drawn from your unsaved edits; click an arrow to edit it. Dashed = automatic · 🔒 condition · ⏱ timer · 📡 signal · ↻ on change. Bold box = initial state. Object counts are {{ demo.statesMocked() ? 'mock (derived from each task’s status)' : 'from the server' }}.</p>
       }
       <table>
         <thead><tr><th>Transition</th><th>From → To</th><th>Runs when</th><th>If</th><th>Actions</th></tr></thead>
@@ -163,18 +164,46 @@ type Tab = 'trigger' | 'condition' | 'actions' | 'try';
             <p class="note">Actions run in order after the state change commits. Creating an object with assignments still needs the Turtle tab.</p>
           }
           @case ('try') {
-            <p class="note">Asks the server which user actions an existing object may take now. It uses the imported ontology, not your unsaved edits, and cannot test automatic triggers.</p>
-            <select (change)="check($any($event.target).value)">
+            <p class="note">
+              <span class="mocktag">mock</span>
+              Pick an object to see whether <b>{{ rule.name }}</b> would be allowed for it, with your unsaved edits. The
+              check is worked out in this browser; the server has no dry run yet.
+            </p>
+            <select (change)="tryId.set($any($event.target).value)">
               <option value="">Pick a {{ typeName() }}…</option>
-              @for (o of objects(); track o.id) {
-                <option [value]="o.id">{{ title(o) }} ({{ o.state }})</option>
+              @for (o of demo.inState(rule.fromIri); track o.id) {
+                <option [value]="o.id" [selected]="o.id === tryId()">{{ demo.title(o) }} · {{ rule.fromLabel }}</option>
+              }
+              @for (o of others(rule); track o.id) {
+                <option [value]="o.id" [selected]="o.id === tryId()">{{ demo.title(o) }} · other state</option>
               }
             </select>
-            <ul class="try">
-              @for (t of result(); track t.name) {
-                <li [class.ok]="t.available" [class.me]="t.name === rule.name">
-                  {{ t.available ? '✓' : '✗' }} <b>{{ t.name }}</b> {{ t.reason }}
-                </li>
+            @if (tried(); as t) {
+              <dl class="facts">
+                @for (f of t.facts; track f[0]) {
+                  <dt>{{ f[0] }}</dt><dd>{{ f[1] }}</dd>
+                }
+              </dl>
+              <ul class="try">
+                @for (c of t.checks; track c.rule) {
+                  <li [class.ok]="c.available" [class.me]="c.rule === rule.key">
+                    {{ c.available ? '✓' : '✗' }} <b>{{ c.rule }}</b> {{ c.reason }}
+                  </li>
+                }
+              </ul>
+            }
+          }
+          @case ('runs') {
+            <p class="note">
+              <span class="mocktag">mock</span> {{ demo.runSummary(rule) }}
+              @if (demo.waiting(rule); as n) {
+                · {{ n }} waiting on this timer
+              }
+              . The API has no run history yet, so these are made up.
+            </p>
+            <ul class="runs">
+              @for (r of demo.runs(rule); track $index) {
+                <li [class]="r.outcome"><time>{{ r.ago }}</time><b>{{ r.object }}</b><span>{{ r.detail }}</span></li>
               }
             </ul>
           }
@@ -186,6 +215,15 @@ type Tab = 'trigger' | 'condition' | 'actions' | 'try';
     </aside>
   `,
   styles: `
+    .node text.count { font-size: 9px; fill: var(--sq-ink-500); }
+    .mocktag { background: var(--sq-warning-container); color: var(--sq-warning); border-radius: 4px; padding: 1px 6px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; }
+    .facts { grid-template-columns: 110px 1fr; background: var(--sq-paper-100); border-radius: 8px; padding: 8px; }
+    .runs { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 12px; }
+    .runs li { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 0 10px; padding: 6px 8px; border-radius: 6px; border-left: 3px solid var(--sq-success); background: var(--sq-paper-100); }
+    .runs li.refused { border-left-color: var(--sq-amber-500); }
+    .runs li.failed { border-left-color: var(--sq-danger); }
+    .runs li span { grid-column: 2; color: var(--sq-ink-500); }
+    .runs time { color: var(--sq-ink-500); grid-row: span 2; }
     svg { width: 100%; max-height: 340px; }
     .node rect { fill: var(--mat-sys-surface-container-high); stroke: var(--mat-sys-outline); }
     .node.initial rect { stroke-width: 3; }
@@ -253,17 +291,33 @@ export class ProtoAutomationB {
   readonly typeIri = input.required<string>();
   readonly typeName = input.required<string>();
   protected readonly edit = automationEditing(() => this.typeIri());
-  private readonly objectsClient = inject(ObjectsClient);
   private readonly inspector = viewChild.required<ElementRef<HTMLElement>>('inspector');
 
   protected readonly triggers = TRIGGERS;
   protected readonly actions = ACTIONS;
-  protected readonly tabs: readonly [Tab, string][] = [['trigger', 'Trigger'], ['condition', 'Condition'], ['actions', 'Actions'], ['try', 'Try it']];
+  protected readonly tabs: readonly [Tab, string][] = [['trigger', 'Trigger'], ['condition', 'Condition'], ['actions', 'Actions'], ['try', 'Try it'], ['runs', 'Runs']];
   protected readonly tab = signal<Tab>('trigger');
   protected readonly selectedKey = signal('');
   protected readonly kind = signal<ActionKind>('Log');
-  protected readonly objects = signal<readonly BusinessObjectResponse[]>([]);
-  protected readonly result = signal<readonly TransitionResponse[]>([]);
+  protected readonly demo = demoData(() => this.typeName(), this.edit);
+  protected readonly tryId = signal('');
+  /** The chosen object's relevant values and the verdict for every rule, the selected one included. */
+  protected readonly tried = computed<{ facts: [string, string][]; checks: DemoCheck[] } | null>(() => {
+    const o = this.demo.objects().find((x) => x.id === this.tryId());
+    if (!o) {
+      return null;
+    }
+    const state = this.edit.machine()?.states.find((s) => s.iri === this.demo.stateOf(o));
+    const facts: [string, string][] = [['state', state?.label ?? '—']];
+    for (const p of this.edit.properties()) {
+      const name = this.edit.local(p.iri);
+      if (this.edit.rules().some((r) => r.guard?.includes('self.' + name))) {
+        const v = o.properties[name];
+        facts.push([name, v === undefined || v === null ? 'empty' : String(v)]);
+      }
+    }
+    return { facts, checks: this.edit.rules().map((r) => this.demo.check(r, o)) };
+  });
   protected readonly join = joinDuration;
 
   protected readonly selected = computed(() => this.edit.rules().find((r) => r.key === this.selectedKey()) ?? null);
@@ -309,10 +363,6 @@ export class ProtoAutomationB {
         this.selectedKey.set(this.edit.rules()[0].key);
       }
     });
-    effect(() => {
-      const name = this.typeName();
-      void firstValueFrom(this.objectsClient.browse(name, { page: 0, size: 50, sort: [], facets: [], filters: [] })).then((page) => this.objects.set(page.items));
-    });
   }
 
   /** On a phone the inspector sits under the list, so choosing a transition brings it into view. */
@@ -335,9 +385,8 @@ export class ProtoAutomationB {
     return TRIGGERS.find((t) => t.kind === rule.trigger.kind)?.label ?? '';
   }
 
-  protected title(o: BusinessObjectResponse): string {
-    const t = o.properties['title'] ?? o.properties['name'];
-    return String(Array.isArray(t) ? t[0] : (t ?? o.id));
+  protected others(rule: Rule): BusinessObjectResponse[] {
+    return this.demo.objects().filter((o) => this.demo.stateOf(o) !== rule.fromIri).slice(0, 12);
   }
 
   protected add(rule: Rule, form: HTMLFormElement): void {
@@ -347,7 +396,4 @@ export class ProtoAutomationB {
     form.reset();
   }
 
-  protected async check(id: string): Promise<void> {
-    this.result.set(id ? await firstValueFrom(this.objectsClient.transitions(this.typeName(), id)) : []);
-  }
 }
