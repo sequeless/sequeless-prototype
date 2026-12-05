@@ -19,7 +19,8 @@ export const ontologyRoutes: Routes = [
       },
       {
         path: 'raw',
-        loadComponent: () => import('./raw/raw-turtle-page').then((m) => m.SqRawTurtlePage),
+        // PROTOTYPE: the host renders SqRawTurtlePage unless `?variant=` picks a variant.
+        loadComponent: () => import('./prototype/raw-turtle-prototype').then((m) => m.SqRawTurtlePrototype),
       },
       {
         path: ':type',
