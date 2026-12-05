@@ -4,7 +4,7 @@
  * parameter the page is the current read-only SqStateMachineView, untouched. The variants edit the ontology
  * session in the browser; "Review & import" is the only call that changes the server.
  */
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { ControlRegistry, ImportFlow, OntologySession } from '@sequeless/ontology';
@@ -14,6 +14,7 @@ import type { PrototypeVariant } from '@sequeless/ui-kit';
 import { map } from 'rxjs';
 
 import { SqStateMachineView } from '../state-machine-view/state-machine-view';
+import { addMockTaskLifecycle } from './mock-task-lifecycle';
 import { ProtoAutomationA } from './variant-a-rules';
 import { ProtoAutomationB } from './variant-b-inspector';
 
@@ -37,6 +38,13 @@ const VARIANTS: readonly PrototypeVariant[] = [
         Automatic rules (change, timer, signal) run only when the server is started with an automation adapter.
         The API does not report whether it is, and has no run history, so this page cannot show if a rule fired.
       </p>
+      @if (mocked()) {
+        <p class="mock">
+          <strong>Mock data.</strong> Task has no state machine on the server, so a made-up one was added here as an
+          unsaved edit, in this browser tab only. Reloading the page brings it back. "Review &amp; import" would save it
+          for real; leave that alone unless you want it kept.
+        </p>
+      }
       @if (variant() === 'A') {
         <sq-proto-automation-a [typeIri]="iri" [typeName]="name()" />
       } @else {
@@ -49,9 +57,11 @@ const VARIANTS: readonly PrototypeVariant[] = [
     <sq-prototype-switcher [variants]="variants" question="Automation editor" />
   `,
   styles: `
+    .mock { background: var(--sq-warning-container); color: var(--sq-warning); border-radius: 8px; padding: 8px 12px; font-size: 12px; max-width: 900px; }
     .runtime { background: var(--sq-brand-100); color: var(--sq-brand-700); border-radius: 8px; padding: 8px 12px; font-size: 12px; max-width: 900px; }
     @media (max-width: 900px) {
-      .runtime { font-size: 11px; }
+      .mock { background: var(--sq-warning-container); color: var(--sq-warning); border-radius: 8px; padding: 8px 12px; font-size: 12px; max-width: 900px; }
+    .runtime { font-size: 11px; }
     }
   `,
 })
@@ -70,7 +80,20 @@ export class SqAutomationPrototype {
     return store ? (readClasses(store).find((c) => c.iri.endsWith('#' + name) || c.iri.endsWith('/' + name))?.iri ?? null) : null;
   });
 
+  protected readonly mocked = signal(false);
+
   constructor() {
     void this.session.ensureLoaded();
+    // PROTOTYPE: give Task something to look at. Only when a variant is showing, never on the current page.
+    effect(() => {
+      const iri = this.typeIri();
+      if (iri && this.variant()) {
+        untracked(() => {
+          if (addMockTaskLifecycle(this.session, iri)) {
+            this.mocked.set(true);
+          }
+        });
+      }
+    });
   }
 }

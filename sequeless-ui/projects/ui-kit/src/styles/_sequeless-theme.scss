@@ -197,6 +197,7 @@
 
     :where(button:not([class*='mat-']):not([class*='mdc-'])) {
       font-family: inherit;
+      font-variant-ligatures: none;
       font-size: var(--sq-text-sm);
       font-weight: 500;
       color: var(--sq-ink-900);
