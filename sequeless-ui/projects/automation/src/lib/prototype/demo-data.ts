@@ -14,6 +14,7 @@ import type { BusinessObjectResponse } from '@sequeless/core-api';
 import { firstValueFrom } from 'rxjs';
 
 import type { automationEditing, Rule } from './automation-editing';
+import { evaluateGuard } from './safe-guard';
 
 export interface DemoRun {
   ago: string;
@@ -99,7 +100,7 @@ export function demoData(typeName: () => string, edit: ReturnType<typeof automat
     return map;
   });
 
-  /** Mock: what the server would say about one rule for one object, worked out here. Guards are read as plain expressions. */
+  /** Mock: what the server would say about one rule for one object, worked out here. Guards are read by a small whitelist evaluator, never run as code. */
   const check = (rule: Rule, o: BusinessObjectResponse): DemoCheck => {
     if (rule.fromIri !== stateOf(o)) {
       return { rule: rule.key, available: false, reason: `Only from ${rule.fromLabel}` };
@@ -109,10 +110,10 @@ export function demoData(typeName: () => string, edit: ReturnType<typeof automat
     }
     try {
       const self = Object.fromEntries(edit.properties().map((p) => [edit.local(p.iri), o.properties[edit.local(p.iri)] ?? null]));
-      const ok = Boolean(new Function('self', `return (${rule.guard});`)(self));
+      const ok = evaluateGuard(rule.guard, self);
       return { rule: rule.key, available: ok, reason: ok ? '' : (rule.guardMessage ?? 'The condition is not met') };
     } catch (error) {
-      return { rule: rule.key, available: false, reason: `The condition cannot be read: ${error instanceof Error ? error.message : error}` };
+      return { rule: rule.key, available: false, reason: `This preview cannot read the condition (${error instanceof Error ? error.message : error}); the server decides` };
     }
   };
 
