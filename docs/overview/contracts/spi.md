@@ -1,6 +1,6 @@
 # SPI contracts
 
-Status: this page shows origin/main at df7cb6b.
+Status: the Hydra rows and lines on this page were checked against origin/main at 05610c2.
 
 The SPI is the set of outbound ports of the prototype. A port is an interface that the host implements or calls. Each port has one row in the table of its owner. The adapter table lists each port again with the class that serves it.
 
@@ -72,7 +72,7 @@ Host use cases are inbound. Controllers call them. Each host use case has its ow
 
 | Use case | Package | Implemented by | Called by | Source |
 |---|---|---|---|---|
-| `MetaModelService` | `org.sequeless.app.admin` | `DefaultMetaModelService` (`app/admin/DefaultMetaModelService.java:38`) | `TypesController`, `ObjectsController` | `app/admin/MetaModelService.java:21` |
+| `MetaModelService` | `org.sequeless.app.admin` | `DefaultMetaModelService` (`app/admin/DefaultMetaModelService.java:38`) | `TypesController`, `ObjectsController`, `DiscoveryController` | `app/admin/MetaModelService.java:21` |
 | `WhoAmI` | `org.sequeless.app.admin` | `DefaultWhoAmI` (`app/admin/DefaultWhoAmI.java:19`) | `WhoAmIController` | `app/admin/WhoAmI.java:15` |
 | `OntologyAdministration` (host) | `org.sequeless.app.admin` | `DefaultOntologyAdministration` (`app/admin/DefaultOntologyAdministration.java:26`) | `OntologyController` | `app/admin/OntologyAdministration.java:22` |
 

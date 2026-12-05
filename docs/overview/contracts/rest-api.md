@@ -1,14 +1,14 @@
 # REST API contract
 
-Status: this page shows origin/main at df7cb6b.
+Status: the Hydra rows and lines on this page were checked against origin/main at 05610c2.
 
-Four controllers serve the REST API. They are in `sequeless-app/src/main/java/org/sequeless/app/rest/`: `ObjectsController`, `TypesController`, `OntologyController` and `WhoAmIController`. Every path has the prefix `/api` by default. `ApiPathPrefixConfiguration` applies the prefix to the controllers in `org.sequeless.app.rest` (`sequeless-app/src/main/java/org/sequeless/app/config/ApiPathPrefixConfiguration.java:52`, `:81`). The prefix comes from `sequeless.api.base-path` (`sequeless-app/src/main/resources/application.yaml:9`), and it defaults to `/api` (`ApiPathPrefixConfiguration.java:61`).
+Five controllers serve the REST API. Four are in `sequeless-app/src/main/java/org/sequeless/app/rest/`: `ObjectsController`, `TypesController`, `OntologyController` and `WhoAmIController`. The `rest/hydra` subpackage holds the fifth, `DiscoveryController`. Each carries `@RestController` (`ObjectsController.java:89`, `OntologyController.java:39`, `TypesController.java:28`, `WhoAmIController.java:20`, `rest/hydra/DiscoveryController.java:29`). Every path has the prefix `/api` by default. `ApiPathPrefixConfiguration` applies the prefix to the controllers in `org.sequeless.app.rest` (`sequeless-app/src/main/java/org/sequeless/app/config/ApiPathPrefixConfiguration.java:52`, `:81`). The prefix comes from `sequeless.api.base-path` (`sequeless-app/src/main/resources/application.yaml:9`), and it defaults to `/api` (`ApiPathPrefixConfiguration.java:61`).
 
 The line numbers in the endpoint table point at the controller method's mapping annotation.
 
 ## Endpoints
 
-The rows follow the controller method order: Objects, Types, Ontology and WhoAmI. The status codes come only from each method's `@ApiResponse` annotations and the codes that its body returns directly. The global codes are in the next section.
+The rows follow the controller method order: `ObjectsController`, `TypesController`, `OntologyController`, `WhoAmIController` and `DiscoveryController`. The status codes come only from each method's `@ApiResponse` annotations and the codes that its body returns directly. The global codes are in the next section.
 
 | Method | Path | Controller method | Request | Response | Status codes |
 |---|---|---|---|---|---|
@@ -26,6 +26,8 @@ The rows follow the controller method order: Objects, Types, Ontology and WhoAmI
 | POST | `/api/ontology` | `OntologyController.importOntology` (line 64) | `text/turtle` body | `OntologyImportResponse` | 200, 422 |
 | GET | `/api/ontology` | `OntologyController.exportOntology` (line 78) | None | `text/turtle` | 200 |
 | GET | `/api/whoami` | `WhoAmIController.whoAmi` (line 37) | None | `WhoAmIResponse` | 200 (return value, no annotation) |
+| GET | `/api/entrypoint` | `DiscoveryController.entryPoint` (line 53) | None | Map of the entry point. Media types: application/ld+json, application/json. | 200 (return value, no annotation) |
+| GET | `/api/doc` | `DiscoveryController.apiDocumentation` (line 64) | None | Map of the ApiDocumentation. Media types: application/ld+json, application/json. | 200 (return value, no annotation) |
 
 The `fireTransition` row omits 400, because its annotations do not list it. A version mismatch still gives 400 (rule 3 below).
 
@@ -225,3 +227,37 @@ The OpenAPI document is generated at runtime by springdoc. It reads the register
 The starter is declared at `sequeless-app/pom.xml:188-191`. Its version comes from the root `pom.xml:136-140`, through `${springdoc.version}`.
 
 `origin/main` sets no springdoc path override in `application.yaml`. The comment at `sequeless-app/src/main/resources/application.yaml:6-8` says that springdoc and Actuator are never affected by `sequeless.api.base-path`.
+
+## Discovery documents
+
+The discovery routes are `/api/entrypoint` and `/api/doc` when the base path is `/api`, which is the default of `sequeless.api.base-path`. Further: see docs/configuration.md for the base path property. `DiscoveryController` serves both routes (`sequeless-app/src/main/java/org/sequeless/app/rest/hydra/DiscoveryController.java:53`, `:64`). The entry point document links to the ApiDocumentation document, which describes the types of the current schema. `ApiDocumentationMapper` builds both documents as plain maps (`sequeless-app/src/main/java/org/sequeless/app/rest/hydra/ApiDocumentationMapper.java`).
+
+Both routes produce `application/ld+json` first and then `application/json` (produces order, JSON-LD first).
+
+Not built: collections and paging, Hydra operations, object-level JSON-LD (an object resource served as `application/ld+json`), Accept negotiation for object resources, and the property `sequeless.api.base-iri`. Object resources are not served as JSON-LD.
+
+The keys below are the ones `ApiDocumentationMapper.java` emits. Each row cites the first mapper line that emits the key. A key that the mapper emits on more than one line has one row.
+
+| Key | Where it sits | Mapper line |
+|---|---|---|
+| `hydra` | `@context` prefix, both documents | `ApiDocumentationMapper.java:62` |
+| `rdf` | `@context` prefix, both documents | `ApiDocumentationMapper.java:63` |
+| `rdfs` | `@context` prefix, both documents | `ApiDocumentationMapper.java:64` |
+| `xsd` | `@context` prefix, both documents | `ApiDocumentationMapper.java:65` |
+| `@context` | top level, both documents | `ApiDocumentationMapper.java:33` |
+| `@id` | top level, both documents; also in each supported class, in each `hydra:property` object and in each reference object | `ApiDocumentationMapper.java:34` |
+| `@type` | top level, both documents; also in each supported class, supported property and `hydra:property` object | `ApiDocumentationMapper.java:35` |
+| `hydra:title` | top level, both documents; also in each supported class and supported property | `ApiDocumentationMapper.java:36` |
+| `hydra:entrypoint` | top level, ApiDocumentation document | `ApiDocumentationMapper.java:37` |
+| `hydra:supportedClass` | top level, ApiDocumentation document | `ApiDocumentationMapper.java:39` |
+| `hydra:apiDocumentation` | top level, entry point document | `ApiDocumentationMapper.java:55` |
+| `hydra:supportedProperty` | inside each `hydra:supportedClass` entry | `ApiDocumentationMapper.java:82` |
+| `hydra:property` | inside each `hydra:supportedProperty` entry | `ApiDocumentationMapper.java:93` |
+| `hydra:writable` | inside each `hydra:supportedProperty` entry | `ApiDocumentationMapper.java:97` |
+| `rdfs:range` | inside each `hydra:property` object | `ApiDocumentationMapper.java:117` |
+
+Two keys are conditional, so they have no row. `rdfs:subClassOf` sits in a supported class and is emitted only when the type has at least one super type (`ApiDocumentationMapper.java:74-76`). `hydra:required` sits in a supported property and is emitted, with the value `true`, only when the property's minimum cardinality is above 0 (`ApiDocumentationMapper.java:94-95`).
+
+## Link header
+
+Handlers in `org.sequeless.app.rest` and its subpackages add a `Link` header whose rel is `http://www.w3.org/ns/hydra/core#apiDocumentation`. The target is the ApiDocumentation path. `ApiDocumentationLinkInterceptor` sets it when the handler is a `HandlerMethod` whose bean type is in that package or a child package (`sequeless-app/src/main/java/org/sequeless/app/rest/hydra/ApiDocumentationLinkInterceptor.java:44-53`). Actuator and springdoc handlers are not in that package, so they do not carry the header. `HydraLinkConfiguration` (config package) registers the interceptor (`sequeless-app/src/main/java/org/sequeless/app/config/HydraLinkConfiguration.java:27`).

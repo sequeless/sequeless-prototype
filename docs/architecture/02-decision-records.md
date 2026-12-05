@@ -339,3 +339,5 @@ Decision: (a) Additive only. Existing bodies, keys and statuses do not change. N
 Alternatives: the Jena JSON-LD writer, which has no framing and would put Jena in the rest package; a remote Hydra context URL, which is not verified.
 Consequences: `@id` values are path-only until `sequeless.api.base-iri` has a value.
 Reversibility: easy. The change adds routes and a header and changes no data.
+
+Not implemented on main: the base-iri property, Collections, Operations, Accept negotiation for object resources, and object-level JSON-LD (object resources are not yet served as JSON-LD). See docs/overview/contracts/rest-api.md for what is implemented. This note describes main at 05610c2.
