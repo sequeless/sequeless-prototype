@@ -29,6 +29,10 @@ html[data-brand='amber'] {
   @include sq.amber;
 }
 
+html[data-brand='paper'] {
+  @include sq.paper;
+}
+
 body {
   color-scheme: light;
   background-color: var(--sq-paper-50);

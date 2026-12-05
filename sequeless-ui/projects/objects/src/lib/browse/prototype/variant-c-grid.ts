@@ -113,9 +113,10 @@ const COMPARE: readonly [FilterOperator, string][] = [
   styles: `
     :host { display: block; }
     header { display: flex; justify-content: space-between; align-items: end; border-bottom: 2px solid var(--mat-sys-outline-variant); }
-    nav button { border: 0; background: none; padding: 10px 14px; cursor: pointer; font-size: 14px; border-bottom: 3px solid transparent; margin-bottom: -2px; }
+    nav { display: flex; gap: 8px; }
+    nav button { border: 0; background: none; padding: 14px 20px; cursor: pointer; font-size: 15px; border-bottom: 3px solid transparent; margin-bottom: -2px; border-radius: 0; display: flex; align-items: center; gap: 8px; }
     nav button.on { border-color: var(--mat-sys-primary); color: var(--mat-sys-primary); font-weight: 600; }
-    nav small { background: var(--mat-sys-surface-container); border-radius: 999px; padding: 1px 7px; margin-left: 4px; }
+    nav small { background: var(--mat-sys-surface-container-high); border-radius: 999px; padding: 2px 9px; font-size: 12px; }
     header input { margin: 6px 0; padding: 6px 10px; width: 220px; }
     .scroll { overflow-x: auto; }
     table { border-collapse: collapse; width: 100%; font-size: 13px; }

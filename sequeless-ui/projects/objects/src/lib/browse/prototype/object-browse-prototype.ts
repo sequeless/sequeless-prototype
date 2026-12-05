@@ -1,6 +1,6 @@
 /**
  * PROTOTYPE, throwaway. Question: what should searching and filtering business objects look like?
- * Three variants of the browse page, switchable via `?variant=`, on the existing `/objects/:type` route.
+ * Four variants of the browse page (D is the synthesis of A and B asked for after the first round), switchable via `?variant=`, on the existing `/objects/:type` route.
  * With no `variant` parameter the page is the current SqObjectBrowse, untouched.
  */
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
@@ -12,18 +12,20 @@ import { ProtoBrowseStore } from './proto-browse.store';
 import { ProtoBrowseA } from './variant-a-command-bar';
 import { ProtoBrowseB } from './variant-b-facet-rail';
 import { ProtoBrowseC } from './variant-c-grid';
+import { ProtoBrowseD } from './variant-d-combined';
 
 const VARIANTS: readonly PrototypeVariant[] = [
   { key: '', name: 'Current page' },
   { key: 'A', name: 'Command bar' },
   { key: 'B', name: 'Facet rail' },
   { key: 'C', name: 'Filter grid' },
+  { key: 'D', name: 'Basic + Advanced' },
 ];
 
 @Component({
   selector: 'sq-object-browse-prototype',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SqObjectBrowse, ProtoBrowseA, ProtoBrowseB, ProtoBrowseC, SqPrototypeSwitcher],
+  imports: [SqObjectBrowse, ProtoBrowseA, ProtoBrowseB, ProtoBrowseC, ProtoBrowseD, SqPrototypeSwitcher],
   providers: [ProtoBrowseStore],
   template: `
     @switch (store.variant()) {
@@ -35,6 +37,9 @@ const VARIANTS: readonly PrototypeVariant[] = [
       }
       @case ('C') {
         <sq-proto-browse-c />
+      }
+      @case ('D') {
+        <sq-proto-browse-d />
       }
       @default {
         <sq-object-browse />

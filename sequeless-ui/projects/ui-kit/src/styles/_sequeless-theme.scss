@@ -105,6 +105,21 @@
   --sq-line: #e2d9c6;
 }
 
+// The Paper theme: no hue at all. Ink does the work of the brand colour, so the content and the status
+// colours (Mint, Amber, Rose) are the only colour on the page.
+@mixin paper {
+  --sq-brand-700: var(--sq-ink-900);
+  --sq-brand-600: #2b2e45;
+  --sq-brand-200: #cfccc3;
+  --sq-brand-100: var(--sq-paper-200);
+  --sq-brand-50: var(--sq-paper-100);
+  --sq-brand-mark: var(--sq-ink-900);
+  --sq-brand-mark-ink: var(--sq-paper-50);
+  --sq-brand-mark-dot: var(--sq-amber-500);
+  --sq-paper-50: #fdfcfa;
+  --sq-code-fg: #f4f2ec;
+}
+
 // Point Material's system variables at the brand. Include after `mat.theme()`.
 @mixin material-bridge {
   --mat-sys-primary: var(--sq-brand-600);

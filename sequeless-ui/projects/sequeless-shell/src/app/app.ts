@@ -9,7 +9,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { SqLogoMark } from '@sequeless/ui-kit';
 import { map } from 'rxjs';
 
-type Brand = 'iris' | 'amber';
+type Brand = 'iris' | 'amber' | 'paper';
 const BRAND_KEY = 'sq-prototype-brand';
 
 @Component({
@@ -30,6 +30,7 @@ export class App {
   protected readonly themes: readonly { key: Brand; label: string; dot: string }[] = [
     { key: 'iris', label: 'Iris', dot: '#4b3fd6' },
     { key: 'amber', label: 'Amber', dot: '#f2a93b' },
+    { key: 'paper', label: 'Paper', dot: '#14162b' },
   ];
 
   /** Phones and narrow tablets: the menu overlays the page and starts closed. */
@@ -38,7 +39,7 @@ export class App {
     { initialValue: false },
   );
   protected readonly open = signal(true);
-  protected readonly brand = signal<Brand>(sessionStorage.getItem(BRAND_KEY) === 'amber' ? 'amber' : 'iris');
+  protected readonly brand = signal<Brand>((['iris', 'amber', 'paper'] as const).find((b) => b === sessionStorage.getItem(BRAND_KEY)) ?? 'iris');
 
   constructor() {
     effect(() => this.open.set(!this.mobile()));
