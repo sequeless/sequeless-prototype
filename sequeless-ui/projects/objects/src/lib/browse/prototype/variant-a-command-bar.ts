@@ -241,8 +241,14 @@ export class ProtoBrowseA {
     const words: string[] = [];
     const filters: FilterClause[] = [];
     const sort: SortKey[] = [];
-    for (const token of text.match(TOKEN) ?? []) {
+    const tokens = text.match(TOKEN) ?? [];
+    // A word still being typed that could become a property name is not sent as free text yet.
+    const pending = /\S$/.test(text) ? tokens[tokens.length - 1] : null;
+    for (const token of tokens) {
       const split = this.splitToken(token);
+      if (token === pending && !split && this.store.filterable().some((p) => p.name.toLowerCase().startsWith(token.toLowerCase()))) {
+        continue;
+      }
       const property = split && (split[0] === 'sort' || this.store.property(split[0]));
       if (!split || !property || split[2] === '') {
         words.push(token.replace(/"/g, ''));
