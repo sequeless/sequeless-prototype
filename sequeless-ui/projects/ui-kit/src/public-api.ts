@@ -30,3 +30,4 @@ export * from './lib/turtle-editor/turtle-editor';
 export * from './lib/state-machine-graph/dagre-graph-layout';
 export * from './lib/state-machine-graph/state-machine-graph';
 export * from './lib/provide-ui-kit';
+export * from './lib/prototype-switcher/prototype-switcher';

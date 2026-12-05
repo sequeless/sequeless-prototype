@@ -26,7 +26,9 @@ export const objectsRoutes: Routes = [
       },
       {
         path: ':type',
-        loadComponent: () => import('./browse/object-browse').then((m) => m.SqObjectBrowse),
+        // PROTOTYPE: the host renders SqObjectBrowse unless `?variant=` picks a variant.
+        loadComponent: () =>
+          import('./browse/prototype/object-browse-prototype').then((m) => m.SqObjectBrowsePrototype),
       },
     ],
   },
