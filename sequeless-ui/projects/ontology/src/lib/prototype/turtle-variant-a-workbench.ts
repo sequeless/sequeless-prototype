@@ -99,6 +99,15 @@ const COMMON = ['owl:Class', 'owl:DatatypeProperty', 'owl:ObjectProperty', 'owl:
     footer { margin-top: 8px; padding: 8px 12px; border-radius: 8px; background: var(--sq-success-container); font-size: 13px; display: flex; gap: 12px; align-items: center; }
     footer.bad { background: var(--mat-sys-error-container); }
     footer span { margin-left: auto; font-size: 11px; opacity: 0.75; }
+    @media (max-width: 900px) {
+      .grid { grid-template-columns: 1fr; height: auto; }
+      nav { max-height: 132px; }
+      .editor { height: 52vh; }
+      aside { max-height: 200px; }
+      .snips { overflow-x: auto; white-space: nowrap; flex-wrap: nowrap; max-width: 100%; padding: 6px 0; }
+      footer { flex-wrap: wrap; }
+      footer span { margin-left: 0; }
+    }
   `,
 })
 export class ProtoTurtleA {

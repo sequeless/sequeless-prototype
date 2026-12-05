@@ -47,6 +47,9 @@ const VARIANTS: readonly PrototypeVariant[] = [
   `,
   styles: `
     .request { margin: 24px 0 72px; padding: 8px 12px; background: var(--sq-code-bg); color: var(--sq-code-fg); border-radius: 6px; font-size: 12px; white-space: pre-wrap; word-break: break-all; }
+    @media (max-width: 900px) {
+      .request { font-size: 10px; margin-bottom: 24px; }
+    }
   `,
 })
 export class SqObjectBrowsePrototype {

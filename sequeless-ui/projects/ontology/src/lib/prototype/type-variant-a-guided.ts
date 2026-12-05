@@ -116,6 +116,13 @@ import { DATATYPE_HELP, FLAGS, HINTS, typeEditing } from './hints';
     aside { background: var(--mat-sys-surface-container-low); border-radius: 8px; padding: 12px; font-size: 12px; align-self: start; }
     aside h5 { margin: 0 0 6px; }
     aside ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+    @media (max-width: 900px) {
+      .body { grid-template-columns: 1fr; gap: 12px; padding: 4px 12px 12px; }
+      summary { flex-wrap: wrap; gap: 4px 10px; }
+      summary span { margin-left: 0; flex-basis: 100%; }
+      .field { max-width: none; }
+      .facts code { word-break: break-all; }
+    }
   `,
 })
 export class ProtoTypeA {

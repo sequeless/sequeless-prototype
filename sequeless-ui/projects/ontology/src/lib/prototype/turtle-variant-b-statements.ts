@@ -101,6 +101,12 @@ const { namedNode, literal, quad } = DataFactory;
     .error { color: var(--mat-sys-error); }
     code { background: var(--mat-sys-surface-container); padding: 1px 4px; border-radius: 4px; font-size: 12px; }
     pre { background: var(--sq-code-bg); color: var(--sq-code-fg); padding: 10px; border-radius: 8px; font-size: 11px; white-space: pre-wrap; word-break: break-word; margin: 0; max-height: 60vh; overflow: auto; }
+    @media (max-width: 900px) {
+      .grid { grid-template-columns: 1fr; }
+      nav { max-height: 30vh; border-right: 0; border-bottom: 1px solid var(--sq-line); padding: 0 0 8px; }
+      main { overflow-x: auto; }
+      td code { white-space: nowrap; }
+    }
   `,
 })
 export class ProtoTurtleB {

@@ -25,6 +25,16 @@
   --sq-rose-700: #b3261e;
   --sq-rose-100: #fbe1df;
 
+  // Colour: the brand role. Components read these, never a hue by name, so a theme can swap the hue.
+  --sq-brand-700: var(--sq-iris-700);
+  --sq-brand-600: var(--sq-iris-600);
+  --sq-brand-200: var(--sq-iris-200);
+  --sq-brand-100: var(--sq-iris-100);
+  --sq-brand-50: var(--sq-iris-50);
+  --sq-brand-mark: var(--sq-iris-600);
+  --sq-brand-mark-ink: #ffffff;
+  --sq-brand-mark-dot: #b8f2e6;
+
   // Colour: neutrals (warm paper)
   --sq-ink-900: #14162b;
   --sq-ink-700: #3a3d57;
@@ -71,18 +81,39 @@
   --sq-radius-pill: 999px;
   --sq-shadow-1: 0 1px 2px rgb(20 22 43 / 0.06), 0 1px 3px rgb(20 22 43 / 0.08);
   --sq-shadow-2: 0 4px 16px rgb(20 22 43 / 0.12);
-  --sq-focus-ring: 0 0 0 3px var(--sq-iris-200);
+  --sq-focus-ring: 0 0 0 3px var(--sq-brand-200);
+}
+
+// The Amber theme: the same system with the brand role moved from Iris to Amber. Text and filled controls
+// use a deep amber that passes contrast on paper; the bright amber is kept for the mark and large fills.
+// Attention moves to Iris so that one colour still has one meaning.
+@mixin amber {
+  --sq-brand-700: #7a4700;
+  --sq-brand-600: #a86400;
+  --sq-brand-200: #f6cf85;
+  --sq-brand-100: #fdeccb;
+  --sq-brand-50: #fef7e8;
+  --sq-brand-mark: var(--sq-amber-500);
+  --sq-brand-mark-ink: var(--sq-ink-900);
+  --sq-brand-mark-dot: #ffffff;
+  --sq-warning: var(--sq-iris-700);
+  --sq-warning-container: var(--sq-iris-100);
+  --sq-paper-50: #fcfaf5;
+  --sq-paper-100: #f6f1e6;
+  --sq-paper-200: #eee7d8;
+  --sq-paper-300: #e4dbc8;
+  --sq-line: #e2d9c6;
 }
 
 // Point Material's system variables at the brand. Include after `mat.theme()`.
 @mixin material-bridge {
-  --mat-sys-primary: var(--sq-iris-600);
+  --mat-sys-primary: var(--sq-brand-600);
   --mat-sys-on-primary: var(--sq-paper-0);
-  --mat-sys-primary-container: var(--sq-iris-100);
-  --mat-sys-on-primary-container: var(--sq-iris-700);
+  --mat-sys-primary-container: var(--sq-brand-100);
+  --mat-sys-on-primary-container: var(--sq-brand-700);
   --mat-sys-secondary: var(--sq-ink-700);
   --mat-sys-on-secondary: var(--sq-paper-0);
-  --mat-sys-secondary-container: var(--sq-iris-100);
+  --mat-sys-secondary-container: var(--sq-brand-100);
   --mat-sys-on-secondary-container: var(--sq-ink-900);
   --mat-sys-tertiary: var(--sq-mint-600);
   --mat-sys-on-tertiary: var(--sq-paper-0);
@@ -130,11 +161,12 @@
     }
     :where(h2) { font-size: var(--sq-text-xl); font-weight: 600; margin: 0 0 var(--sq-space-3); }
     :where(h3) { font-size: var(--sq-text-lg); font-weight: 600; }
-    :where(a:not([class*='mat-']):not([class*='mdc-'])) { color: var(--sq-iris-600); }
+    :where(a:not([class*='mat-']):not([class*='mdc-'])) { color: var(--sq-brand-700); }
     :where(code, pre, kbd) { font-family: var(--sq-font-mono); }
 
     :where(input:not([class*='mat-']):not([type='checkbox']):not([type='radio']), select:not([class*='mat-']), textarea:not([class*='mat-'])) {
       font-family: inherit;
+      font-variant-ligatures: none;
       color: var(--sq-ink-900);
       background: var(--sq-paper-0);
       border: 1px solid var(--sq-ink-300);
@@ -143,10 +175,10 @@
     }
     :where(input:not([class*='mat-']), select:not([class*='mat-']), textarea:not([class*='mat-'])):focus-visible {
       outline: 0;
-      border-color: var(--sq-iris-600);
+      border-color: var(--sq-brand-600);
       box-shadow: var(--sq-focus-ring);
     }
-    :where(input[type='checkbox'], input[type='radio']) { accent-color: var(--sq-iris-600); }
+    :where(input[type='checkbox'], input[type='radio']) { accent-color: var(--sq-brand-600); }
 
     :where(button:not([class*='mat-']):not([class*='mdc-'])) {
       font-family: inherit;
@@ -160,13 +192,28 @@
       cursor: pointer;
       transition: background 120ms, border-color 120ms;
     }
-    :where(button:not([class*='mat-']):not([class*='mdc-'])):hover:not(:disabled) { border-color: var(--sq-iris-600); background: var(--sq-iris-50); }
+    :where(button:not([class*='mat-']):not([class*='mdc-'])):hover:not(:disabled) { border-color: var(--sq-brand-600); background: var(--sq-brand-50); }
     :where(button:not([class*='mat-']):not([class*='mdc-'])):focus-visible { outline: 0; box-shadow: var(--sq-focus-ring); }
     :where(button:not([class*='mat-']):not([class*='mdc-'])):disabled { opacity: 0.45; cursor: default; }
     :where(button[type='submit']:not([class*='mat-']):not([class*='mdc-'])) {
-      background: var(--sq-iris-600);
-      border-color: var(--sq-iris-600);
+      background: var(--sq-brand-600);
+      border-color: var(--sq-brand-600);
       color: var(--sq-paper-0);
+    }
+  }
+
+  // Phones: 16px controls stop iOS zooming the page on focus, and targets grow to a thumb's width.
+  @media (max-width: 900px) {
+    #{$scope} :where(input:not([type='checkbox']):not([type='radio']), select, textarea) {
+      font-size: 16px !important;
+      min-height: 36px;
+    }
+    #{$scope} :where(input[type='checkbox'], input[type='radio']) {
+      width: 20px;
+      height: 20px;
+    }
+    #{$scope} :where(button:not([class*='mat-']):not([class*='mdc-'])) {
+      min-height: 36px;
     }
   }
 }

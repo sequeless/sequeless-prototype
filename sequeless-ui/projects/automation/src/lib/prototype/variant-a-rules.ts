@@ -150,6 +150,19 @@ import type { ActionKind, Rule } from './automation-editing';
     .plus.big { margin: 8px 0; padding: 10px 16px; }
     .add { margin-left: 100px; display: grid; gap: 6px; max-width: 520px; background: var(--mat-sys-surface-container-low); padding: 10px; border-radius: 8px; }
     .add label { display: grid; font-size: 12px; gap: 2px; }
+    @media (max-width: 900px) {
+      article { padding: 12px; }
+      header { flex-wrap: wrap; }
+      .name { width: auto; flex: 1; min-width: 0; }
+      p { line-height: 1.5; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+      b { min-width: 0; flex-basis: 100%; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
+      small, .chips, ol, .plus, .add { margin-left: 0; }
+      select, input { max-width: 100%; }
+      .wide { width: 100%; }
+      .chips { flex-wrap: nowrap; overflow-x: auto; padding: 4px 0; white-space: nowrap; }
+      .chips button { flex: none; padding: 6px 10px; }
+      li { flex-wrap: wrap; }
+    }
   `,
 })
 export class ProtoAutomationA {

@@ -32,3 +32,4 @@ export * from './lib/state-machine-graph/state-machine-graph';
 export * from './lib/provide-ui-kit';
 export * from './lib/prototype-switcher/prototype-switcher';
 export * from './lib/design-system/design-system-page';
+export * from './lib/design-system/logo-mark';

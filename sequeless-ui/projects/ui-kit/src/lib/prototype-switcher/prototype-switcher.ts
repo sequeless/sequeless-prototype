@@ -73,6 +73,11 @@ export interface PrototypeVariant {
       background: #ffd54a;
       color: #111;
     }
+    @media (max-width: 900px) {
+      .bar { bottom: 10px; gap: 6px; max-width: calc(100vw - 16px); }
+      .label { min-width: 0; width: 180px; }
+      button { width: 40px; height: 40px; }
+    }
   `,
 })
 export class SqPrototypeSwitcher {

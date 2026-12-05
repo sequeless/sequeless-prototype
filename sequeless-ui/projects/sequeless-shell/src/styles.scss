@@ -25,6 +25,10 @@ html {
   @include sq.material-bridge;
 }
 
+html[data-brand='amber'] {
+  @include sq.amber;
+}
+
 body {
   color-scheme: light;
   background-color: var(--sq-paper-50);

@@ -6,10 +6,13 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
 
+import { SqLogoMark } from './logo-mark';
+
 const COLOURS: readonly { group: string; use: string; tokens: readonly string[] }[] = [
-  { group: 'Iris', use: 'Brand, primary actions, selection, links, focus', tokens: ['iris-700', 'iris-600', 'iris-200', 'iris-100', 'iris-50'] },
+  { group: 'Brand (current theme)', use: 'What components read: actions, selection, links, focus. Iris or Amber fills this role', tokens: ['brand-700', 'brand-600', 'brand-200', 'brand-100', 'brand-50'] },
+  { group: 'Iris', use: 'Default brand hue; attention in the Amber theme', tokens: ['iris-700', 'iris-600', 'iris-200', 'iris-100', 'iris-50'] },
   { group: 'Mint', use: 'Automation, success, things that run on their own', tokens: ['mint-700', 'mint-600', 'mint-100'] },
-  { group: 'Amber', use: 'Attention, unsaved changes, prototypes', tokens: ['amber-700', 'amber-500', 'amber-100'] },
+  { group: 'Amber', use: 'Attention and unsaved changes; the brand hue in the Amber theme', tokens: ['amber-700', 'amber-500', 'amber-100'] },
   { group: 'Rose', use: 'Errors and destructive actions only', tokens: ['rose-700', 'rose-100'] },
   { group: 'Ink', use: 'Text and icons', tokens: ['ink-900', 'ink-700', 'ink-500', 'ink-300'] },
   { group: 'Paper', use: 'Surfaces and lines; warm, never pure grey', tokens: ['paper-0', 'paper-50', 'paper-100', 'paper-200', 'paper-300', 'line'] },
@@ -18,16 +21,10 @@ const COLOURS: readonly { group: string; use: string; tokens: readonly string[] 
 @Component({
   selector: 'sq-design-system-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatChipsModule],
+  imports: [MatButtonModule, MatChipsModule, SqLogoMark],
   template: `
     <header class="hero">
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <rect width="24" height="24" rx="6" fill="var(--sq-iris-600)" />
-        <path d="M17 7.5H10.5a3 3 0 0 0 0 6h3a3 3 0 0 1 0 6H7" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" />
-        <circle cx="17" cy="7.5" r="2.1" fill="#fff" />
-        <circle cx="12" cy="13.5" r="2.1" fill="var(--sq-code-fg)" />
-        <circle cx="7" cy="19.5" r="2.1" fill="#fff" />
-      </svg>
+      <sq-logo-mark />
       <div>
         <h1>sequeless</h1>
         <p>Business objects from your ontology. The mark is a triple: three linked nodes, subject to predicate to object, drawn as an S.</p>
@@ -39,7 +36,8 @@ const COLOURS: readonly { group: string; use: string; tokens: readonly string[] 
       <ol class="principles">
         <li><b>Say it in plain words first.</b> Every setting explains what it does for the people using the objects; the Turtle comes second.</li>
         <li><b>Show the consequence.</b> A control states what will change before it is changed, and what is not saved yet.</li>
-        <li><b>One colour, one meaning.</b> Iris is an action, Mint runs by itself, Amber wants attention, Rose is an error.</li>
+        <li><b>One colour, one meaning.</b> The brand colour is an action, Mint runs by itself, the attention colour wants a look, Rose is an error.</li>
+        <li><b>Phone first.</b> One column and thumb-sized targets by default; side panels and wide tables are added from 901px.</li>
         <li><b>Dense, not cramped.</b> 4px grid, 13–14px text, tables over cards when comparing.</li>
       </ol>
     </section>
@@ -118,8 +116,8 @@ const COLOURS: readonly { group: string; use: string; tokens: readonly string[] 
   `,
   styles: `
     :host { display: block; max-width: 1040px; }
-    .hero { display: flex; gap: var(--sq-space-6); align-items: center; padding: var(--sq-space-8); border-radius: var(--sq-radius-lg); background: linear-gradient(120deg, var(--sq-iris-100), var(--sq-mint-100)); margin-bottom: var(--sq-space-8); }
-    .hero svg { width: 96px; height: 96px; flex: none; filter: drop-shadow(var(--sq-shadow-2)); }
+    .hero { display: flex; gap: var(--sq-space-6); align-items: center; padding: var(--sq-space-8); border-radius: var(--sq-radius-lg); background: linear-gradient(120deg, var(--sq-brand-100), var(--sq-mint-100)); margin-bottom: var(--sq-space-8); }
+    .hero sq-logo-mark { width: 96px; height: 96px; flex: none; filter: drop-shadow(var(--sq-shadow-2)); }
     .hero h1 { font: 700 44px/1 var(--sq-font-brand); letter-spacing: -0.04em; margin: 0 0 var(--sq-space-2); }
     .hero p { margin: 0; max-width: 520px; color: var(--sq-ink-700); }
     section { margin-bottom: var(--sq-space-8); }
@@ -135,15 +133,25 @@ const COLOURS: readonly { group: string; use: string; tokens: readonly string[] 
     .two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sq-space-8); }
     .scale { display: flex; gap: var(--sq-space-4); align-items: flex-end; margin-bottom: var(--sq-space-4); font-size: var(--sq-text-xs); color: var(--sq-ink-500); }
     .scale span { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-    .scale i { display: block; background: var(--sq-iris-200); }
-    .scale i.r { width: 64px; height: 40px; background: var(--sq-paper-0); border: 1.5px solid var(--sq-iris-600); }
+    .scale i { display: block; background: var(--sq-brand-200); }
+    .scale i.r { width: 64px; height: 40px; background: var(--sq-paper-0); border: 1.5px solid var(--sq-brand-600); }
     .status { margin: 0 0 var(--sq-space-2); padding: var(--sq-space-2) var(--sq-space-3); border-radius: var(--sq-radius-md); font-size: var(--sq-text-sm); }
     .ok { background: var(--sq-success-container); color: var(--sq-success); }
     .warn { background: var(--sq-warning-container); color: var(--sq-warning); }
     .bad { background: var(--sq-danger-container); color: var(--sq-danger); }
-    .info { background: var(--sq-iris-100); color: var(--sq-iris-700); }
+    .info { background: var(--sq-brand-100); color: var(--sq-brand-700); }
     .row { display: flex; flex-wrap: wrap; gap: var(--sq-space-3); align-items: center; margin-bottom: var(--sq-space-4); }
     .row input:not([type='checkbox']):not([type='radio']), .row select { padding: 6px 8px; }
+    @media (max-width: 900px) {
+      .hero { flex-direction: column; align-items: flex-start; padding: var(--sq-space-4); }
+      .hero h1 { font-size: 34px; }
+      .principles, .two { grid-template-columns: 1fr; }
+      .ramp { flex-wrap: wrap; }
+      .meta { width: 100%; }
+      .swatch { width: calc(33% - 6px); }
+      .scale { flex-wrap: wrap; }
+      pre { overflow-x: auto; }
+    }
     pre { background: var(--sq-code-bg); color: var(--sq-code-fg); padding: var(--sq-space-4); border-radius: var(--sq-radius-md); font-size: var(--sq-text-sm); margin: 0; }
   `,
 })

@@ -3,7 +3,7 @@
  * the control that suits its datatype in a left rail, results update as you click, and the active query is
  * read back as a sentence.
  */
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { isRelationshipProperty } from '@sequeless/core-api';
 import type { PropertyResponse } from '@sequeless/core-api';
@@ -17,7 +17,10 @@ type Control = 'buckets' | 'range' | 'date' | 'boolean' | 'pick' | 'text';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink],
   template: `
-    <aside>
+    <button type="button" class="filters-toggle" (click)="showFilters.set(!showFilters())">
+      {{ showFilters() ? 'Hide filters' : 'Filters' }}{{ store.state().filters.length ? ' (' + store.state().filters.length + ')' : '' }}
+    </button>
+    <aside [class.open]="showFilters()">
       <input
         class="search"
         type="search"
@@ -137,6 +140,7 @@ type Control = 'buckets' | 'range' | 'date' | 'boolean' | 'pick' | 'text';
     </main>
   `,
   styles: `
+    .filters-toggle { display: none; margin-bottom: 8px; }
     :host { display: grid; grid-template-columns: 280px 1fr; gap: 24px; align-items: start; }
     aside { position: sticky; top: 0; border-right: 1px solid var(--mat-sys-outline-variant); padding-right: 16px; }
     .search { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--mat-sys-outline); font-size: 14px; }
@@ -164,12 +168,23 @@ type Control = 'buckets' | 'range' | 'date' | 'boolean' | 'pick' | 'text';
     dd { margin: 0; }
     .error { color: var(--mat-sys-error); }
     .empty { color: var(--mat-sys-on-surface-variant); padding: 32px; }
+    @media (max-width: 900px) {
+      :host { display: block; }
+      aside { position: static; border-right: 0; padding-right: 0; display: none; border-bottom: 1px solid var(--mat-sys-outline-variant); margin-bottom: 12px; padding-bottom: 8px; }
+      aside.open { display: block; }
+      .filters-toggle { display: inline-flex !important; }
+      .bucket { padding: 6px 0; }
+      .cards { grid-template-columns: 1fr; }
+      .toolbar { flex-wrap: wrap; gap: 8px; }
+    }
   `,
 })
 export class ProtoBrowseB {
   protected readonly store = inject(ProtoBrowseStore);
   protected readonly all = ['eq', 'ne', 'in', 'lt', 'lte', 'gt', 'gte', 'contains', 'startswith', 'isnull', 'notnull'] as const;
   private timer: ReturnType<typeof setTimeout> | undefined;
+  /** Phones only: the rail is folded away behind a button until asked for. */
+  protected readonly showFilters = signal(false);
 
   protected readonly sections = computed(() =>
     this.store.filterable().map((property) => ({ property, control: this.controlFor(property) })),

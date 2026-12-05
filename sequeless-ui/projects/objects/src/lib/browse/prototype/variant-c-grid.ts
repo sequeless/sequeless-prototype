@@ -136,6 +136,12 @@ const COMPARE: readonly [FilterOperator, string][] = [
     .empty { text-align: center; padding: 32px; }
     footer { display: flex; gap: 12px; align-items: center; padding: 10px 0; font-size: 13px; color: var(--mat-sys-on-surface-variant); }
     .error { color: var(--mat-sys-error); }
+    @media (max-width: 900px) {
+      header { flex-direction: column-reverse; align-items: stretch; }
+      header input { width: auto; }
+      nav { display: flex; overflow-x: auto; white-space: nowrap; }
+      footer { flex-wrap: wrap; }
+    }
   `,
 })
 export class ProtoBrowseC {

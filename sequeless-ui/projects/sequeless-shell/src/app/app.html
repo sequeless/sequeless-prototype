@@ -1,26 +1,51 @@
 <mat-sidenav-container class="shell">
-  <mat-sidenav mode="side" opened class="shell-sidenav">
-    <a class="brand" routerLink="/">
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <rect width="24" height="24" rx="6" fill="var(--sq-iris-600)" />
-        <path d="M17 7.5H10.5a3 3 0 0 0 0 6h3a3 3 0 0 1 0 6H7" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" />
-        <circle cx="17" cy="7.5" r="2.1" fill="#fff" />
-        <circle cx="12" cy="13.5" r="2.1" fill="var(--sq-code-fg)" />
-        <circle cx="7" cy="19.5" r="2.1" fill="#fff" />
-      </svg>
-      <span>sequeless</span>
-    </a>
+  <mat-sidenav
+    class="shell-sidenav"
+    [mode]="mobile() ? 'over' : 'side'"
+    [opened]="open()"
+    (closedStart)="open.set(false)"
+  >
+    <div class="brand-row">
+      <a class="brand" routerLink="/" (click)="navigated()">
+        <sq-logo-mark />
+        <span>sequeless</span>
+      </a>
+      <button mat-icon-button aria-label="Collapse the menu" (click)="open.set(false)">
+        <mat-icon>menu_open</mat-icon>
+      </button>
+    </div>
     <mat-nav-list>
       @for (link of navLinks; track link.path) {
-        <a mat-list-item [routerLink]="link.path" routerLinkActive="active-link">
+        <a mat-list-item [routerLink]="link.path" routerLinkActive="active-link" (click)="navigated()">
           <mat-icon matListItemIcon>{{ link.icon }}</mat-icon>
           <span matListItemTitle>{{ link.label }}</span>
         </a>
       }
     </mat-nav-list>
-    <p class="tagline">Business objects from your ontology.</p>
+    <div class="themes" role="group" aria-label="Colour theme">
+      <span>Theme</span>
+      @for (theme of themes; track theme.key) {
+        <button
+          type="button"
+          [class.on]="brand() === theme.key"
+          [style.--dot]="theme.dot"
+          [attr.aria-pressed]="brand() === theme.key"
+          (click)="setBrand(theme.key)"
+        >
+          {{ theme.label }}
+        </button>
+      }
+    </div>
   </mat-sidenav>
   <mat-sidenav-content>
+    @if (!open()) {
+      <header class="topbar">
+        <button mat-icon-button aria-label="Open the menu" (click)="open.set(true)">
+          <mat-icon>menu</mat-icon>
+        </button>
+        <a class="brand" routerLink="/"><sq-logo-mark /><span>sequeless</span></a>
+      </header>
+    }
     <div class="shell-content">
       <router-outlet />
     </div>

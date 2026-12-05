@@ -4,7 +4,7 @@
  * Try it tabs for the selected transition. "Try it" asks the real API which transitions an existing object
  * may take right now.
  */
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, input, signal, viewChild } from '@angular/core';
 import { ObjectsClient } from '@sequeless/core-api';
 import type { BusinessObjectResponse, TransitionResponse } from '@sequeless/core-api';
 import { SqImportBar } from '@sequeless/ontology';
@@ -23,12 +23,12 @@ type Tab = 'trigger' | 'condition' | 'actions' | 'try';
     <div class="left">
       <sq-import-bar />
       @if (diagram(); as d) {
-        <svg [attr.viewBox]="'0 0 ' + d.width + ' 320'">
+        <div class="diagram"><svg [attr.viewBox]="'0 0 ' + d.width + ' 320'">
           <defs>
             <marker id="sq-proto-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" /></marker>
           </defs>
           @for (e of d.edges; track e.key) {
-            <g class="edge" [class.sel]="e.key === selectedKey()" [class.auto]="e.auto" (click)="selectedKey.set(e.key)">
+            <g class="edge" [class.sel]="e.key === selectedKey()" [class.auto]="e.auto" (click)="select(e.key)">
               <path [attr.d]="e.path" marker-end="url(#sq-proto-arrow)" />
               <text [attr.x]="e.x" [attr.y]="e.y">{{ e.glyph }} {{ e.key }}</text>
             </g>
@@ -39,14 +39,14 @@ type Tab = 'trigger' | 'condition' | 'actions' | 'try';
               <text [attr.x]="n.x + 60" y="165">{{ n.label }}</text>
             </g>
           }
-        </svg>
+        </svg></div>
         <p class="legend">Drawn from your unsaved edits; click an arrow to edit it. Dashed = automatic · 🔒 condition · ⏱ timer · 📡 signal · ↻ on change. Bold box = initial state.</p>
       }
       <table>
         <thead><tr><th>Transition</th><th>From → To</th><th>Runs when</th><th>If</th><th>Actions</th></tr></thead>
         <tbody>
           @for (rule of edit.rules(); track rule.key) {
-            <tr [class.sel]="rule.key === selectedKey()" (click)="selectedKey.set(rule.key)">
+            <tr [class.sel]="rule.key === selectedKey()" (click)="select(rule.key)">
               <td><strong>{{ rule.name }}</strong></td>
               <td>{{ rule.fromLabel }} → {{ rule.toLabel }}</td>
               <td>{{ label(rule) }}</td>
@@ -58,7 +58,7 @@ type Tab = 'trigger' | 'condition' | 'actions' | 'try';
       </table>
       <button type="button" (click)="edit.addRule()">+ New transition</button>
     </div>
-    <aside>
+    <aside #inspector>
       @if (selected(); as rule) {
         <input class="name" [value]="rule.name ?? ''" (change)="edit.rename(rule, $any($event.target).value); selectedKey.set($any($event.target).value)" />
         <p class="route">
@@ -233,6 +233,20 @@ type Tab = 'trigger' | 'condition' | 'actions' | 'try';
     .try li.ok { color: var(--sq-success); }
     .try li.me { background: var(--mat-sys-surface-container); }
     code { background: var(--mat-sys-surface-container); padding: 1px 4px; border-radius: 4px; }
+    @media (max-width: 900px) {
+      :host { display: block; }
+      .diagram { overflow-x: auto; }
+      svg { min-width: 600px; }
+      thead { display: none; }
+      tbody tr { display: grid; grid-template-columns: 1fr auto auto; gap: 2px 10px; padding: 10px 8px; border-top: 1px solid var(--mat-sys-outline-variant); border-radius: 8px; }
+      td { border: 0; padding: 0; }
+      td:nth-child(2) { grid-column: 1; grid-row: 2; }
+      td:nth-child(3) { grid-column: 1 / -1; grid-row: 3; font-size: 12px; color: var(--mat-sys-on-surface-variant); }
+      td:nth-child(4) { grid-column: 2; grid-row: 1; }
+      td:nth-child(5) { grid-column: 3; grid-row: 1; }
+      aside { position: static; margin-top: 16px; scroll-margin-top: 64px; }
+      dl { grid-template-columns: 70px 1fr; }
+    }
   `,
 })
 export class ProtoAutomationB {
@@ -240,6 +254,7 @@ export class ProtoAutomationB {
   readonly typeName = input.required<string>();
   protected readonly edit = automationEditing(() => this.typeIri());
   private readonly objectsClient = inject(ObjectsClient);
+  private readonly inspector = viewChild.required<ElementRef<HTMLElement>>('inspector');
 
   protected readonly triggers = TRIGGERS;
   protected readonly actions = ACTIONS;
@@ -298,6 +313,14 @@ export class ProtoAutomationB {
       const name = this.typeName();
       void firstValueFrom(this.objectsClient.browse(name, { page: 0, size: 50, sort: [], facets: [], filters: [] })).then((page) => this.objects.set(page.items));
     });
+  }
+
+  /** On a phone the inspector sits under the list, so choosing a transition brings it into view. */
+  protected select(key: string): void {
+    this.selectedKey.set(key);
+    if (matchMedia('(max-width: 900px)').matches) {
+      setTimeout(() => this.inspector().nativeElement.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    }
   }
 
   protected fields() {

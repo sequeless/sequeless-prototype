@@ -131,6 +131,15 @@ interface Suggestion {
     tbody tr:hover { background: var(--mat-sys-surface-container-low); }
     .empty { text-align: center; padding: 32px; color: var(--mat-sys-on-surface-variant); }
     .more { margin: 12px 0; }
+    @media (max-width: 900px) {
+      .bar { flex-wrap: wrap; padding: 4px 10px; }
+      .prompt { display: none; }
+      input { min-width: 0; flex-basis: 100%; }
+      .count { font-size: 12px; }
+      .suggest { max-width: none; }
+      .cheat { display: none; }
+      table { display: block; overflow-x: auto; white-space: nowrap; }
+    }
   `,
 })
 export class ProtoBrowseA {

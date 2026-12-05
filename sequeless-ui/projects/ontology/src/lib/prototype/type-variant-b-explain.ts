@@ -44,10 +44,10 @@ import { DATATYPE_HELP, FLAGS, HINTS, typeEditing } from './hints';
                   <code>{{ row.name }}</code>
                 </td>
                 <td data-hint="kind">{{ row.view.kind === 'attribute' ? row.view.datatype : '→ ' + edit.localName(row.view.targetTypeIri) }}</td>
-                <td><input type="checkbox" data-hint="required" [checked]="row.cardinality.min >= 1" (change)="edit.setRequired(row, $any($event.target).checked)" /></td>
-                <td><input type="checkbox" data-hint="many" [checked]="row.cardinality.max !== 1" (change)="edit.setMany(row, $any($event.target).checked)" /></td>
+                <td data-label="Required"><input type="checkbox" data-hint="required" [checked]="row.cardinality.min >= 1" (change)="edit.setRequired(row, $any($event.target).checked)" /></td>
+                <td data-label="Several values"><input type="checkbox" data-hint="many" [checked]="row.cardinality.max !== 1" (change)="edit.setMany(row, $any($event.target).checked)" /></td>
                 @for (flag of flags; track flag) {
-                  <td [class.moot]="flag === 'facet' && row.cardinality.max !== 1">
+                  <td [attr.data-label]="hints[flag].title" [class.moot]="flag === 'facet' && row.cardinality.max !== 1">
                     <input type="checkbox" [attr.data-hint]="flag" [checked]="row.view[flag]" [disabled]="flag === 'readOnly' && row.view.derivation !== null" (change)="edit.setFlag(row, flag, $any($event.target).checked)" />
                   </td>
                 }
@@ -58,7 +58,8 @@ import { DATATYPE_HELP, FLAGS, HINTS, typeEditing } from './hints';
         <p class="legend">Hover or tab to a control to see what it does. A shaded cell is a switch that has no effect with the row's other settings.</p>
       }
     </div>
-    <aside>
+    <aside [class.empty]="!key() && !iri()">
+      <button type="button" class="close" aria-label="Close help" (click)="key.set(''); iri.set('')">×</button>
       @if (hint(); as h) {
         <h4>{{ h.title }}</h4>
         <p>{{ h.what }}</p>
@@ -108,6 +109,24 @@ import { DATATYPE_HELP, FLAGS, HINTS, typeEditing } from './hints';
     aside ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 3px; font-size: 12px; }
     pre { background: var(--sq-code-bg); color: var(--sq-code-fg); padding: 8px; border-radius: 6px; font-size: 11px; white-space: pre-wrap; word-break: break-word; margin: 0; }
     .dt { font-size: 12px; margin-top: 6px !important; color: var(--mat-sys-on-surface-variant); }
+    .close { display: none; }
+    @media (max-width: 900px) {
+      :host { display: block; padding-bottom: 42vh; }
+      header { flex-wrap: wrap; }
+      .title { width: 100%; }
+      thead, .legend { display: none; }
+      table, tbody { display: block; }
+      tbody tr { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; padding: 10px; margin-bottom: 8px; border: 1px solid var(--mat-sys-outline-variant); border-radius: 10px; }
+      td { border: 0; padding: 0; display: flex; align-items: center; gap: 6px; font-size: 13px; }
+      td:first-child { flex-basis: 100%; align-items: stretch; }
+      td:first-child input { font-weight: 600; }
+      td:nth-child(2) { flex-basis: 100%; font-size: 12px; color: var(--mat-sys-on-surface-variant); }
+      td[data-label]::after { content: attr(data-label); }
+      td.moot { background: none; opacity: 0.45; }
+      aside { position: fixed; left: 8px; right: 8px; bottom: 84px; top: auto; z-index: 20; min-height: 0; max-height: 36vh; overflow: auto; border-left: 0; border-top: 3px solid var(--mat-sys-primary); border-radius: 12px; box-shadow: var(--sq-shadow-2); background: var(--sq-paper-0); }
+      aside.empty { display: none; }
+      .close { display: block; position: sticky; top: 0; float: right; border: 0; background: none; font-size: 20px; }
+    }
   `,
 })
 export class ProtoTypeB {
