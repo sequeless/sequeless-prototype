@@ -3,8 +3,11 @@
  * from the unsaved edits with clickable arrows, a transition list under it, and an inspector with Trigger / Condition / Actions /
  * Try it tabs for the selected transition. "Try it" asks the real API which transitions an existing object
  * may take right now.
+ *
+ * Below 901px it is master-detail: the list is the page, and choosing a transition opens the inspector as a
+ * sheet over it (under the app's top bar). Closing the sheet returns to the same place in the list.
  */
-import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, input, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, input, signal, viewChild } from '@angular/core';
 import type { BusinessObjectResponse } from '@sequeless/core-api';
 import { SqImportBar } from '@sequeless/ontology';
 
@@ -19,8 +22,9 @@ type Tab = 'trigger' | 'condition' | 'actions' | 'try' | 'runs';
   selector: 'sq-proto-automation-b',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [SqImportBar],
+  host: { '[class.sheet-open]': 'sheetOpen()' },
   template: `
-    <div class="left">
+    <div class="left" [attr.inert]="sheetOpen() ? '' : null">
       <sq-import-bar />
       @if (diagram(); as d) {
         <div class="diagram"><svg [attr.viewBox]="'0 0 ' + d.width + ' 320'">
@@ -28,7 +32,7 @@ type Tab = 'trigger' | 'condition' | 'actions' | 'try' | 'runs';
             <marker id="sq-proto-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" /></marker>
           </defs>
           @for (e of d.edges; track e.key) {
-            <g class="edge" [class.sel]="e.key === selectedKey()" [class.auto]="e.auto" (click)="select(e.key)">
+            <g class="edge" [class.sel]="e.key === selectedKey()" [class.auto]="e.auto" (click)="open(e.key)">
               <path [attr.d]="e.path" marker-end="url(#sq-proto-arrow)" />
               <text [attr.x]="e.x" [attr.y]="e.y">{{ e.glyph }} {{ e.label }}</text>
             </g>
@@ -47,7 +51,7 @@ type Tab = 'trigger' | 'condition' | 'actions' | 'try' | 'runs';
         <thead><tr><th>Transition</th><th>From → To</th><th>Runs when</th><th>If</th><th>Actions</th></tr></thead>
         <tbody>
           @for (rule of edit.rules(); track rule.key) {
-            <tr [class.sel]="rule.key === selectedKey()" (click)="select(rule.key)">
+            <tr tabindex="0" [class.sel]="rule.key === selectedKey()" (click)="open(rule.key)" (keydown.enter)="open(rule.key)">
               <td><strong>{{ rule.label }}</strong></td>
               <td>{{ rule.fromLabel }} → {{ rule.toLabel }}</td>
               <td>{{ label(rule) }}</td>
@@ -59,9 +63,20 @@ type Tab = 'trigger' | 'condition' | 'actions' | 'try' | 'runs';
       </table>
       <button type="button" (click)="edit.addRule()">+ New transition</button>
     </div>
-    <aside #inspector>
+    <aside
+      [attr.role]="sheetOpen() ? 'dialog' : null"
+      [attr.aria-modal]="sheetOpen() ? 'true' : null"
+      [attr.aria-label]="sheetOpen() ? 'Edit transition ' + (selected()?.label ?? '') : null"
+      [style.--sheet-top.px]="sheetTop()"
+      (keydown.escape)="close()"
+    >
       @if (selected(); as rule) {
+        <header class="sheet-head">
+          <button #back type="button" (click)="close()">‹ Transitions</button>
+          <strong>{{ rule.label }}</strong>
+        </header>
         <h3 class="title">{{ rule.label }}</h3>
+        <div class="basics" [class.off]="tab() !== 'trigger'">
         <label class="api">
           Name
           <input class="name" [value]="rule.name ?? ''" (change)="edit.rename(rule, $any($event.target).value); selectedKey.set($any($event.target).value)" />
@@ -80,6 +95,7 @@ type Tab = 'trigger' | 'condition' | 'actions' | 'try' | 'runs';
             }
           </select>
         </p>
+        </div>
         <nav>
           @for (t of tabs; track t[0]) {
             <button type="button" [class.on]="tab() === t[0]" (click)="tab.set(t[0])">{{ t[1] }}</button>
@@ -216,7 +232,7 @@ type Tab = 'trigger' | 'condition' | 'actions' | 'try' | 'runs';
           }
         }
         </div>
-        <button type="button" class="x del" (click)="edit.removeRule(rule)">Delete this transition</button>
+        <button type="button" class="x del" (click)="edit.removeRule(rule); close()">Delete this transition</button>
       } @else {
         <p class="note">Select a transition to edit it.</p>
       }
@@ -254,6 +270,9 @@ type Tab = 'trigger' | 'condition' | 'actions' | 'try' | 'runs';
     tr.sel, tr.sel:hover { background: var(--sq-brand-100); }
     aside { border: 1px solid var(--sq-line); border-radius: var(--sq-radius-lg); background: var(--sq-paper-0); padding: 16px; position: sticky; top: 8px; font-size: 13px; display: grid; gap: 12px; }
     .title { margin: 0; font-size: 20px; }
+    /* Name and route: plain children of the inspector on a wide screen, one block on the Trigger tab of the phone sheet. */
+    .basics { display: contents; }
+    .sheet-head { display: none; }
     .api { display: grid; gap: 4px; font-size: 12px; color: var(--sq-ink-500); margin: 0; }
     .api small { font-size: 11px; line-height: 1.4; }
     .name { font-family: var(--sq-font-mono); font-size: 13px; padding: 8px; }
@@ -312,8 +331,19 @@ type Tab = 'trigger' | 'condition' | 'actions' | 'try' | 'runs';
       td:nth-child(3) { grid-column: 1 / -1; grid-row: 3; font-size: 12px; color: var(--mat-sys-on-surface-variant); }
       td:nth-child(4) { grid-column: 2; grid-row: 1; }
       td:nth-child(5) { grid-column: 3; grid-row: 1; }
-      aside { position: static; margin-top: 16px; scroll-margin-top: 64px; }
       tbody tr:hover { background: none; }
+      /* The inspector is a sheet over the page, under the app's top bar, and scrolls on its own. The bottom
+         padding keeps the last control clear of the floating variant switcher. */
+      aside { display: none; }
+      :host(.sheet-open) aside { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; position: fixed; inset: var(--sheet-top, 0px) 0 0 0; z-index: 20; border: 0; border-radius: 0; padding: 0 16px 88px; overflow-y: auto; overscroll-behavior: contain; }
+      .sheet-head, nav { position: sticky; z-index: 1; margin: 0 -16px; background: var(--sq-paper-0); }
+      .sheet-head { order: -2; top: 0; display: flex; align-items: center; gap: 12px; height: 48px; box-sizing: border-box; padding: 0 16px 0 8px; border-bottom: 1px solid var(--sq-line); }
+      .sheet-head button { flex: none; border: 0; background: none; color: var(--sq-brand-700); font-weight: 600; padding: 8px; cursor: pointer; }
+      .sheet-head strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; }
+      nav { order: -1; top: 48px; margin-top: -12px; padding: 0 8px; }
+      .title { display: none; }
+      .basics { display: grid; gap: 12px; }
+      .basics.off { display: none; }
     }
   `,
 })
@@ -321,7 +351,15 @@ export class ProtoAutomationB {
   readonly typeIri = input.required<string>();
   readonly typeName = input.required<string>();
   protected readonly edit = automationEditing(() => this.typeIri());
-  private readonly inspector = viewChild.required<ElementRef<HTMLElement>>('inspector');
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly back = viewChild<ElementRef<HTMLElement>>('back');
+  private readonly phone = matchMedia('(max-width: 900px)');
+  /** Phones only: the inspector is showing as a sheet over the page. */
+  protected readonly sheetOpen = signal(false);
+  /** Where the sheet starts: the bottom edge of the app's top bar, measured when it opens. */
+  protected readonly sheetTop = signal(0);
+  /** Undoes the scroll lock on the page behind the sheet. */
+  private unlock: (() => void) | null = null;
 
   protected readonly triggers = TRIGGERS;
   protected readonly actions = ACTIONS;
@@ -394,14 +432,68 @@ export class ProtoAutomationB {
         this.selectedKey.set(this.edit.rules()[0].key);
       }
     });
+    // The browser's Back button closes the sheet; so does growing the window into the wide layout.
+    const dismiss = () => this.dismiss();
+    const widened = () => !this.phone.matches && this.close();
+    addEventListener('popstate', dismiss);
+    this.phone.addEventListener('change', widened);
+    inject(DestroyRef).onDestroy(() => {
+      removeEventListener('popstate', dismiss);
+      this.phone.removeEventListener('change', widened);
+      this.unlock?.();
+    });
   }
 
-  /** On a phone the inspector sits under the list, so choosing a transition brings it into view. */
-  protected select(key: string): void {
+  /** Chooses a transition. On a phone that also opens the inspector as a sheet, with a history entry so Back closes it. */
+  protected open(key: string): void {
     this.selectedKey.set(key);
-    if (matchMedia('(max-width: 900px)').matches) {
-      setTimeout(() => this.inspector().nativeElement.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    if (!this.phone.matches || this.sheetOpen()) {
+      return;
     }
+    this.sheetTop.set(Math.max(0, document.querySelector('header.topbar')?.getBoundingClientRect().bottom ?? 0));
+    let el = this.host.nativeElement.parentElement;
+    while (el && !/auto|scroll/.test(getComputedStyle(el).overflowY)) {
+      el = el.parentElement;
+    }
+    const scroller = el ?? document.documentElement;
+    const top = scroller.scrollTop;
+    const overflow = scroller.style.overflow;
+    scroller.style.overflow = 'hidden';
+    this.unlock = () => {
+      scroller.style.overflow = overflow;
+      scroller.scrollTop = top;
+    };
+    // A sheet starts at its first tab, where the name and the from/to states are.
+    this.tab.set('trigger');
+    history.pushState({ ...history.state, sqSheet: true }, '');
+    this.sheetOpen.set(true);
+    setTimeout(() => this.back()?.nativeElement.focus());
+  }
+
+  /** Closes the sheet by going back over its history entry, or directly when that entry is no longer the current one. */
+  protected close(): void {
+    if (!this.sheetOpen()) {
+      return;
+    }
+    if (history.state?.sqSheet) {
+      history.back();
+    } else {
+      this.dismiss();
+    }
+  }
+
+  private dismiss(): void {
+    if (!this.sheetOpen()) {
+      return;
+    }
+    this.sheetOpen.set(false);
+    this.unlock?.();
+    this.unlock = null;
+    // After the list is no longer inert: focus goes back to the chosen row, without moving the page.
+    setTimeout(() => {
+      const root = this.host.nativeElement;
+      (root.querySelector<HTMLElement>('tr.sel') ?? root.querySelector<HTMLElement>('.left > button'))?.focus({ preventScroll: true });
+    });
   }
 
   protected fields() {
