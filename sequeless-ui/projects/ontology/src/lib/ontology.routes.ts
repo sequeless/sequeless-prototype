@@ -23,7 +23,8 @@ export const ontologyRoutes: Routes = [
       },
       {
         path: ':type',
-        loadComponent: () => import('./type-editor/type-editor').then((m) => m.SqTypeEditor),
+        // PROTOTYPE: the host renders SqTypeEditor unless `?variant=` picks a variant.
+        loadComponent: () => import('./prototype/type-editor-prototype').then((m) => m.SqTypeEditorPrototype),
       },
     ],
   },
