@@ -52,3 +52,15 @@ Set 'sequeless.authz.adapter' to one of: permit-all
 ```
 
 See also [Writing an adapter](writing-an-adapter.md).
+
+## API base path
+
+The discovery routes are `/api/entrypoint` and `/api/doc` when the base path is `/api`, which is the default of `sequeless.api.base-path`.
+
+The property `sequeless.api.base-path` has the default `/api` (`sequeless-app/src/main/resources/application.yaml:9`). It prefixes the REST routes; see `ApiPathPrefixConfiguration`. A blank value means no prefix is applied (`ApiPathPrefixConfiguration.java:78-79` returns before registering a prefix; see also `application.yaml:6-8`). This property predates the discovery documents (commit 8396bb2). This section covers a property that is not an adapter property.
+
+The same property feeds the SPA reserved-prefix list: the append is at `SpaWebConfiguration.java:139-140`, and the check is at `SpaFallbackResourceResolver.java:118-126`, which does not read the property.
+
+The discovery routes have no switch: `DiscoveryController` has no conditional on any property (`DiscoveryController.java`); it only reads `sequeless.api.base-path` through `@Value` (line 44).
+
+A user sets the value as a path such as `/api`. A trailing slash is not normalised in the prefix path (`ApiPathPrefixConfiguration.java:81` trims only) or in the SPA path (`SpaWebConfiguration.java:139`), while `HydraPaths.normalize` strips one trailing slash (`HydraPaths.java:22-23`). The SPA check at `SpaFallbackResourceResolver.java:123` does not strip a trailing slash either.
