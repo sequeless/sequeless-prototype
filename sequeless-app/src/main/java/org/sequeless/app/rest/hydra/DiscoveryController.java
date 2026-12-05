@@ -13,10 +13,10 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Serves the two read-only Hydra discovery documents: {@code GET /api/entrypoint}, the entry point,
- * and {@code GET /api/doc}, the ApiDocumentation built from the current schema.
+ * Serves the two read-only Hydra discovery documents under the base path (default {@code /api}):
+ * {@code GET /entrypoint}, the entry point, and {@code GET /doc}, the ApiDocumentation of the schema.
  *
- * <p>The {@code /api} prefix is applied by {@code ApiPathPrefixConfiguration} to every controller in
+ * <p>The base path prefix is applied by {@code ApiPathPrefixConfiguration} to every controller in
  * {@code org.sequeless.app.rest}, so the mappings here are relative. The absolute {@code @id}s the
  * documents carry are computed from the request's context path and the configured base path via
  * {@link HydraPaths}, and rendered by {@link ApiDocumentationMapper}.
