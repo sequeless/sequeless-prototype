@@ -68,6 +68,12 @@ _Avoid_: mutation, write, update request
 Everything that accepts Store Commands and changes a Store. A Store has a Command side and a Query side.
 _Avoid_: Store Command side, write model, EAD
 
+### API
+
+**Discovery surface**:
+The entry point, the ApiDocumentation and the Discovery link together.
+_Avoid_: discovery endpoint, API root
+
 ### Automation
 
 **Observable**:
