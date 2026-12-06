@@ -7,6 +7,7 @@ Sequeless architecture documents, produced 2026-09-16.
 2. `02-decision-records.md`: one entry per significant decision
 3. [`03-phased-plan.md`](https://github.com/sequeless/sequeless-prototype/blob/df7cb6b2e3a894caafc3c8b3ed11a80cd712bc91/docs/architecture/03-phased-plan.md): nine phases with exit criteria
 4. [`prompts/phase-N.md`](https://github.com/sequeless/sequeless-prototype/blob/df7cb6b2e3a894caafc3c8b3ed11a80cd712bc91/docs/architecture/prompts/phase-N.md): self-contained `/beacon:plan` prompts, one per phase
+5. [`presentation-abstraction-brainstorm.md`](presentation-abstraction-brainstorm.md): a brainstorm (2026-12-06, no decision taken) on publishing presentation knowledge through the API
 
 ## Glossary
 
