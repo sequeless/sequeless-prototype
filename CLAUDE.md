@@ -4,7 +4,7 @@
 
 ### Issue tracker
 
-Issues live in GitHub Issues. See `docs/agents/issue-tracker.md`.
+Issues live in GitHub Issues. See `docs/agents/issue-tracker.md` in [sequeless/sequeless-home](https://github.com/sequeless/sequeless-home).
 
 ### Design preferences
 
