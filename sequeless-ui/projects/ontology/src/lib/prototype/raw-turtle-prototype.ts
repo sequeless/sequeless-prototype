@@ -14,7 +14,7 @@ import { ProtoTurtleB } from './turtle-variant-b-statements';
 const VARIANTS: readonly PrototypeVariant[] = [
   { key: '', name: 'Current page' },
   { key: 'A', name: 'Workbench' },
-  { key: 'B', name: 'Statement table' },
+  { key: 'B', name: 'Plain statements' },
 ];
 
 @Component({
