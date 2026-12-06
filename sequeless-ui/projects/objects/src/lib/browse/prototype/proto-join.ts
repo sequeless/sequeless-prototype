@@ -28,6 +28,8 @@ import type { Observable } from 'rxjs';
 export const JOIN_ISSUE_URL = 'https://github.com/sequeless/sequeless-prototype/issues/287';
 /** How many matches an inverse lookup reads, and how many related objects one relationship shows. */
 export const JOIN_CAP = 12;
+/** Where browse variant F leaves its last URL per type, so the object page's "back to results" returns to the same query. */
+export const RESULTS_KEY = 'sq-proto-results:';
 
 export interface JoinStep {
   name: string;

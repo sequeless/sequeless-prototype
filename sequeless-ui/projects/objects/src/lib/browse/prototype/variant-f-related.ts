@@ -10,12 +10,16 @@
  */
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { isRelationshipProperty } from '@sequeless/core-api';
 import type { BusinessObjectResponse, PropertyResponse } from '@sequeless/core-api';
+import { SqPrototypeCrumbs } from '@sequeless/ui-kit';
 
 import { readable } from './proto-browse.store';
-import { displayLabel, idsOf, JOIN_ISSUE_URL, ProtoJoin, targetName } from './proto-join';
+import { filter } from 'rxjs';
+
+import { displayLabel, idsOf, JOIN_ISSUE_URL, ProtoJoin, RESULTS_KEY, targetName } from './proto-join';
 import type { Fact, JoinPath } from './proto-join';
 import { BROWSE_D_STYLES } from './variant-d-combined';
 import { BROWSE_E_STYLES, ProtoBrowseE } from './variant-e-one-bar';
@@ -63,8 +67,9 @@ interface RelatedBlock {
 @Component({
   selector: 'sq-proto-browse-f',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, NgTemplateOutlet],
+  imports: [RouterLink, NgTemplateOutlet, SqPrototypeCrumbs],
   template: `
+    <sq-proto-crumbs [crumbs]="crumbs()" />
     <header class="head">
       <h2>{{ store.type()?.label ?? store.typeName() }}</h2>
       <a class="new" [routerLink]="['/objects', store.typeName(), 'new']">+ New</a>
@@ -268,7 +273,7 @@ interface RelatedBlock {
                 }
                 @default {
                   <div class="rcard">
-                    <a [routerLink]="['/objects', card.type, card.id]"><strong>{{ card.title }}</strong> <small>{{ card.type }}</small></a>
+                    <a [routerLink]="['/objects', card.type, card.id]" [queryParams]="{ variant: 'H' }"><strong>{{ card.title }}</strong> <small>{{ card.type }}</small></a>
                     @if (card.facts.length) {
                       <p class="facts">
                         @for (f of card.facts; track f.label) {
@@ -281,7 +286,7 @@ interface RelatedBlock {
                       @if (s.items.length) {
                         <ul>
                           @for (o of s.items; track o.id) {
-                            <li><a [routerLink]="['/objects', o.type, o.id]">{{ o.title }}</a></li>
+                            <li><a [routerLink]="['/objects', o.type, o.id]" [queryParams]="{ variant: 'H' }">{{ o.title }}</a></li>
                           }
                           @if (s.count > s.items.length) {
                             <li><a [routerLink]="['/objects', s.type]" [queryParams]="s.query">all {{ s.count + 1 }} →</a></li>
@@ -331,14 +336,14 @@ interface RelatedBlock {
                     }
                     <small class="count">{{ s.rows.length }}</small>
                     @if (g.link; as l) {
-                      <a class="open" [routerLink]="l" (click)="$event.stopPropagation()">open →</a>
+                      <a class="open" [routerLink]="l" [queryParams]="{ variant: 'H' }" (click)="$event.stopPropagation()">open →</a>
                     }
                   </td>
                 </tr>
               }
               @if (!collapsed().has(s.key)) {
                 @for (row of s.rows; track row.id) {
-                  <tr [routerLink]="['/objects', store.typeName(), row.id]">
+                  <tr [routerLink]="['/objects', store.typeName(), row.id]" [queryParams]="{ variant: 'H' }">
                     <td class="x">
                       <button type="button" class="tw" [attr.aria-expanded]="expanded().has(row.id)" aria-label="Show related objects" (click)="$event.stopPropagation(); toggleRow(row.id)">{{ expanded().has(row.id) ? '▾' : '▸' }}</button>
                     </td>
@@ -383,7 +388,7 @@ interface RelatedBlock {
                 <small class="count">{{ s.rows.length }}</small>
               </button>
               @if (g.link; as l) {
-                <a class="open" [routerLink]="l">open →</a>
+                <a class="open" [routerLink]="l" [queryParams]="{ variant: 'H' }">open →</a>
               }
             </div>
           }
@@ -391,7 +396,7 @@ interface RelatedBlock {
             <div class="cards" [class.grouped]="s.group">
               @for (row of s.rows; track row.id) {
                 <div class="card">
-                  <a class="ctitle" [routerLink]="['/objects', store.typeName(), row.id]"><strong>{{ store.cell(row, shown()[0]) || row.id }}</strong></a>
+                  <a class="ctitle" [routerLink]="['/objects', store.typeName(), row.id]" [queryParams]="{ variant: 'H' }"><strong>{{ store.cell(row, shown()[0]) || row.id }}</strong></a>
                   @if (row.state) {
                     <span class="state">{{ row.state }}</span>
                   }
@@ -500,6 +505,19 @@ interface RelatedBlock {
 })
 export class ProtoBrowseF extends ProtoBrowseE {
   protected readonly join = inject(ProtoJoin);
+  /** Remembers this list's URL (type, filters, sort, page) so the object page opened from it can come back. */
+  private readonly remembered = (() => {
+    const router = inject(Router);
+    const save = () => {
+      const [path, query = ''] = router.url.split('?');
+      const parts = path.split('/');
+      if (parts.length === 3 && parts[1] === 'objects' && new URLSearchParams(query).get('variant') === 'F') {
+        sessionStorage.setItem(RESULTS_KEY + decodeURIComponent(parts[2]), router.url);
+      }
+    };
+    save();
+    return router.events.pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed()).subscribe(save);
+  })();
   protected readonly why = WHY;
   protected readonly issue = JOIN_ISSUE_URL;
   protected readonly none: ReadonlySet<string> = new Set();

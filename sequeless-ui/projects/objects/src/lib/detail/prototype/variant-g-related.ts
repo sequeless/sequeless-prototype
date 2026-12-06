@@ -50,8 +50,8 @@ const NODE_R = 7;
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink],
   template: `
-    <section class="related">
-      <h3>Related</h3>
+    <section class="related" [class.embedded]="embedded()">
+      <h3>Related@if (embedded() && groups(); as all) { <small>{{ all.length }} {{ all.length === 1 ? 'relationship' : 'relationships' }}</small> }</h3>
       <p class="jnote">
         <span class="jtag">joined</span>
         Collected in the browser, a stand-in until the API can return an object's related objects
@@ -80,7 +80,7 @@ const NODE_R = 7;
                 <ul>
                   @for (o of g.items; track o.id) {
                     <li>
-                      <a [routerLink]="['/objects', o.type, o.id]" [queryParams]="{ variant: 'G' }">{{ label(o) }}</a>
+                      <a [routerLink]="['/objects', o.type, o.id]" [queryParams]="{ variant: variant() }">{{ label(o) }}</a>
                       @for (f of facts(o); track f.label) {
                         <span class="fact"><i>{{ f.label }}</i> {{ f.text }}</span>
                       }
@@ -189,6 +189,20 @@ const NODE_R = 7;
     .node.more text { fill: var(--sq-brand-700); }
     .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 11px; color: var(--sq-ink-500); margin: 8px 0 12px; }
     .legend .dot:not(:first-child) { margin-left: 8px; }
+    /* Inside variant H: same content, dressed as that page's panels. */
+    .embedded { margin: 0 0 16px; padding-top: 8px; border-top: 0; }
+    .embedded h3 { margin: 0 0 12px; font-size: var(--sq-text-lg); }
+    .embedded h3 small { margin-left: 8px; font-size: 12px; font-weight: 400; color: var(--sq-ink-500); }
+    .embedded .jnote { order: 3; margin: 0; background: none; border-color: var(--sq-line); color: var(--sq-ink-500); font-size: 11px; }
+    .embedded .part { display: none; }
+    .embedded .group { padding: 16px; margin-bottom: 12px; }
+    .embedded .list .group:last-child { margin-bottom: 0; }
+    .embedded.related { display: flex; flex-direction: column; }
+    .embedded .both { margin-bottom: 12px; gap: 12px; }
+    .embedded li { padding: 12px 0; }
+    .embedded li:last-child { padding-bottom: 0; }
+    .embedded li a { font-weight: 500; text-decoration: none; margin-bottom: 4px; }
+    .embedded .graph { padding: 0 16px; }
     @media (min-width: 901px) {
       .graph { order: -1; }
       .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 0 16px; align-items: start; }
@@ -199,6 +213,10 @@ const NODE_R = 7;
 export class ProtoRelated {
   readonly typeName = input.required<string>();
   readonly objectId = input.required<string>();
+  /** The object page variant that links to other objects keep. */
+  readonly variant = input('G');
+  /** True inside variant H: the section is one more panel of that page, not an appendix under a rule. */
+  readonly embedded = input(false);
 
   protected readonly join = inject(ProtoJoin);
   private readonly router = inject(Router);
@@ -295,7 +313,7 @@ export class ProtoRelated {
   }
 
   private open(o: BusinessObjectResponse): void {
-    void this.router.navigate(['/objects', o.type, o.id], { queryParams: { variant: 'G' } });
+    void this.router.navigate(['/objects', o.type, o.id], { queryParams: { variant: this.variant() } });
   }
 
   private more(g: Neighbours): void {

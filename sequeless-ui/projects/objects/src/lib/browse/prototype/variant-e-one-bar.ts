@@ -7,6 +7,7 @@
  */
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { SqPrototypeCrumbs } from '@sequeless/ui-kit';
 
 import { BROWSE_D_STYLES, ProtoBrowseD } from './variant-d-combined';
 
@@ -56,8 +57,9 @@ export const BROWSE_E_STYLES = `
 @Component({
   selector: 'sq-proto-browse-e',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [RouterLink, SqPrototypeCrumbs],
   template: `
+    <sq-proto-crumbs [crumbs]="crumbs()" />
     <header class="head">
       <h2>{{ store.type()?.label ?? store.typeName() }}</h2>
       <a class="new" [routerLink]="['/objects', store.typeName(), 'new']">+ New</a>

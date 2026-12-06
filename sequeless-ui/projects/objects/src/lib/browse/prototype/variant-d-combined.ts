@@ -7,6 +7,7 @@
  */
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { landingCrumb, SqPrototypeCrumbs } from '@sequeless/ui-kit';
 import { isRelationshipProperty, queryCapabilities } from '@sequeless/core-api';
 import type { PropertyResponse, SortKey } from '@sequeless/core-api';
 
@@ -110,8 +111,9 @@ export const BROWSE_D_STYLES = `
 @Component({
   selector: 'sq-proto-browse-d',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [RouterLink, SqPrototypeCrumbs],
   template: `
+    <sq-proto-crumbs [crumbs]="crumbs()" />
     <header class="head">
       <h2>{{ store.type()?.label ?? store.typeName() }}</h2>
       <a class="new" [routerLink]="['/objects', store.typeName(), 'new']">+ New</a>
@@ -353,6 +355,8 @@ export const BROWSE_D_STYLES = `
 })
 export class ProtoBrowseD {
   protected readonly store = inject(ProtoBrowseStore);
+  /** Objects › Task: the way back to the list of types. */
+  protected readonly crumbs = computed(() => [landingCrumb('objects'), { label: this.store.type()?.label ?? this.store.typeName() }]);
   protected readonly all = ALL_OPS;
   protected readonly sizes = SIZES;
 
