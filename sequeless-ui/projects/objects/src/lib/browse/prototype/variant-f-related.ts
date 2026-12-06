@@ -476,6 +476,7 @@ interface RelatedBlock {
     .meter i { display: block; height: 100%; background: var(--sq-brand-600); }
     .bucket small { text-align: right; color: var(--sq-ink-500); }
     .pair { display: flex; gap: 8px; align-items: center; }
+    .pair span { flex: none; }
     .pair input, section select, section input[type='text'] { width: 100%; min-width: 0; box-sizing: border-box; padding: 8px; }
     /* What may come next while typing a condition. */
     .suggest { list-style: none; margin: 4px 0 0; padding: 4px; border: 1px solid var(--sq-line); border-radius: var(--sq-radius-md); box-shadow: var(--sq-shadow-2); background: var(--sq-paper-0); max-height: 44vh; overflow: auto; position: absolute; top: 100%; left: 0; right: 0; z-index: 25; }
