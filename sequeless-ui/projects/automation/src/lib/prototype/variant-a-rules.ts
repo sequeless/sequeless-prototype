@@ -157,7 +157,7 @@ import { demoData } from './demo-data';
     .mocktag { background: var(--sq-warning-container); color: var(--sq-warning); border-radius: 4px; padding: 1px 6px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; }
     .runs ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
     .runs li { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 0 10px; padding: 6px 8px; border-radius: 6px; border-left: 3px solid var(--sq-success); background: var(--sq-paper-100); }
-    .runs li.refused { border-left-color: var(--sq-amber-500); }
+    .runs li.refused { border-left-color: var(--sq-warning); }
     .runs li.failed { border-left-color: var(--sq-danger); }
     .runs li b { min-width: 0; color: var(--sq-ink-900); display: inline; font-size: 12px; text-transform: none; letter-spacing: 0; flex-basis: auto; }
     .runs li span { grid-column: 2; color: var(--sq-ink-500); }

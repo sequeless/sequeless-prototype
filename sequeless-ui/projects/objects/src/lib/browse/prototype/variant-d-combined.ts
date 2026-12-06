@@ -87,7 +87,7 @@ export const BROWSE_D_STYLES = `
     .cards { display: grid; grid-template-columns: 1fr; gap: 12px; }
     .card { display: block; text-decoration: none; color: inherit !important; border: 1px solid var(--sq-line); border-radius: var(--sq-radius-md); padding: 14px; background: var(--sq-paper-0); }
     .card:hover { border-color: var(--sq-brand-600); }
-    .state { float: right; background: var(--sq-mint-100); color: var(--sq-mint-700); border-radius: var(--sq-radius-pill); padding: 1px 8px; font-size: 11px; }
+    .state { float: right; background: var(--sq-accent-100); color: var(--sq-accent-700); border-radius: var(--sq-radius-pill); padding: 1px 8px; font-size: 11px; }
     dl { margin: 10px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; font-size: 13px; }
     dt { color: var(--sq-ink-500); font-size: 11px; }
     dd { margin: 0; }

@@ -24,13 +24,13 @@
     </mat-nav-list>
     <div class="themes" role="group" aria-label="Colour theme">
       <span>Theme</span>
-      @for (theme of themes; track theme.key) {
+      @for (theme of theming.themes; track theme.key) {
         <button
           type="button"
-          [class.on]="brand() === theme.key"
-          [style.--dot]="theme.dot"
-          [attr.aria-pressed]="brand() === theme.key"
-          (click)="setBrand(theme.key)"
+          [class.on]="theming.theme().key === theme.key"
+          [style.--dot]="theme.swatch"
+          [attr.aria-pressed]="theming.theme().key === theme.key"
+          (click)="theming.select(theme.key)"
         >
           {{ theme.label }}
         </button>
