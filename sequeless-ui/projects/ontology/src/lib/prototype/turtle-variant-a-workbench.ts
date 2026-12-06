@@ -7,7 +7,7 @@ import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, Eleme
 import { parseOntology, SQ, SQ_NS } from '@sequeless/rdf';
 import type { OntologyDocument } from '@sequeless/rdf';
 
-import { SqImportBar } from '../import-result/import-bar';
+import { SqChangeCard } from './change-card';
 import { OntologySession } from '../session/ontology-session';
 import { changes, SNIPPETS, subjects } from './turtle-helpers';
 
@@ -23,22 +23,20 @@ const COMMON = ['owl:Class', 'owl:DatatypeProperty', 'owl:ObjectProperty', 'owl:
 @Component({
   selector: 'sq-proto-turtle-a',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SqImportBar],
+  imports: [SqChangeCard],
   template: `
-    <div class="top">
-      <sq-import-bar />
-      <span class="snips">
-        Insert:
-        @for (s of snippets; track s.label) {
-          <button type="button" (click)="insert(s.text)">{{ s.label }}</button>
-        }
-      </span>
+    <sq-change-card />
+    <div class="snips">
+      <span class="sq-label">Insert</span>
+      @for (s of snippets; track s.label) {
+        <button type="button" class="sq-pill" (click)="insert(s.text)">{{ s.label }}</button>
+      }
     </div>
     <div class="grid">
       <nav>
-        <input type="search" placeholder="Find a type, property, state…" (input)="find.set($any($event.target).value.toLowerCase())" />
+        <input class="sq-input" type="search" placeholder="Find a type, property, state…" (input)="find.set($any($event.target).value.toLowerCase())" />
         @for (group of outline(); track group.kind) {
-          <h5>{{ group.kind }} <small>{{ group.items.length }}</small></h5>
+          <h5 class="sq-label">{{ group.kind }} <small>{{ group.items.length }}</small></h5>
           @for (s of group.items; track s.name) {
             <a href="#" (click)="$event.preventDefault(); jump(s.name)">{{ s.name }}</a>
           }
@@ -46,7 +44,7 @@ const COMMON = ['owl:Class', 'owl:DatatypeProperty', 'owl:ObjectProperty', 'owl:
       </nav>
       <div class="editor" #host></div>
       <aside>
-        <h5>Changed since load</h5>
+        <h5 class="sq-label">Changed since load</h5>
         @for (line of diff().added; track line) {
           <p class="add">+ {{ line }}</p>
         }
@@ -57,20 +55,20 @@ const COMMON = ['owl:Class', 'owl:DatatypeProperty', 'owl:ObjectProperty', 'owl:
           <p class="none">Nothing yet.</p>
         }
         @if (session.lastRejection().length) {
-          <h5>Server rejected the last import</h5>
+          <h5 class="sq-label">Server rejected the last import</h5>
           @for (issue of session.lastRejection(); track $index) {
             <p class="del">{{ issue.severity }}: {{ issue.message }}</p>
           }
         }
-        <h5>Tips</h5>
-        <p class="none">Type <code>sq:</code> for the Sequeless vocabulary, or <code>ex:</code> for names already in this document. <kbd>Ctrl</kbd>+<kbd>Space</kbd> opens completion. Comments and layout are not kept: the editor shows the document re-written from its triples.</p>
+        <h5 class="sq-label">Tips</h5>
+        <p class="none">Type <code class="sq-code">sq:</code> for the Sequeless vocabulary, or <code class="sq-code">ex:</code> for names already in this document. <kbd>Ctrl</kbd>+<kbd>Space</kbd> opens completion. Comments and layout are not kept: the editor shows the document re-written from its triples.</p>
       </aside>
     </div>
     <footer [class.bad]="problem()">
       @if (problem(); as p) {
         ✗ {{ p.message }}
         @if (p.line) {
-          <button type="button" (click)="gotoLine(p.line)">Go to line {{ p.line }}</button>
+          <button type="button" class="sq-btn" (click)="gotoLine(p.line)">Go to line {{ p.line }}</button>
         }
         <span>Checked in the browser only. The server has no validate-only call, and its own parse errors carry no line number.</span>
       } @else {
@@ -80,31 +78,31 @@ const COMMON = ['owl:Class', 'owl:DatatypeProperty', 'owl:ObjectProperty', 'owl:
   `,
   styles: `
     :host { display: block; }
-    .top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; }
-    .snips { font-size: 12px; display: flex; gap: 6px; align-items: center; }
-    .snips button { border: 1px solid var(--mat-sys-outline); background: none; border-radius: 999px; padding: 3px 10px; cursor: pointer; }
+    .snips { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
     .grid { display: grid; grid-template-columns: 220px minmax(0, 1fr) 280px; gap: 12px; height: 62vh; }
-    nav, aside { overflow: auto; font-size: 12px; border: 1px solid var(--mat-sys-outline-variant); border-radius: 8px; padding: 8px; }
-    nav input { width: 100%; box-sizing: border-box; padding: 5px; }
-    nav a { display: block; padding: 2px 4px; color: inherit; text-decoration: none; font-family: var(--sq-font-mono); border-radius: 4px; }
-    nav a:hover { background: var(--mat-sys-secondary-container); }
-    h5 { margin: 10px 0 4px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--mat-sys-on-surface-variant); }
-    .editor { border: 1px solid var(--mat-sys-outline-variant); border-radius: 8px; overflow: hidden; }
+    nav, aside { overflow: auto; padding: 8px 12px; border: 1px solid var(--sq-line); border-radius: var(--sq-radius-md); background: var(--sq-paper-0); font-size: var(--sq-text-sm); }
+    nav a { display: block; padding: 4px; border-radius: var(--sq-radius-sm); color: inherit; text-decoration: none; font: 12px var(--sq-font-mono); }
+    nav a:hover { background: var(--sq-brand-50); }
+    h5 { margin: 12px 0 4px; }
+    h5 small { font-weight: 400; }
+    .editor { border: 1px solid var(--sq-line); border-radius: var(--sq-radius-md); overflow: hidden; background: var(--sq-paper-0); }
     .editor ::ng-deep .cm-editor { height: 100%; font-size: 13px; }
-    aside p { margin: 2px 0; font-family: var(--sq-font-mono); font-size: 11px; word-break: break-word; }
+    aside p { margin: 4px 0; font: 12px/1.5 var(--sq-font-mono); overflow-wrap: anywhere; }
     .add { color: var(--sq-success); }
-    .del { color: var(--mat-sys-error); }
-    .none { color: var(--mat-sys-on-surface-variant); font-family: inherit !important; }
-    code, kbd { background: var(--mat-sys-surface-container); padding: 0 3px; border-radius: 3px; }
-    footer { margin-top: 8px; padding: 8px 12px; border-radius: 8px; background: var(--sq-success-container); font-size: 13px; display: flex; gap: 12px; align-items: center; }
-    footer.bad { background: var(--mat-sys-error-container); }
-    footer span { margin-left: auto; font-size: 11px; opacity: 0.75; }
+    .del { color: var(--sq-danger); }
+    aside .none { color: var(--sq-ink-500); font-family: var(--sq-font-body); font-size: var(--sq-text-sm); }
+    kbd { padding: 1px 4px; border-radius: 4px; background: var(--sq-paper-200); font: 12px var(--sq-font-mono); }
+    /* The parse status: a notice in all but name, kept as a footer because it is live. */
+    footer { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 8px 12px; border: 1px solid var(--sq-success); border-radius: var(--sq-radius-md); background: var(--sq-success-container); font-size: var(--sq-text-sm); line-height: 1.5; }
+    footer.bad { border-color: var(--sq-danger); background: var(--sq-danger-container); }
+    footer span { margin-left: auto; color: var(--sq-ink-700); }
     @media (max-width: 900px) {
-      .grid { grid-template-columns: 1fr; height: auto; }
+      .grid { grid-template-columns: minmax(0, 1fr); height: auto; }
       nav { max-height: 132px; }
       .editor { height: 52vh; }
       aside { max-height: 200px; }
-      .snips { overflow-x: auto; white-space: nowrap; flex-wrap: nowrap; max-width: 100%; padding: 6px 0; }
+      .snips { overflow-x: auto; white-space: nowrap; }
+      .snips > * { flex: none; }
       footer { flex-wrap: wrap; }
       footer span { margin-left: 0; }
     }

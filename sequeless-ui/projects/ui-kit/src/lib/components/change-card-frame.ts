@@ -32,5 +32,5 @@ export class SqChangeCardFrame {
   readonly dirty = input(false);
   /** The status when there are changes. */
   readonly pending = input('Changes not imported yet');
-  readonly note = input('Edits stay in this browser. "Review & import" shows what changed, then saves it to the server.');
+  readonly note = input('Edits stay in this browser until you review and import them.');
 }

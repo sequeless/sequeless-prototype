@@ -11,11 +11,11 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } 
 import { RouterLink } from '@angular/router';
 import { ObjectsClient } from '@sequeless/core-api';
 import { readClasses, readProperties, readStateMachine } from '@sequeless/rdf';
-import { injectVariant, PROTO_LANDING_STYLES, SqPrototypeSwitcher } from '@sequeless/ui-kit';
+import { injectVariant, PROTO_LANDING_STYLES, SqPageHeader, SqPrototypeSwitcher } from '@sequeless/ui-kit';
 import type { PrototypeVariant } from '@sequeless/ui-kit';
 import { firstValueFrom } from 'rxjs';
 
-import { SqImportBar } from '../import-result/import-bar';
+import { SqChangeCard } from './change-card';
 import { OntologySession } from '../session/ontology-session';
 import { SqOntologyTypeList } from '../type-list/type-list';
 
@@ -44,32 +44,22 @@ function localName(iri: string): string {
 @Component({
   selector: 'sq-proto-ontology-landing',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, SqImportBar],
+  imports: [RouterLink, SqChangeCard, SqPageHeader],
   template: `
-    <header class="lead">
-      <h2>Ontology</h2>
-      <p>
-        Define the kinds of object your organisation works with: their fields, how they relate, and the rules they follow.
-        Changes stay in this browser until you press "Review &amp; import".
-      </p>
-    </header>
-
-    <div class="pending" [class.dirty]="session.dirty()">
-      <strong>{{ session.dirty() ? 'You have changes that are not imported yet.' : 'No pending changes.' }}</strong>
-      <sq-import-bar />
-    </div>
+    <sq-page-header title="Ontology" lead="Define the kinds of object your organisation works with: their fields, how they relate, and the rules they follow." />
+    <sq-change-card />
 
     @if (cards(); as all) {
-      <h3 class="sub">Types</h3>
-      <p class="subnote">{{ all.length }} types. A type placed under another is a kind of it and has all its fields.</p>
+      <h2 class="sq-h2">Types</h2>
+      <p class="sq-hint">{{ all.length }} types. A type placed under another is a kind of it and has all its fields.</p>
       <div class="tree">
         @for (c of all; track c.iri) {
-          <article class="card" [attr.data-type]="c.name" [style.--depth]="c.depth" [class.nested]="c.depth > 0">
+          <article class="sq-card card" [attr.data-type]="c.name" [style.--depth]="c.depth" [class.nested]="c.depth > 0">
             <div class="chead">
-              <h3><a [routerLink]="['/ontology', c.name]">{{ c.label }}</a></h3>
-              <span class="api">{{ c.name }}</span>
+              <h3 class="sq-h3"><a [routerLink]="['/ontology', c.name]">{{ c.label }}</a></h3>
+              <code class="sq-code bare">{{ c.name }}</code>
               @if (c.abstract) {
-                <span class="badge" title="No objects of this type can be created, only of the types under it.">abstract</span>
+                <span class="sq-badge" title="No objects of this type can be created, only of the types under it.">abstract</span>
               }
             </div>
             <p class="line">
@@ -85,7 +75,7 @@ function localName(iri: string): string {
                 <span class="dim">Abstract: a shared set of fields; objects are created from the {{ c.children }} {{ c.children === 1 ? 'type' : 'types' }} under it.</span>
               }
             </p>
-            <dl class="stats">
+            <dl class="sq-stats">
               <div>
                 <dt>Fields</dt>
                 <dd>{{ c.own + c.inherited }} <small>{{ c.inherited ? c.own + ' own, ' + c.inherited + ' inherited' : 'all its own' }}</small></dd>
@@ -124,36 +114,31 @@ function localName(iri: string): string {
         }
       </div>
 
-      <h3 class="sub">The whole schema</h3>
-      <p class="subnote">For what the pages above do not cover, or to see everything at once.</p>
+      <h2 class="sq-h2">The whole schema</h2>
+      <p class="sq-hint">For what the pages above do not cover, or to see everything at once.</p>
       <div class="grid">
-        <a class="card way" [routerLink]="['/ontology/raw']" data-way="statements">
+        <a class="sq-card card way" [routerLink]="['/ontology/raw']" data-way="statements">
           <strong>All statements <i aria-hidden="true">›</i></strong>
           <span>Every type, field and rule as plain statements you can read and change one at a time. Use it to find a setting the type pages do not show.</span>
         </a>
-        <a class="card way" [routerLink]="['/ontology/raw']" [queryParams]="{ variant: 'A' }" data-way="turtle">
+        <a class="sq-card card way" [routerLink]="['/ontology/raw']" [queryParams]="{ variant: 'A' }" data-way="turtle">
           <strong>Edit as Turtle <i aria-hidden="true">›</i></strong>
           <span>The schema as one text document. Use it to paste a schema, add a new type or make many changes at once, if you know Turtle.</span>
         </a>
       </div>
     } @else {
-      <p class="wait">{{ session.loadError() ? 'The ontology could not be read.' : 'Loading the ontology…' }}</p>
+      <p class="sq-hint">{{ session.loadError() ? 'The ontology could not be read.' : 'Loading the ontology…' }}</p>
     }
   `,
   styles: [
     PROTO_LANDING_STYLES,
     `
-    .pending { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 8px 16px; border: 1px solid var(--sq-line); border-radius: var(--sq-radius-md); background: var(--sq-paper-0); font-size: var(--sq-text-sm); }
-    .pending.dirty { border-color: var(--sq-warning); background: var(--sq-warning-container); }
-    .pending strong { flex: 1 1 auto; font-weight: 600; }
     .tree { display: grid; gap: 12px; }
     /* A sub-type is set in from its super-type, with a rule down the side that ties the family together. */
     .tree .card { margin-left: calc(var(--depth, 0) * 16px); }
     .tree .card.nested { border-left: 3px solid var(--sq-brand-200); }
     .line a { color: var(--sq-brand-700); font-weight: 500; }
-    .dim { color: var(--sq-ink-500); }
-    .way { gap: 4px; text-decoration: none; color: inherit; }
-    .way:hover { border-color: var(--sq-brand-600); }
+    .way { gap: 4px; }
     .way strong { font-size: var(--sq-text-md); font-weight: 600; color: var(--sq-brand-700); }
     .way strong i { font-style: normal; color: var(--sq-ink-300); }
     .way span { font-size: var(--sq-text-sm); line-height: 1.5; color: var(--sq-ink-700); }

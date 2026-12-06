@@ -9,7 +9,7 @@ import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@ang
 import { RouterLink } from '@angular/router';
 import { isRelationshipProperty, ObjectsClient, TypesClient } from '@sequeless/core-api';
 import type { TypeSummaryResponse } from '@sequeless/core-api';
-import { injectVariant, PROTO_LANDING_STYLES, SqPrototypeSwitcher } from '@sequeless/ui-kit';
+import { injectVariant, PROTO_LANDING_STYLES, SqPageHeader, SqPrototypeSwitcher } from '@sequeless/ui-kit';
 import type { PrototypeVariant } from '@sequeless/ui-kit';
 import { firstValueFrom } from 'rxjs';
 
@@ -32,57 +32,54 @@ interface Card {
 @Component({
   selector: 'sq-proto-objects-landing',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [RouterLink, SqPageHeader],
   template: `
-    <header class="lead">
-      <h2>Objects</h2>
-      <p>The things your organisation keeps track of. Pick a kind to search, filter and open its objects, or add a new one.</p>
-    </header>
+    <sq-page-header title="Objects" lead="The things your organisation keeps track of. Pick a kind to search, filter and open its objects, or add a new one." />
     @if (cards(); as all) {
       <div class="grid">
         @for (c of all; track c.name) {
-          <article class="card">
+          <article class="sq-card card">
             <div class="chead">
-              <h3><a [routerLink]="['/objects', c.name]">{{ c.label }}</a></h3>
+              <h3 class="sq-h3"><a [routerLink]="['/objects', c.name]">{{ c.label }}</a></h3>
             </div>
-            <dl class="stats">
+            <dl class="sq-stats">
               <div>
                 <dt>Objects</dt>
                 <dd>{{ c.count === null ? (c.failed ? 'not available' : '…') : c.count }}</dd>
               </div>
             </dl>
             @if (c.breakdown; as b) {
-              <ul class="pills" [attr.aria-label]="'By ' + b.label">
-                <li class="dim">By {{ b.label.toLowerCase() }}</li>
+              <ul class="tags" [attr.aria-label]="'By ' + b.label">
+                <li>By {{ b.label.toLowerCase() }}</li>
                 @for (k of b.buckets; track k.value) {
-                  <li class="pill">{{ k.value }} <b>{{ k.count }}</b></li>
+                  <li class="sq-badge outline">{{ k.value }} <b>{{ k.count }}</b></li>
                 }
                 @if (b.more) {
-                  <li class="dim">+ {{ b.more }} more</li>
+                  <li>+ {{ b.more }} more</li>
                 }
               </ul>
             }
-            <div class="acts">
-              <a class="act primary" [routerLink]="['/objects', c.name]">Browse</a>
-              <a class="act" [routerLink]="['/objects', c.name, 'new']">+ New</a>
+            <div class="sq-actions">
+              <a class="sq-btn primary" [routerLink]="['/objects', c.name]">Browse</a>
+              <a class="sq-btn" [routerLink]="['/objects', c.name, 'new']">+ New</a>
             </div>
           </article>
         } @empty {
-          <p class="wait">No types available.</p>
+          <p class="sq-hint">No types available.</p>
         }
       </div>
       @if (abstract().length) {
-        <p class="subnote foot">
+        <p class="sq-hint foot">
           Not listed: {{ abstract().join(', ') }}. {{ abstract().length === 1 ? 'It is an abstract type' : 'They are abstract types' }}, a shared
           set of fields with no objects of {{ abstract().length === 1 ? 'its' : 'their' }} own; browse the kinds built on
           {{ abstract().length === 1 ? 'it' : 'them' }} instead.
         </p>
       }
     } @else {
-      <p class="wait">{{ failed() ? 'The list of types could not be read.' : 'Loading…' }}</p>
+      <p class="sq-hint">{{ failed() ? 'The list of types could not be read.' : 'Loading…' }}</p>
     }
   `,
-  styles: [PROTO_LANDING_STYLES, `.dim { color: var(--sq-ink-500); } .foot { margin-top: 16px; }`],
+  styles: [PROTO_LANDING_STYLES, `.foot { margin-top: 16px; max-width: 70ch; }`],
 })
 export class ProtoObjectsLanding {
   private readonly types = inject(TypesClient);

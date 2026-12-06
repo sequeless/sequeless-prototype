@@ -19,10 +19,10 @@ export type TypeEditing = ReturnType<typeof typeEditing>;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let r = row();
-    <div class="field">
+    <div class="sq-field">
       <span>{{ hints['cardinality'].title }} <small>(cardinality, now {{ r.range }})</small></span>
       @if (r.functional) {
-        <small>One value at most: this field is declared single-valued on the field itself (<code>owl:FunctionalProperty</code>), which the type cannot widen. Whether it is required can still be set.</small>
+        <small>One value at most: this field is declared single-valued on the field itself (<code class="sq-code">owl:FunctionalProperty</code>), which the type cannot widen. Whether it is required can still be set.</small>
       }
       <select data-cardinality [attr.aria-label]="hints['cardinality'].title" (change)="pick($any($event.target).value)">
         @for (p of presets; track p.key) {
@@ -32,11 +32,11 @@ export type TypeEditing = ReturnType<typeof typeEditing>;
       </select>
       @if (choice() === 'custom') {
         <div class="range">
-          <label>
+          <label class="sq-field">
             <span>Minimum</span>
             <input #min type="number" inputmode="numeric" min="0" data-min [value]="r.cardinality.min" (change)="custom(min.value, max.value)" />
           </label>
-          <label>
+          <label class="sq-field">
             <span>Maximum <small>(empty: no limit)</small></span>
             <input #max type="number" inputmode="numeric" min="1" data-max [value]="r.cardinality.max ?? ''" (change)="custom(min.value, max.value)" />
           </label>
@@ -55,17 +55,11 @@ export type TypeEditing = ReturnType<typeof typeEditing>;
   `,
   styles: `
     :host { display: block; }
-    .field { display: grid; gap: 4px; }
-    .field > span, .range span { font-size: 12px; font-weight: 600; }
-    select, input { width: 100%; box-sizing: border-box; padding: 8px 12px; font-size: 14px; }
-    small { color: var(--sq-ink-500); font-size: 12px; font-weight: 400; }
-    .warn { color: var(--sq-warning); }
-    i { color: var(--sq-danger); font-size: 12px; }
-    code { background: var(--sq-paper-100); padding: 1px 4px; border-radius: 4px; font-size: 12px; }
+    .sq-field > .warn { color: var(--sq-warning); }
+    i { font-style: normal; color: var(--sq-danger); font-size: var(--sq-text-sm); }
     .range { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: end; }
-    .range label { display: grid; gap: 4px; }
     @media (min-width: 901px) {
-      .field { max-width: 520px; }
+      :host > .sq-field { max-width: 520px; }
     }
   `,
 })
@@ -123,16 +117,16 @@ export class ProtoHowMany {
   template: `
     @let r = row();
     @let e = edit();
-    <label class="field">
+    <label class="sq-field gap">
       <span>Label</span>
       <input data-label [value]="r.view.label ?? ''" (change)="e.relabel(r.view.iri, $any($event.target).value)" />
       <small>{{ hints['label'].what }}</small>
     </label>
-    <p class="facts">
+    <p class="sq-hint facts">
       @if (r.view.kind === 'attribute') {
-        Datatype <code>{{ r.view.datatype }}</code> — {{ datatypes[r.view.datatype] }}
+        Datatype <code class="sq-code">{{ r.view.datatype }}</code> — {{ datatypes[r.view.datatype] }}
       } @else {
-        Links to <code>{{ e.localName(r.view.targetTypeIri) }}</code>.
+        Links to <code class="sq-code">{{ e.localName(r.view.targetTypeIri) }}</code>.
       }
       <em>Fixed after creation: changing it would invalidate stored values.</em>
     </p>
@@ -140,24 +134,24 @@ export class ProtoHowMany {
     <sq-proto-how-many class="gap" [row]="r" [edit]="e" />
 
     @if (position()) {
-      <div class="field gap">
+      <div class="sq-field gap">
         <span>{{ hints['order'].title }} <small>(now {{ r.view.order ?? 'not set' }}, {{ place().index + 1 }} of {{ place().count }} on this type)</small></span>
-        <div class="moves">
-          <button type="button" data-move="up" [disabled]="place().index <= 0" (click)="e.move(r, -1)">↑ Earlier</button>
-          <button type="button" data-move="down" [disabled]="place().index < 0 || place().index >= place().count - 1" (click)="e.move(r, 1)">↓ Later</button>
+        <div class="sq-actions">
+          <button type="button" class="sq-btn" data-move="up" [disabled]="place().index <= 0" (click)="e.move(r, -1)">↑ Earlier</button>
+          <button type="button" class="sq-btn" data-move="down" [disabled]="place().index < 0 || place().index >= place().count - 1" (click)="e.move(r, 1)">↓ Later</button>
         </div>
         <small>{{ hints['order'].what }} {{ hints['order'].effect }}</small>
       </div>
     }
 
     @if (r.view.kind === 'attribute') {
-      <label class="toggle">
+      <label class="sq-check toggle">
         <input type="checkbox" data-name [checked]="r.displayLabel" (change)="e.setDisplayLabel(r, $any($event.target).checked)" />
         <span><b>{{ hints['displayLabel'].title }}</b> {{ hints['displayLabel'].what }} {{ hints['displayLabel'].effect }}</span>
       </label>
     }
     @for (flag of flags; track flag) {
-      <label class="toggle">
+      <label class="sq-check toggle">
         <input type="checkbox" [attr.data-flag]="flag" [checked]="r.view[flag]" [disabled]="flag === 'readOnly' && r.view.derivation !== null" (change)="e.setFlag(r, flag, $any($event.target).checked)" />
         <span>
           <b>{{ hints[flag].title }}</b> {{ hints[flag].what }} {{ hints[flag].effect }}
@@ -168,7 +162,7 @@ export class ProtoHowMany {
       </label>
     }
     <aside>
-      <h5>What people will see</h5>
+      <h5 class="sq-label">What people will see</h5>
       <ul>
         @for (line of r.consequences; track line) {
           <li>{{ line }}</li>
@@ -178,26 +172,16 @@ export class ProtoHowMany {
   `,
   styles: `
     :host { display: block; }
-    .field { display: grid; gap: 4px; margin-bottom: 12px; }
-    .field > span { font-size: 12px; font-weight: 600; }
-    .field input { width: 100%; box-sizing: border-box; padding: 8px 12px; font-size: 14px; }
     .gap { margin-bottom: 12px; }
-    small, .facts { color: var(--sq-ink-500); font-size: 12px; font-weight: 400; }
-    .facts { margin: 0 0 12px; }
-    .facts em { display: block; }
-    i { display: block; color: var(--sq-danger); font-size: 12px; }
-    code { background: var(--sq-paper-100); padding: 1px 4px; border-radius: 4px; font-size: 12px; overflow-wrap: anywhere; }
-    .moves { display: flex; gap: 8px; }
-    .moves button { min-height: 36px; padding: 0 12px; border: 1px solid var(--sq-ink-300); border-radius: var(--sq-radius-sm); background: var(--sq-paper-0); color: var(--sq-brand-700); font: inherit; font-size: 13px; cursor: pointer; }
-    .moves button:disabled { color: var(--sq-ink-300); border-color: var(--sq-line); cursor: default; }
-    .toggle { display: grid; grid-template-columns: 20px 1fr; gap: 8px; padding: 8px 0; font-size: 13px; border-top: 1px dashed var(--sq-line); }
-    .toggle b { display: block; color: var(--sq-ink-900); }
-    .toggle span { color: var(--sq-ink-500); }
-    aside { margin-top: 12px; background: var(--sq-paper-100); border-radius: var(--sq-radius-sm); padding: 12px; font-size: 12px; }
-    aside h5 { margin: 0 0 8px; }
+    .facts { margin-bottom: 12px; }
+    .facts em { display: block; font-style: normal; }
+    i { display: block; font-style: normal; color: var(--sq-danger); }
+    .toggle { padding: 8px 0; border-top: 1px solid var(--sq-line); }
+    aside { margin-top: 12px; padding: 12px; border-radius: var(--sq-radius-md); background: var(--sq-paper-100); font-size: var(--sq-text-sm); line-height: 1.5; color: var(--sq-ink-700); }
+    aside h5 { margin: 0 0 4px; }
     ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
     @media (min-width: 901px) {
-      .field { max-width: 520px; }
+      .sq-field { max-width: 520px; }
     }
   `,
 })
@@ -222,15 +206,15 @@ export class ProtoFieldSettings {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let c = card();
-    <div class="card" data-preview>
+    <div class="sq-card card" data-preview>
       <strong>{{ c.title?.sample ?? 'No visible field' }}</strong>
-      <dl>
+      <dl class="sq-kv">
         @for (line of c.lines; track line.iri) {
           <div><dt>{{ line.label }}</dt><dd>{{ line.sample }}</dd></div>
         }
       </dl>
     </div>
-    <p class="facts">
+    <p class="sq-hint facts">
       @if (c.title; as t) {
         The heading is <b>{{ t.label }}</b>, the first visible field; the others follow in field order. Values are examples.
       }
@@ -249,13 +233,10 @@ export class ProtoFieldSettings {
   `,
   styles: `
     :host { display: block; }
-    .card { margin: 0 16px; border: 1px solid var(--sq-line); border-radius: var(--sq-radius-md); padding: 12px; background: var(--sq-paper-0); }
-    dl { margin: 8px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; font-size: 13px; }
-    dt { color: var(--sq-ink-500); font-size: 11px; }
-    dd { margin: 0; overflow-wrap: anywhere; }
-    .facts { margin: 12px 16px; color: var(--sq-ink-500); font-size: 12px; }
-    .facts b { color: var(--sq-ink-900); }
-    .facts i { display: block; color: var(--sq-danger); }
+    .card { margin: 0 16px; }
+    .card dl { margin-top: 8px; }
+    .facts { margin: 12px 16px 0; }
+    .facts i { display: block; font-style: normal; color: var(--sq-danger); }
   `,
 })
 export class ProtoCardPreview {

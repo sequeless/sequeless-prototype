@@ -8,7 +8,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { readClasses } from '@sequeless/rdf';
-import { injectVariant, landingCrumb, SqPrototypeCrumbs, SqPrototypeSwitcher } from '@sequeless/ui-kit';
+import { injectVariant, landingCrumb, SqPageHeader, SqPrototypeSwitcher } from '@sequeless/ui-kit';
 import type { PrototypeVariant } from '@sequeless/ui-kit';
 import { map } from 'rxjs';
 
@@ -26,21 +26,21 @@ const VARIANTS: readonly PrototypeVariant[] = [
 @Component({
   selector: 'sq-type-editor-prototype',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SqTypeEditor, ProtoTypeA, ProtoTypeB, SqPrototypeSwitcher, SqPrototypeCrumbs],
+  imports: [SqTypeEditor, ProtoTypeA, ProtoTypeB, SqPrototypeSwitcher, SqPageHeader],
   template: `
     @if (!variant()) {
       <sq-type-editor />
     } @else if (typeIri(); as iri) {
-      <sq-proto-crumbs [crumbs]="crumbs()" />
+      <sq-page-header [title]="label()" [crumbs]="crumbs()" lead="The fields of this type and how each one behaves for the people using its objects." />
       @if (variant() === 'A') {
         <sq-proto-type-a [typeIri]="iri" />
       } @else {
         <sq-proto-type-b [typeIri]="iri" />
       }
     } @else {
-      <p>Loading the ontology…</p>
+      <p class="sq-hint">Loading the ontology…</p>
     }
-    <div style="height: 72px"></div>
+    <div style="height: 48px"></div>
     <sq-prototype-switcher [variants]="variants" winner="A" question="Admin settings hints" />
   `,
 })
@@ -59,12 +59,12 @@ export class SqTypeEditorPrototype {
     return store ? (readClasses(store).find((c) => c.iri === name || c.iri.endsWith('#' + name) || c.iri.endsWith('/' + name))?.iri ?? null) : null;
   });
 
-  protected readonly crumbs = computed(() => {
+  protected readonly label = computed(() => {
     this.session.revision();
     const store = this.session.store();
-    const label = store ? readClasses(store).find((c) => c.iri === this.typeIri())?.label : null;
-    return [landingCrumb('ontology'), { label: label ?? this.name() }];
+    return (store ? readClasses(store).find((c) => c.iri === this.typeIri())?.label : null) ?? this.name();
   });
+  protected readonly crumbs = computed(() => [landingCrumb('ontology'), { label: this.label() }]);
 
   constructor() {
     void this.session.ensureLoaded();

@@ -1,10 +1,12 @@
 /**
  * PROTOTYPE, throwaway. Question: what should a client-side Turtle editor look like?
- * Two variants of the raw Turtle page, switchable via `?variant=`, on the existing `/ontology/raw` route.
- * With no `variant` parameter the page is the current SqRawTurtlePage, untouched.
+ * Two variants on the existing `/ontology/raw` route. B, plain statements, is the editor and what the route
+ * shows; A, the code editor, is offered from it as "Edit as Turtle" (`?variant=A`). The page as it was is
+ * `?variant=current`.
  */
 import { ChangeDetectionStrategy, Component, computed } from '@angular/core';
-import { injectVariant, landingCrumb, SqPrototypeCrumbs, SqPrototypeSwitcher } from '@sequeless/ui-kit';
+import { RouterLink } from '@angular/router';
+import { injectVariant, landingCrumb, SqPageHeader, SqPrototypeSwitcher } from '@sequeless/ui-kit';
 import type { PrototypeVariant } from '@sequeless/ui-kit';
 
 import { SqRawTurtlePage } from '../raw/raw-turtle-page';
@@ -20,10 +22,20 @@ const VARIANTS: readonly PrototypeVariant[] = [
 @Component({
   selector: 'sq-raw-turtle-prototype',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SqRawTurtlePage, ProtoTurtleA, ProtoTurtleB, SqPrototypeSwitcher, SqPrototypeCrumbs],
+  imports: [SqRawTurtlePage, ProtoTurtleA, ProtoTurtleB, SqPrototypeSwitcher, SqPageHeader, RouterLink],
   template: `
     @if (variant()) {
-      <sq-proto-crumbs [crumbs]="crumbs()" />
+      <sq-page-header
+        [title]="variant() === 'A' ? 'Edit as Turtle' : 'All statements'"
+        [lead]="variant() === 'A' ? 'The schema as one text document, for pasting a schema, adding a type or making many changes at once.' : 'The whole schema, one statement at a time: every type, field, state and rule.'"
+        [crumbs]="crumbs()"
+      >
+        <!-- Two views of the same document: a segmented control, here and on the automation editor. -->
+        <span sqActions class="sq-seg" role="group" aria-label="View">
+          <a [routerLink]="[]" [class.on]="variant() !== 'A'" data-view="statements">Statements</a>
+          <a [routerLink]="[]" [queryParams]="{ variant: 'A' }" [class.on]="variant() === 'A'" data-view="turtle">Edit as Turtle</a>
+        </span>
+      </sq-page-header>
     }
     @switch (variant()) {
       @case ('A') {
@@ -36,7 +48,7 @@ const VARIANTS: readonly PrototypeVariant[] = [
         <sq-raw-turtle-page />
       }
     }
-    <div style="height: 72px"></div>
+    <div style="height: 48px"></div>
     <sq-prototype-switcher [variants]="variants" winner="B" question="Turtle editor" />
   `,
 })

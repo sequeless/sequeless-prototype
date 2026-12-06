@@ -9,39 +9,35 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 
-import { SqImportBar } from '../import-result/import-bar';
+import { SqChangeCard } from './change-card';
 import { ProtoCardPreview, ProtoFieldSettings } from './field-controls';
 import { HINTS, typeEditing } from './hints';
 
 @Component({
   selector: 'sq-proto-type-a',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SqImportBar, RouterLink, ProtoFieldSettings, ProtoCardPreview],
+  imports: [SqChangeCard, RouterLink, ProtoFieldSettings, ProtoCardPreview],
   template: `
-    <div class="notice">
-      <strong>{{ edit.session.dirty() ? 'You have changes that are not imported yet.' : 'No pending changes.' }}</strong>
-      {{ hints['import'].what }} {{ hints['import'].effect }}
-      <sq-import-bar />
-    </div>
+    <sq-change-card />
 
     @if (edit.cls(); as c) {
       <section>
-        <h3>Type</h3>
-        <label class="field">
+        <h2 class="sq-h2">Type</h2>
+        <label class="sq-field">
           <span>Label</span>
           <input [value]="c.label ?? ''" (change)="edit.relabel(c.iri, $any($event.target).value)" />
           <small>{{ hints['typeLabel'].what }} {{ hints['typeLabel'].effect }}</small>
         </label>
-        <p class="facts">
-          API name <code>{{ edit.localName(c.iri) }}</code> · IRI <code>{{ c.iri }}</code> ·
+        <p class="sq-hint facts">
+          API name <code class="sq-code">{{ edit.localName(c.iri) }}</code> · IRI <code class="sq-code">{{ c.iri }}</code> ·
           {{ c.abstract ? 'Abstract: no objects of this type can be created, only of its sub-types.' : 'Concrete: objects can be created.' }}
           <em>The name, abstract flag and super-types are not on this page: change them as statements.</em>
         </p>
-        <a class="jump" data-statements [routerLink]="['/ontology/raw']" [queryParams]="{ thing: c.iri }">See all statements about {{ c.label ?? edit.localName(c.iri) }} ›</a>
+        <a class="sq-link" data-statements [routerLink]="['/ontology/raw']" [queryParams]="{ thing: c.iri }">See all statements about {{ c.label ?? edit.localName(c.iri) }} ›</a>
       </section>
 
       <div class="columns">
-        <details class="preview" open>
+        <details class="sq-card sq-more preview" open>
           <summary>Card preview <small>how one {{ c.label ?? edit.localName(c.iri) }} looks in a list of cards</small></summary>
           @if (edit.card(); as card) {
             <sq-proto-card-preview [card]="card" />
@@ -50,22 +46,22 @@ import { HINTS, typeEditing } from './hints';
 
         <div class="lists">
           <section>
-            <h3>Fields <small>({{ edit.rows().length }} declared on this type)</small></h3>
-            <p class="facts"><b>{{ hints['order'].title }}.</b> Use ↑ and ↓ to move a field. {{ hints['order'].what }} {{ hints['order'].effect }}</p>
+            <h2 class="sq-h2">Fields <small>{{ edit.rows().length }} declared on this type</small></h2>
+            <p class="sq-hint facts"><b>{{ hints['order'].title }}.</b> Use ↑ and ↓ to move a field. {{ hints['order'].what }} {{ hints['order'].effect }}</p>
             @for (row of edit.rows(); track row.view.iri; let i = $index; let last = $last) {
               <details class="prop" [attr.data-prop]="row.name" [attr.open]="row.view.iri === focus() || row.name === focus() ? '' : null">
                 <summary>
                   <span class="who">
                     <strong>{{ row.view.label ?? row.name }}</strong>
-                    <code>{{ row.name }}</code>
+                    <code class="sq-code bare">{{ row.name }}</code>
                     <span class="sentence">{{ row.sentence }} · position {{ row.view.order ?? 'not set' }}{{ row.displayLabel ? ' · names the object' : '' }}</span>
                   </span>
-                  <button type="button" class="move" data-move="up" [disabled]="i === 0" [attr.aria-label]="'Move ' + (row.view.label ?? row.name) + ' up'" (click)="$event.preventDefault(); edit.move(row, -1)">↑</button>
-                  <button type="button" class="move" data-move="down" [disabled]="last" [attr.aria-label]="'Move ' + (row.view.label ?? row.name) + ' down'" (click)="$event.preventDefault(); edit.move(row, 1)">↓</button>
+                  <button type="button" class="sq-btn icon" data-move="up" [disabled]="i === 0" [attr.aria-label]="'Move ' + (row.view.label ?? row.name) + ' up'" (click)="$event.preventDefault(); edit.move(row, -1)">↑</button>
+                  <button type="button" class="sq-btn icon" data-move="down" [disabled]="last" [attr.aria-label]="'Move ' + (row.view.label ?? row.name) + ' down'" (click)="$event.preventDefault(); edit.move(row, 1)">↓</button>
                 </summary>
                 <div class="body">
                   <sq-proto-field-settings [row]="row" [edit]="edit" />
-                  <a class="jump" data-statements [routerLink]="['/ontology/raw']" [queryParams]="{ thing: row.view.iri }">See all statements about {{ row.view.label ?? row.name }} ›</a>
+                  <a class="sq-link jump" data-statements [routerLink]="['/ontology/raw']" [queryParams]="{ thing: row.view.iri }">See all statements about {{ row.view.label ?? row.name }} ›</a>
                 </div>
               </details>
             }
@@ -73,18 +69,18 @@ import { HINTS, typeEditing } from './hints';
 
           @for (group of edit.inherited(); track group.type.iri) {
             <section class="inherited">
-              <h3>From {{ group.label }} <small>({{ group.rows.length }} inherited, read-only here)</small></h3>
-              <p class="facts">
+              <h2 class="sq-h2">From {{ group.label }} <small>{{ group.rows.length }} inherited, read-only here</small></h2>
+              <p class="sq-hint facts">
                 Every {{ c.label ?? edit.localName(c.iri) }} also has these fields, because it is a kind of {{ group.label }}. They are on the card above at their own positions.
-                <a [routerLink]="['/ontology', group.name]">Edit them on {{ group.label }}</a>
+                <a class="sq-link" [routerLink]="['/ontology', group.name]">Edit them on {{ group.label }}</a>
               </p>
               <ul>
                 @for (row of group.rows; track row.view.iri) {
                   <li>
                     <strong>{{ row.view.label ?? row.name }}</strong>
-                    <code>{{ row.name }}</code>
+                    <code class="sq-code bare">{{ row.name }}</code>
                     <span class="sentence">{{ row.sentence }} · position {{ row.view.order ?? 'not set' }}{{ row.view.hidden ? ' · hidden' : '' }}{{ row.displayLabel ? ' · names the object' : '' }}</span>
-                    <a class="jump" [routerLink]="['/ontology/raw']" [queryParams]="{ thing: row.view.iri }">See all statements ›</a>
+                    <a class="sq-link" [routerLink]="['/ontology/raw']" [queryParams]="{ thing: row.view.iri }">See all statements ›</a>
                   </li>
                 }
               </ul>
@@ -95,50 +91,32 @@ import { HINTS, typeEditing } from './hints';
     }
   `,
   styles: `
+    /* Phone first; the wide layout is added at 901px. The look of the parts is the shared component set. */
     :host { display: block; max-width: 1180px; }
-    .notice { background: var(--sq-warning-container); border-radius: var(--sq-radius-md); padding: 12px 16px; margin-bottom: 16px; font-size: 13px; }
-    .notice strong { display: block; }
     section { margin-bottom: 24px; }
-    h3 { margin: 0 0 8px; }
-    h3 small, summary small { font-weight: 400; font-size: 12px; color: var(--sq-ink-500); }
-    .field { display: grid; gap: 4px; margin-bottom: 12px; }
-    .field > span, .range span { font-size: 12px; font-weight: 600; }
-    .field input, .field select { width: 100%; box-sizing: border-box; padding: 8px 12px; font-size: 14px; }
-    small, .facts { color: var(--sq-ink-500); font-size: 12px; }
-    .facts { margin: 0 0 12px; }
-    .facts em, .facts i { display: block; }
-    .facts b { color: var(--sq-ink-900); }
-    i { color: var(--sq-danger); font-size: 12px; }
-    .warn { color: var(--sq-warning); }
-    code { background: var(--sq-paper-100); padding: 1px 4px; border-radius: 4px; font-size: 12px; overflow-wrap: anywhere; }
-
+    section > .sq-h2:first-child { margin-top: 0; }
+    .sq-field { margin-bottom: 12px; }
+    .facts { margin-bottom: 12px; }
+    .facts em { display: block; font-style: normal; }
     .columns { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
-    .preview { border: 1px solid var(--sq-line); border-radius: var(--sq-radius-md); background: var(--sq-paper-50); }
-    .preview > summary { padding: 12px 16px; font-weight: 600; cursor: pointer; }
-    .preview > summary small { display: block; }
-
+    .preview sq-proto-card-preview { display: block; margin: 0 -16px; }
+    /* One field: a card that opens in place, with its move buttons always in reach. */
     .prop { border: 1px solid var(--sq-line); border-radius: var(--sq-radius-md); margin-bottom: 8px; background: var(--sq-paper-0); }
     .prop[open] { border-color: var(--sq-brand-600); }
-    .prop > summary { display: grid; grid-template-columns: minmax(0, 1fr) 36px 36px; gap: 8px; align-items: center; padding: 8px 8px 8px 12px; cursor: pointer; list-style: none; }
+    .prop > summary { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; padding: 8px 8px 8px 16px; cursor: pointer; list-style: none; }
     .prop > summary::-webkit-details-marker { display: none; }
     .who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
-    .sentence { flex-basis: 100%; color: var(--sq-ink-500); font-size: 12px; }
-    .move { width: 36px; height: 36px; padding: 0; border: 1px solid var(--sq-ink-300); border-radius: var(--sq-radius-sm); background: var(--sq-paper-0); color: var(--sq-brand-700); font-size: 16px; cursor: pointer; }
-    .move:disabled { color: var(--sq-ink-300); border-color: var(--sq-line); cursor: default; }
-    .body { padding: 4px 12px 12px; }
-    .jump { display: inline-block; margin-top: 12px; font-size: 13px; font-weight: 500; color: var(--sq-brand-700); text-decoration: none; }
-    .inherited .jump { margin: 0; flex-basis: 100%; font-size: 12px; }
-    section > .jump { margin: 0; }
-    ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
-    .inherited ul { gap: 0; border: 1px solid var(--sq-line); border-radius: var(--sq-radius-md); background: var(--sq-paper-50); }
-    .inherited li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; padding: 8px 12px; }
+    .sentence { flex-basis: 100%; color: var(--sq-ink-500); font-size: var(--sq-text-sm); line-height: 1.5; }
+    .body { padding: 4px 16px 16px; }
+    .jump { display: inline-block; margin-top: 12px; }
+    ul { margin: 0; padding: 0; list-style: none; border: 1px solid var(--sq-line); border-radius: var(--sq-radius-md); background: var(--sq-paper-50); }
+    .inherited li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; padding: 8px 16px; }
     .inherited li + li { border-top: 1px solid var(--sq-line); }
-
+    .inherited li .sq-link { flex-basis: 100%; }
     @media (min-width: 901px) {
       .columns { grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
       .preview { order: 2; position: sticky; top: 16px; }
-      .field { max-width: 520px; }
-      .body { padding: 4px 16px 16px; }
+      .sq-field { max-width: 520px; }
     }
   `,
 })

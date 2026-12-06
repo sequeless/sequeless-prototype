@@ -10,7 +10,7 @@ import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@ang
 import { RouterLink } from '@angular/router';
 import { TypesClient } from '@sequeless/core-api';
 import type { TypeDetailResponse } from '@sequeless/core-api';
-import { injectVariant, PROTO_LANDING_STYLES, SqPrototypeSwitcher } from '@sequeless/ui-kit';
+import { injectVariant, PROTO_LANDING_STYLES, SqPageHeader, SqPrototypeSwitcher } from '@sequeless/ui-kit';
 import type { PrototypeVariant } from '@sequeless/ui-kit';
 import { firstValueFrom } from 'rxjs';
 
@@ -36,32 +36,26 @@ interface Machine {
 @Component({
   selector: 'sq-proto-automation-landing',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [RouterLink, SqPageHeader],
   template: `
-    <header class="lead">
-      <h2>Automation</h2>
-      <p>
-        The rules that move an object from one state to the next: who may do it, under which condition, and what happens
-        by itself on a timer, a change or a signal. Pick a type to read and edit its rules.
-      </p>
-    </header>
+    <sq-page-header title="Automation" lead="The rules that move an object from one state to the next: who may do it, under which condition, and what happens by itself on a timer, a change or a signal. Pick a type to read and edit its rules." />
     @if (loaded()) {
       <div class="grid">
         @for (m of machines(); track m.name) {
-          <article class="card">
+          <article class="sq-card card">
             <div class="chead">
-              <h3><a [routerLink]="['/automation', m.name]">{{ m.label }}</a></h3>
-              <span class="badge accent">state machine</span>
+              <h3 class="sq-h3"><a [routerLink]="['/automation', m.name]">{{ m.label }}</a></h3>
+              <span class="sq-badge accent">state machine</span>
             </div>
-            <dl class="stats">
+            <dl class="sq-stats">
               <div><dt>States</dt><dd>{{ m.states.length }}</dd></div>
               <div><dt>Transitions</dt><dd>{{ m.transitions }}</dd></div>
               <div><dt>By a person</dt><dd>{{ m.manual }}</dd></div>
               <div><dt>Automatic</dt><dd>{{ m.automatic }}</dd></div>
             </dl>
-            <ol class="pills strip" aria-label="States in order">
+            <ol class="tags strip" aria-label="States in order">
               @for (s of m.states; track s.label; let last = $last) {
-                <li class="pill" [class.first]="s.initial" [attr.title]="s.initial ? 'Where a new object starts' : null">{{ s.label }}</li>
+                <li class="sq-badge outline" [class.brand]="s.initial" [attr.title]="s.initial ? 'Where a new object starts' : null">{{ s.label }}</li>
                 @if (!last) {
                   <li class="arrow" aria-hidden="true">→</li>
                 }
@@ -71,29 +65,29 @@ interface Machine {
               New objects start in {{ initial(m) }}.
               {{ m.guarded ? m.guarded + ' of the ' + m.transitions + ' transitions ' + (m.guarded === 1 ? 'has' : 'have') + ' a condition.' : 'No transition has a condition.' }}
             </p>
-            <div class="acts">
-              <a class="act primary" [routerLink]="['/automation', m.name]">Open rules</a>
+            <div class="sq-actions">
+              <a class="sq-btn primary" [routerLink]="['/automation', m.name]">Open rules</a>
             </div>
           </article>
         } @empty {
-          <p class="wait">No type has a state machine yet.</p>
+          <p class="sq-hint">No type has a state machine yet.</p>
         }
       </div>
 
       @if (without().length) {
-        <h3 class="sub">Types without rules</h3>
-        <p class="subnote">
+        <h2 class="sq-h2">Types without rules</h2>
+        <p class="sq-hint">
           These have no state machine, so their objects have no state and nothing happens by itself. One is added in the
           ontology: a state machine that applies to the type, with its states and transitions
           (<a [routerLink]="['/ontology/raw']" [queryParams]="{ variant: 'A' }">Edit as Turtle</a>), then "Review &amp; import".
         </p>
         <div class="grid">
           @for (t of without(); track t.name) {
-            <article class="card quiet">
+            <article class="sq-card quiet card">
               <div class="chead">
-                <h3>{{ t.label }}</h3>
+                <h3 class="sq-h3">{{ t.label }}</h3>
                 @if (t.name === demoType) {
-                  <span class="badge warn">demo rules available</span>
+                  <span class="sq-badge mock">demo rules</span>
                 }
               </div>
               @if (t.name === demoType) {
@@ -101,8 +95,8 @@ interface Machine {
                   No state machine on the server. The rules editor adds a made-up one for {{ t.label }} in this browser only,
                   as an unsaved edit, so there is a richer example to judge. Nothing about it is counted here.
                 </p>
-                <div class="acts">
-                  <a class="act" [routerLink]="['/automation', t.name]">Open the demo rules</a>
+                <div class="sq-actions">
+                  <a class="sq-btn" [routerLink]="['/automation', t.name]">Open the demo rules</a>
                 </div>
               } @else {
                 <p class="line dim">No state machine.</p>
@@ -112,15 +106,14 @@ interface Machine {
         </div>
       }
     } @else {
-      <p class="wait">{{ failed() ? 'The list of types could not be read.' : 'Loading…' }}</p>
+      <p class="sq-hint">{{ failed() ? 'The list of types could not be read.' : 'Loading…' }}</p>
     }
   `,
   styles: [
     PROTO_LANDING_STYLES,
     `
-    .strip .pill.first { border-color: var(--sq-brand-600); background: var(--sq-brand-50); color: var(--sq-brand-700); font-weight: 600; }
+    .strip .sq-badge.brand { border-color: var(--sq-brand-600); font-weight: 600; }
     .arrow { color: var(--sq-ink-300); }
-    .subnote a { color: var(--sq-brand-700); }
     `,
   ],
 })

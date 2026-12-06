@@ -42,7 +42,7 @@ export type SqNoticeKind = 'info' | 'attention' | 'mock' | 'success' | 'error';
   styles: `
     :host { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin: 0 0 12px; padding: 8px 12px; border: 1px solid var(--sq-line); border-radius: var(--sq-radius-md); background: var(--sq-paper-100); color: var(--sq-ink-700); font-size: var(--sq-text-sm); line-height: 1.5; }
     p { flex: 1 1 240px; min-width: 0; margin: 0; }
-    strong { color: var(--sq-ink-900); font-weight: 600; }
+    strong { margin-right: 4px; color: var(--sq-ink-900); font-weight: 600; }
     .sq-badge { margin-right: 4px; }
     :host(.k-attention) { border-color: var(--sq-warning); background: var(--sq-warning-container); color: var(--sq-ink-900); }
     :host(.k-attention) strong { color: var(--sq-warning); }

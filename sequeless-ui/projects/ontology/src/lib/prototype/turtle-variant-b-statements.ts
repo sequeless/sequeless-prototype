@@ -15,7 +15,9 @@ import { DataFactory, Writer } from 'n3';
 
 import { map } from 'rxjs';
 
-import { SqImportBar } from '../import-result/import-bar';
+import { SqNotice } from '@sequeless/ui-kit';
+
+import { SqChangeCard } from './change-card';
 import { OntologySession } from '../session/ontology-session';
 import { ProtoCardPreview, ProtoFieldSettings, ProtoHowMany } from './field-controls';
 import { typeEditing } from './hints';
@@ -96,28 +98,21 @@ interface Choice {
 @Component({
   selector: 'sq-proto-turtle-b',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SqImportBar, RouterLink, NgTemplateOutlet, ProtoHowMany, ProtoFieldSettings, ProtoCardPreview],
+  imports: [SqChangeCard, SqNotice, RouterLink, NgTemplateOutlet, ProtoHowMany, ProtoFieldSettings, ProtoCardPreview],
   host: { '[class.detail-open]': 'current() !== null' },
   template: `
-    <sq-import-bar />
+    <sq-change-card />
 
-    <header class="intro">
-      <p>
-        <strong>The whole schema, one statement at a time.</strong>
-        Every type, field, state and rule is listed here, each with the statements made about it, for example
-        “Person · Label · Person”.
-      </p>
-      <p>
-        <strong>Start here:</strong> find something in the list (try “Person”), choose it, and change a value. Your changes
-        stay in this browser until you press <em>Review &amp; import</em> above; <em>Undo</em> steps back through them.
-      </p>
-    </header>
+    <sq-notice class="intro" kind="info" title="Start here." summary="Find something in the list (try “Person”), choose it, and change a value.">
+      Every type, field, state and rule is listed, each with the statements made about it, for example “Person · Label · Person”.
+      Your changes stay in this browser until you press “Review &amp; import”; “Undo” steps back through them.
+    </sq-notice>
 
     <div class="grid">
       <nav class="list" aria-label="Things in the schema">
-        <input type="search" aria-label="Find a type, field or state" placeholder="Find a type, field or state…" [value]="find()" (input)="find.set($any($event.target).value.trim().toLowerCase())" />
+        <input class="sq-input" type="search" aria-label="Find a type, field or state" placeholder="Find a type, field or state…" [value]="find()" (input)="find.set($any($event.target).value.trim().toLowerCase())" />
         @for (group of groups(); track group.kind) {
-          <h5>{{ group.kind }} <small>{{ group.count }}</small></h5>
+          <h5 class="sq-label">{{ group.kind }} <small>{{ group.count }}</small></h5>
           <ul>
             @for (item of group.items; track item.subject.term.value) {
               <li>
@@ -126,59 +121,59 @@ interface Choice {
                   @if (item.tag) {
                     <span class="tag">{{ item.tag }}</span>
                   }
-                  <code>{{ item.subject.name }}</code>
+                  <code class="sq-code bare">{{ item.subject.name }}</code>
                 </button>
               </li>
             }
           </ul>
         } @empty {
-          <p class="hint">Nothing in the schema matches “{{ find() }}”.</p>
+          <p class="sq-hint none">Nothing in the schema matches “{{ find() }}”.</p>
         }
       </nav>
 
       <main class="detail">
         @if (current(); as c) {
-          <button type="button" class="back" (click)="close()">‹ All things</button>
-          <h3>{{ c.label ?? c.name }} <code>{{ c.name }}</code></h3>
-          <p class="hint">{{ what(c) }}</p>
+          <button type="button" class="sq-back back" (click)="close()">‹ All things</button>
+          <h2 class="sq-h2 thing">{{ c.label ?? c.name }} <code class="sq-code bare">{{ c.name }}</code></h2>
+          <p class="sq-hint">{{ what(c) }}</p>
 
           <div class="jumps">
             @if (c.kind === 'Types') {
-              <a class="btn" data-action="type-editor" [routerLink]="['/ontology', local(c.term.value)]">Open in the type editor ›</a>
+              <a class="sq-btn" data-action="type-editor" [routerLink]="['/ontology', local(c.term.value)]">Open in the type editor ›</a>
             } @else if (fieldRow(); as f) {
-              <a class="btn" data-action="type-editor" [routerLink]="['/ontology', local(contextType())]" [queryParams]="{ field: f.name }">Open in the type editor ›</a>
+              <a class="sq-btn" data-action="type-editor" [routerLink]="['/ontology', local(contextType())]" [queryParams]="{ field: f.name }">Open in the type editor ›</a>
             }
           </div>
 
           @if (fieldRow(); as f) {
-            <section class="panel" data-panel="settings">
-              <h4>Settings <small>the same controls as the type editor, for this field on {{ typeLabel() }}</small></h4>
+            <section class="sq-card panel" data-panel="settings">
+              <h3 class="sq-h3">Settings <small>the same controls as the type editor, for this field on {{ typeLabel() }}</small></h3>
               <sq-proto-field-settings [row]="f" [edit]="edit" [position]="true" />
             </section>
           }
 
           @if (c.kind === 'Types') {
-            <section class="panel" data-panel="fields">
-              <h4>Fields <small>{{ edit.rows().length }} declared on this type; choose one to see its settings and statements</small></h4>
-              <ul class="fields">
+            <section class="sq-card panel" data-panel="fields">
+              <h3 class="sq-h3">Fields <small>{{ edit.rows().length }} declared on this type; choose one to see its settings and statements</small></h3>
+              <ul class="sq-list fields">
                 @for (f of edit.rows(); track f.view.iri) {
                   <li>
                     <button type="button" [attr.data-field]="f.name" (click)="open(f.view.iri)">
-                      <strong>{{ f.view.label ?? f.name }}</strong> <code>{{ f.name }}</code>
+                      <strong>{{ f.view.label ?? f.name }}</strong> <code class="sq-code bare">{{ f.name }}</code>
                       <span>{{ f.sentence }} · position {{ f.view.order ?? 'not set' }}{{ f.displayLabel ? ' · names the object' : '' }}</span>
                     </button>
                   </li>
                 } @empty {
-                  <li class="hint none">No field is declared on this type itself.</li>
+                  <li class="sq-hint none">No field is declared on this type itself.</li>
                 }
               </ul>
               @for (group of edit.inherited(); track group.type.iri) {
-                <h5 class="from">From {{ group.label }} <small>inherited; they are changed on {{ group.label }}</small></h5>
-                <ul class="fields inherited">
+                <h4 class="sq-label from">From {{ group.label }}, inherited; changed on {{ group.label }}</h4>
+                <ul class="sq-list quiet fields">
                   @for (f of group.rows; track f.view.iri) {
                     <li>
                       <button type="button" [attr.data-field]="f.name" (click)="open(f.view.iri)">
-                        <strong>{{ f.view.label ?? f.name }}</strong> <code>{{ f.name }}</code>
+                        <strong>{{ f.view.label ?? f.name }}</strong> <code class="sq-code bare">{{ f.name }}</code>
                         <span>{{ f.sentence }} · position {{ f.view.order ?? 'not set' }}{{ f.view.hidden ? ' · hidden' : '' }}</span>
                       </button>
                     </li>
@@ -192,18 +187,18 @@ interface Choice {
             </section>
           }
 
-          <h4 class="stmts">{{ fieldRow() ? 'Other statements' : 'Statements' }} <small>{{ fieldRow() ? 'what the settings above do not cover' : 'everything the schema says about it' }}</small></h4>
+          <h3 class="sq-h3 stmts">{{ fieldRow() ? 'Other statements' : 'Statements' }} <small>{{ fieldRow() ? 'what the settings above do not cover' : 'everything the schema says about it' }}</small></h3>
           <ul class="rows">
             @for (row of plainRows(); track $index) {
               <ng-container *ngTemplateOutlet="line; context: { $implicit: row, c: c }" />
             } @empty {
-              <li class="hint none">Nothing else is said about it.</li>
+              <li class="sq-hint none">Nothing else is said about it.</li>
             }
           </ul>
           @if (coveredRows().length) {
-            <details class="behind">
+            <details class="sq-card sq-more behind">
               <summary>The {{ coveredRows().length }} {{ coveredRows().length === 1 ? 'statement' : 'statements' }} behind the settings above</summary>
-              <p class="hint">Each setting writes one of these. They are the same thing seen as statements, so changing one here changes the setting.</p>
+              <p class="sq-hint">Each setting writes one of these. They are the same thing seen as statements, so changing one here changes the setting.</p>
               <ul class="rows">
                 @for (row of coveredRows(); track $index) {
                   <ng-container *ngTemplateOutlet="line; context: { $implicit: row, c: c }" />
@@ -211,24 +206,24 @@ interface Choice {
               </ul>
             </details>
           }
-          <p class="hint">× removes a statement. <em>Undo</em> in the bar above brings it back.</p>
+          <p class="sq-hint after">× removes a statement. “Undo” in the change card brings it back.</p>
           @if (undoable(); as name) {
-            <p class="notice" role="status">
+            <sq-notice class="removed" kind="attention" role="status">
               Removed “{{ name }}”.
-              <button type="button" class="btn" data-action="undo-remove" (click)="session.undo()">Undo</button>
-            </p>
+              <button sqNoticeActions type="button" class="sq-btn" data-action="undo-remove" (click)="session.undo()">Undo</button>
+            </sq-notice>
           }
 
           <section class="add">
             @if (adding() === '') {
-              <button type="button" class="btn primary" data-action="add" (click)="startAdding()">+ Add a statement</button>
+              <button type="button" class="sq-btn primary" data-action="add" (click)="startAdding()">+ Add a statement</button>
             } @else if (adding() === 'pick') {
-              <h4>What do you want to say about {{ c.label ?? c.name }}?</h4>
-              <ul class="choices">
+              <h3 class="sq-h3">What do you want to say about {{ c.label ?? c.name }}?</h3>
+              <ul class="sq-list choices">
                 @for (choice of choices(); track choice.iri) {
                   <li>
                     <button type="button" [attr.data-choice]="choice.term" (click)="choose(choice)">
-                      <b>{{ choice.name }}</b> <code>{{ choice.term }}</code>
+                      <b>{{ choice.name }}</b> <code class="sq-code bare">{{ choice.term }}</code>
                       <span>{{ choice.help }}</span>
                     </button>
                   </li>
@@ -240,11 +235,11 @@ interface Choice {
                   </button>
                 </li>
               </ul>
-              <button type="button" class="btn" (click)="stopAdding()">Cancel</button>
+              <button type="button" class="sq-btn" (click)="stopAdding()">Cancel</button>
             } @else if (adding() === 'other') {
-              <h4>Other statement (advanced)</h4>
+              <h3 class="sq-h3">Other statement (advanced)</h3>
               <div class="form">
-                <label>
+                <label class="sq-field">
                   <span>Property</span>
                   <input #p type="text" list="sq-proto-predicates" autocapitalize="off" autocomplete="off" placeholder="for example sq:facet" />
                 </label>
@@ -253,49 +248,49 @@ interface Choice {
                     <option [value]="o"></option>
                   }
                 </datalist>
-                <label>
+                <label class="sq-field">
                   <span>Value</span>
                   <input #v type="text" autocapitalize="off" placeholder="text, 42, true, or a name like ex:Person" (keydown.enter)="addOther(p.value, v.value)" />
                 </label>
-                <p class="hint">A value written as <code>prefix:name</code> is a reference; <code>true</code>, <code>false</code> and whole numbers keep their type; anything else is text.</p>
-                <div class="actions">
-                  <button type="button" class="btn primary" data-action="add-other" (click)="addOther(p.value, v.value)">Add statement</button>
-                  <button type="button" class="btn" (click)="stopAdding()">Cancel</button>
+                <p class="sq-hint">A value written as <code class="sq-code">prefix:name</code> is a reference; <code class="sq-code">true</code>, <code class="sq-code">false</code> and whole numbers keep their type; anything else is text.</p>
+                <div class="sq-actions">
+                  <button type="button" class="sq-btn primary" data-action="add-other" (click)="addOther(p.value, v.value)">Add statement</button>
+                  <button type="button" class="sq-btn" (click)="stopAdding()">Cancel</button>
                 </div>
               </div>
             } @else if (chosen(); as choice) {
-              <h4>{{ choice.name }} <code>{{ choice.term }}</code></h4>
-              <p class="hint">{{ choice.help }}</p>
+              <h3 class="sq-h3">{{ choice.name }} <code class="sq-code bare">{{ choice.term }}</code></h3>
+              <p class="sq-hint">{{ choice.help }}</p>
               <div class="form">
                 @if (choice.control === 'ref') {
-                  <select aria-label="Value" data-new-value (change)="draft.set($any($event.target).value)">
+                  <select class="sq-input" aria-label="Value" data-new-value (change)="draft.set($any($event.target).value)">
                     @for (o of choice.options; track o.value) {
                       <option [value]="o.value" [selected]="o.value === draft()">{{ o.label }}</option>
                     }
                   </select>
                 } @else {
-                  <input aria-label="Value" data-new-value [type]="choice.control === 'number' ? 'number' : 'text'" [value]="draft()" (input)="draft.set($any($event.target).value)" (keydown.enter)="addChosen(choice)" />
+                  <input class="sq-input" aria-label="Value" data-new-value [type]="choice.control === 'number' ? 'number' : 'text'" [value]="draft()" (input)="draft.set($any($event.target).value)" (keydown.enter)="addChosen(choice)" />
                 }
-                <div class="actions">
-                  <button type="button" class="btn primary" data-action="add-chosen" (click)="addChosen(choice)">Add statement</button>
-                  <button type="button" class="btn" (click)="adding.set('pick')">Back</button>
+                <div class="sq-actions">
+                  <button type="button" class="sq-btn primary" data-action="add-chosen" (click)="addChosen(choice)">Add statement</button>
+                  <button type="button" class="sq-btn" (click)="adding.set('pick')">Back</button>
                 </div>
               </div>
             }
             @if (message(); as m) {
-              <p class="error" role="alert">{{ m }}</p>
+              <sq-notice kind="error">{{ m }}</sq-notice>
             }
           </section>
 
           @if (turtle(); as ttl) {
-            <details class="ttl">
+            <details class="sq-card sq-more ttl">
               <summary>Show as Turtle</summary>
-              <p class="hint">The same statements in Turtle, the text format the schema is stored in. It follows your edits.</p>
-              <pre>{{ ttl }}</pre>
+              <p class="sq-hint">The same statements in Turtle, the text format the schema is stored in. It follows your edits.</p>
+              <pre class="sq-pre">{{ ttl }}</pre>
             </details>
           }
         } @else {
-          <div class="empty">
+          <div class="sq-empty">
             <strong>Nothing chosen yet.</strong>
             <p>Choose a type, field or state from the list to see what the schema says about it. Each line is one statement you can change, switch off or remove.</p>
             <p>Not sure where to begin? Open <em>Person</em> and change its label.</p>
@@ -305,23 +300,23 @@ interface Choice {
     </div>
     <ng-template #line let-row let-c="c">
               <li class="row" [attr.data-term]="row.term">
-                <div class="pred"><b>{{ row.name }}</b> <code>{{ row.term }}</code></div>
+                <div class="pred"><b>{{ row.name }}</b> <code class="sq-code bare">{{ row.term }}</code></div>
                 <div class="val">
                   @switch (row.control) {
                     @case ('fixed') {
-                      <span>{{ row.value }}</span> <code>{{ row.secondary }}</code>
+                      <span>{{ row.value }}</span> <code class="sq-code bare">{{ row.secondary }}</code>
                     }
                     @case ('boolean') {
-                      <label class="switch">
+                      <label class="sq-check switch">
                         <input type="checkbox" [checked]="row.value === 'true'" (change)="setLiteral(row.quad, $any($event.target).checked ? 'true' : 'false')" />
                         <span>{{ row.value === 'true' ? 'Yes' : 'No' }}</span>
                       </label>
                     }
                     @case ('number') {
-                      <input type="number" inputmode="decimal" [attr.aria-label]="row.name" [value]="row.value" (change)="setLiteral(row.quad, $any($event.target).value, $any($event.target))" />
+                      <input class="sq-input" type="number" inputmode="decimal" [attr.aria-label]="row.name" [value]="row.value" (change)="setLiteral(row.quad, $any($event.target).value, $any($event.target))" />
                     }
                     @case ('ref') {
-                      <select [attr.aria-label]="row.name" (change)="setReference(row.quad, $any($event.target).value)">
+                      <select class="sq-input" [attr.aria-label]="row.name" (change)="setReference(row.quad, $any($event.target).value)">
                         @for (o of row.options; track o.value) {
                           <option [value]="o.value" [selected]="o.value === row.quad.object.value">{{ o.label }}</option>
                         }
@@ -333,7 +328,7 @@ interface Choice {
                           <strong>{{ row.how ? 'A rule for ' + (row.how.view.label ?? row.how.name) + ' on this type' : n.summary }}</strong>
                           @if (row.how; as r) {
                             <sq-proto-how-many [row]="r" [edit]="edit" [compact]="true" />
-                            <p class="hint">
+                            <p class="sq-hint">
                               The same control as in the type editor: it rewrites this rule for {{ c.label ?? c.name }}. “Optional list” removes
                               the rule, because that is what a field is without one.
                             </p>
@@ -341,7 +336,7 @@ interface Choice {
                             <ul>
                               @for (line of n.lines; track $index) {
                                 <li [style.padding-left.px]="line.depth * 16">
-                                  <span>{{ line.name }}</span> <code>{{ line.term }}</code>
+                                  <span>{{ line.name }}</span> <code class="sq-code bare">{{ line.term }}</code>
                                   @if (line.value) {
                                     <span class="nv">{{ line.value }}</span>
                                   }
@@ -349,10 +344,10 @@ interface Choice {
                               }
                             </ul>
                             @if (n.where; as w) {
-                              <p class="hint">
+                              <p class="sq-hint">
                                 {{ w.note }}
                                 @if (w.link.length) {
-                                  <a [routerLink]="w.link" [queryParams]="w.query" data-where>{{ w.text }} ›</a>
+                                  <a class="sq-link" [routerLink]="w.link" [queryParams]="w.query" data-where>{{ w.text }} ›</a>
                                 }
                               </p>
                             }
@@ -361,35 +356,32 @@ interface Choice {
                       }
                     }
                     @default {
-                      <input type="text" [attr.aria-label]="row.name" [value]="row.value" (change)="setLiteral(row.quad, $any($event.target).value, $any($event.target))" />
+                      <input class="sq-input" type="text" [attr.aria-label]="row.name" [value]="row.value" (change)="setLiteral(row.quad, $any($event.target).value, $any($event.target))" />
                     }
                   }
                 </div>
                 @if (row.control !== 'fixed') {
-                  <button type="button" class="del" [attr.aria-label]="'Remove the statement ' + row.name" title="Remove this statement" (click)="remove(row)">×</button>
+                  <button type="button" class="sq-btn quiet danger icon del" [attr.aria-label]="'Remove the statement ' + row.name" title="Remove this statement" (click)="remove(row)">×</button>
                 }
               </li>
     </ng-template>
   `,
   styles: `
+    /* Phone first: a list, then a detail; side by side from 901px. The look of the parts is the shared component set. */
     :host { display: block; }
-    .intro { margin: 16px 0; padding: 12px 16px; border-radius: var(--sq-radius-md); background: var(--sq-brand-50); font-size: 13px; }
-    .intro p { margin: 0; }
-    .intro p + p { margin-top: 8px; }
     .grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
-    code { font-family: var(--sq-font-mono); font-size: 11px; color: var(--sq-ink-500); overflow-wrap: anywhere; }
-    .hint { margin: 8px 0 0; color: var(--sq-ink-500); font-size: 12px; }
+    .none { padding: 12px; }
 
-    .list input { width: 100%; box-sizing: border-box; padding: 8px 12px; }
-    h5 { margin: 16px 0 4px; padding: 0 12px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--sq-ink-500); }
-    h5 small { font-weight: 400; }
+    .list h5 { margin: 16px 0 4px; padding: 0 12px; }
+    .list h5 small { font-weight: 400; }
     ul { list-style: none; margin: 0; padding: 0; }
+    /* The things of the schema: a navigation list, the chosen one in the brand tint. */
     .item { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; width: 100%; min-height: 44px; box-sizing: border-box; padding: 8px 12px; border: 0; border-radius: var(--sq-radius-sm); background: none; color: var(--sq-ink-900); font: inherit; text-align: left; cursor: pointer; }
     .item.child { padding-left: 28px; }
     .item .label { font-weight: 600; }
     .item.child .label { font-weight: 400; }
     .item code { flex-basis: 100%; }
-    .tag { font-size: 11px; color: var(--sq-ink-500); }
+    .tag { font-size: var(--sq-text-xs); color: var(--sq-ink-500); }
     .item:hover { background: var(--sq-brand-50); }
     .item.on, .item.on:hover { background: var(--sq-brand-100); color: var(--sq-brand-700); }
     .item.on code { color: var(--sq-brand-700); }
@@ -397,86 +389,60 @@ interface Choice {
     .detail { display: none; min-width: 0; }
     :host(.detail-open) .detail { display: block; }
     :host(.detail-open) .list, :host(.detail-open) .intro { display: none; }
-    .back { border: 0; background: none; color: var(--sq-brand-700); font: inherit; font-weight: 600; padding: 8px 8px 8px 0; margin-top: 8px; cursor: pointer; }
-    h3 { margin: 8px 0 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
-    h3 code { font-weight: 400; font-size: 12px; }
-    /* Stays in view above the variant switcher, wherever in a long list the statement was removed. */
-    .notice { position: sticky; bottom: 104px; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 0 0; padding: 8px 12px; border-radius: var(--sq-radius-sm); background: var(--sq-warning-container); box-shadow: 0 2px 8px rgb(0 0 0 / 12%); font-size: 13px; }
-
-    .rows { margin-top: 16px; border-bottom: 1px solid var(--sq-line); }
-    .row { display: grid; grid-template-columns: minmax(0, 1fr) 36px; gap: 4px 8px; padding: 12px 0; border-top: 1px solid var(--sq-line); align-items: center; }
-    .pred { grid-column: 1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; font-size: 13px; }
-    .val > code, .nested li code, .choices code, .add h4 code { margin-left: 8px; }
-    .val { grid-column: 1; min-width: 0; }
-    .del { grid-column: 2; grid-row: 1 / span 2; align-self: start; width: 36px; height: 36px; border: 0; border-radius: var(--sq-radius-sm); background: none; color: var(--sq-ink-500); font-size: 18px; cursor: pointer; }
-    .del:hover { background: var(--sq-danger-container); color: var(--sq-danger); }
-    .val input[type='text'], .val input[type='number'], .val select, .form input, .form select { width: 100%; box-sizing: border-box; padding: 8px 12px; }
-    .val input[type='number'] { max-width: 160px; }
-    .switch { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; cursor: pointer; }
-    .switch input { width: 20px; height: 20px; margin: 0; }
-    .nested { padding: 8px 12px; border-radius: var(--sq-radius-sm); background: var(--sq-paper-100); font-size: 13px; }
-    .nested li { padding-top: 4px; padding-bottom: 4px; color: var(--sq-ink-700); }
-    .nested .nv { display: block; color: var(--sq-ink-900); overflow-wrap: anywhere; }
-
-    .nested.live { background: var(--sq-brand-50); display: grid; gap: 8px; }
-    .nested.live .hint { margin: 0; }
-    /* Said once, on the first rule; the ones after it are the same control. */
-    .row:has(.live) ~ .row .live .hint { display: none; }
-    .nested a, .jumps a { color: var(--sq-brand-700); font-weight: 500; }
+    .thing { margin: 0 0 4px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
     .jumps { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-    .jumps .btn { display: inline-flex; align-items: center; text-decoration: none; font-size: 13px; }
-    .panel { margin-top: 16px; padding: 16px; border: 1px solid var(--sq-line); border-radius: var(--sq-radius-md); background: var(--sq-paper-0); }
-    h4 { margin: 0 0 12px; font-size: 14px; }
-    h4 small, .from small, .preview summary small { display: block; font-size: 12px; font-weight: 400; color: var(--sq-ink-500); }
-    h4.stmts { margin: 24px 0 0; }
-    h4.stmts + .rows { margin-top: 8px; }
-    .fields { border: 1px solid var(--sq-line); border-radius: var(--sq-radius-sm); }
-    .fields li + li { border-top: 1px solid var(--sq-line); }
-    .fields button { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; width: 100%; min-height: 44px; box-sizing: border-box; padding: 8px 12px; border: 0; background: none; color: var(--sq-ink-900); font: inherit; text-align: left; cursor: pointer; }
-    .fields button:hover { background: var(--sq-brand-50); }
-    .fields button span { flex-basis: 100%; font-size: 12px; color: var(--sq-ink-500); }
-    .fields.inherited { background: var(--sq-paper-50); }
-    .from { margin: 16px 0 4px; padding: 0; text-transform: none; letter-spacing: 0; font-size: 13px; color: var(--sq-ink-900); }
-    .none { padding: 12px; margin: 0; }
+    .panel { margin-top: 16px; }
+    .from { margin: 16px 0 4px; }
     .preview { margin: 16px -16px -16px; border-top: 1px solid var(--sq-line); }
-    .preview summary { padding: 12px 16px; font-size: 13px; font-weight: 600; cursor: pointer; }
-    .behind { margin-top: 12px; border: 1px solid var(--sq-line); border-radius: var(--sq-radius-md); padding: 0 12px; }
-    .behind summary { padding: 12px 0; font-size: 13px; font-weight: 600; cursor: pointer; }
-    .behind .hint { margin: 0 0 4px; }
-    .behind .rows { margin-top: 8px; border-bottom: 0; }
+    .preview summary { padding: 12px 16px; font-size: var(--sq-text-sm); font-weight: 600; cursor: pointer; }
+    .preview summary small { display: block; font-weight: 400; color: var(--sq-ink-500); }
+    .preview[open] { padding-bottom: 16px; }
+    .stmts { margin: 24px 0 0; }
+    .after { margin-top: 8px; }
+    /* Stays in view wherever in a long list the statement was removed. */
+    .removed { position: sticky; bottom: 16px; z-index: 1; margin-top: 12px; box-shadow: var(--sq-shadow-2); }
+
+    /* One statement: what is said, then its value with the control that fits, then remove. */
+    .rows { margin-top: 8px; border-bottom: 1px solid var(--sq-line); }
+    .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; padding: 12px 0; border-top: 1px solid var(--sq-line); align-items: center; }
+    .pred { grid-column: 1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; font-size: var(--sq-text-sm); }
+    .val { grid-column: 1; min-width: 0; }
+    .val > code { margin-left: 8px; }
+    .del { grid-column: 2; grid-row: 1 / span 2; align-self: start; font-size: 18px; }
+    .val input[type='number'] { max-width: 160px; }
+    .switch { display: inline-grid; align-items: center; min-height: 40px; }
+    .nested { padding: 8px 12px; border-radius: var(--sq-radius-sm); background: var(--sq-paper-100); font-size: var(--sq-text-sm); }
+    .nested li { padding-top: 4px; padding-bottom: 4px; color: var(--sq-ink-700); }
+    .nested li code { margin-left: 8px; }
+    .nested .nv { display: block; color: var(--sq-ink-900); overflow-wrap: anywhere; }
+    .nested .sq-hint { margin-top: 8px; }
+    .nested.live { background: var(--sq-brand-50); display: grid; gap: 8px; }
+    .nested.live .sq-hint { margin: 0; }
+    /* Said once, on the first rule; the ones after it are the same control. */
+    .row:has(.live) ~ .row .live .sq-hint { display: none; }
+    .behind { margin-top: 12px; }
+    .behind .rows { border-bottom: 0; }
 
     .add { margin-top: 16px; }
-    .add h4 { margin: 0 0 8px; font-size: 14px; }
-    .btn { min-height: 36px; padding: 8px 12px; border: 1px solid var(--sq-ink-300); border-radius: var(--sq-radius-sm); background: var(--sq-paper-0); color: var(--sq-ink-900); font: inherit; white-space: nowrap; cursor: pointer; }
-    .btn.primary { border-color: var(--sq-brand-600); background: var(--sq-brand-600); color: var(--mat-sys-on-primary, #fff); font-weight: 600; }
-    .choices { display: grid; gap: 8px; margin-bottom: 12px; }
-    .choices button { display: block; width: 100%; padding: 8px 12px; border: 1px solid var(--sq-line); border-radius: var(--sq-radius-sm); background: var(--sq-paper-0); color: var(--sq-ink-900); font: inherit; text-align: left; cursor: pointer; }
-    .choices button:hover { border-color: var(--sq-brand-600); }
-    .choices span { display: block; margin-top: 4px; color: var(--sq-ink-500); font-size: 12px; }
+    .choices { margin-bottom: 12px; }
+    .choices button { display: block; }
+    .choices button span { display: block; margin-top: 4px; }
     .form { display: grid; gap: 12px; max-width: 520px; }
-    .form label { display: grid; gap: 4px; }
-    .form label span { font-size: 12px; font-weight: 600; }
-    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
-    .error { margin: 12px 0 0; color: var(--sq-danger); font-size: 13px; }
-
-    .ttl { margin-top: 24px; border: 1px solid var(--sq-line); border-radius: var(--sq-radius-md); }
-    .ttl summary { padding: 12px 16px; font-weight: 600; cursor: pointer; }
-    .ttl .hint { margin: 0; padding: 0 16px 12px; }
-    pre { margin: 0; padding: 12px 16px; border-radius: 0 0 var(--sq-radius-md) var(--sq-radius-md); background: var(--sq-code-bg); color: var(--sq-code-fg); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
-    .empty { padding: 24px; border: 1px dashed var(--sq-ink-300); border-radius: var(--sq-radius-md); color: var(--sq-ink-700); font-size: 13px; }
-    .empty p { margin: 8px 0 0; }
+    .add sq-notice { margin: 12px 0 0; }
+    .ttl { margin-top: 24px; }
+    .ttl .sq-hint { margin-bottom: 12px; }
 
     @media (min-width: 901px) {
       .grid { grid-template-columns: 300px minmax(0, 1fr); gap: 24px; align-items: start; }
       .list { position: sticky; top: 16px; max-height: calc(100vh - 140px); overflow-y: auto; padding-right: 12px; border-right: 1px solid var(--sq-line); }
       .detail, :host(.detail-open) .detail { display: block; max-width: 760px; }
-      :host(.detail-open) .list, :host(.detail-open) .intro { display: block; }
+      :host(.detail-open) .list { display: block; }
+      :host(.detail-open) .intro { display: flex; }
       .back { display: none; }
-      h3 { margin-top: 0; }
       .item { min-height: 36px; padding: 4px 12px; }
       .item.child { padding-left: 28px; }
       .item code { flex-basis: auto; margin-left: auto; }
-      .row { grid-template-columns: 220px minmax(0, 1fr) 36px; gap: 12px; }
+      .row { grid-template-columns: 220px minmax(0, 1fr) auto; gap: 12px; }
       .pred { display: grid; gap: 4px; }
       .val { grid-column: 2; }
       .del { grid-column: 3; grid-row: 1; align-self: center; }
