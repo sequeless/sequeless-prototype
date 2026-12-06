@@ -51,6 +51,8 @@
   .sq-btn.danger:hover:not(:disabled) { border-color: var(--sq-danger); background: var(--sq-danger-container); }
   .sq-btn.quiet.danger { border-color: transparent; background: none; }
   .sq-btn.icon { width: 40px; padding: 0; font-size: 16px; }
+  // Inside a line of text or a dense row: "clear", "clear all".
+  .sq-btn.sm { min-height: 28px; padding: 0 8px; font-size: var(--sq-text-xs); }
   .sq-btn.block { display: flex; width: 100%; }
   .sq-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   // The way back out of a phone sheet or detail view.

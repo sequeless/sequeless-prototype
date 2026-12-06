@@ -3,7 +3,7 @@
  * reads top to bottom as When / Only if / Then, with each blank an inline control.
  */
 import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core';
-import { SqImportBar } from '@sequeless/ontology';
+import { SqChangeCard } from '@sequeless/ontology';
 
 import { ACTIONS, automationEditing, joinDuration, splitDuration, TRIGGERS } from './automation-editing';
 import type { ActionKind, Rule } from './automation-editing';
@@ -12,24 +12,24 @@ import { demoData } from './demo-data';
 @Component({
   selector: 'sq-proto-automation-a',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SqImportBar],
+  imports: [SqChangeCard],
   template: `
-    <sq-import-bar />
+    <sq-change-card />
     @if (edit.machine(); as m) {
       <div class="states">
         @for (s of m.states; track s.iri) {
-          <span class="state" [class.initial]="s.iri === m.initialStateIri">
+          <span class="sq-badge outline" [class.brand]="s.iri === m.initialStateIri">
             {{ s.label }} <b>{{ demo.count(s.iri) }}</b>
           </span>
         }
-        <small>{{ typeName() }} objects in each state{{ demo.statesMocked() ? ' (mock: derived from each task’s status)' : ' (from the server)' }}</small>
+        <small class="sq-hint">{{ typeName() }} objects in each state{{ demo.statesMocked() ? ' (mock: derived from each task’s status)' : ' (from the server)' }}</small>
       </div>
       @for (rule of edit.rules(); track rule.key) {
-        <article [class.auto]="rule.trigger.kind !== 'USER_ACTION'">
+        <article class="sq-card" [class.auto]="rule.trigger.kind !== 'USER_ACTION'">
           <header>
             <input class="name" [value]="rule.name ?? ''" (change)="edit.rename(rule, $any($event.target).value)" title="The name shown on the button and used in the API" />
-            <span class="tag">{{ rule.trigger.kind === 'USER_ACTION' ? 'manual' : 'automatic' }}</span>
-            <button type="button" class="x" title="Delete this rule" (click)="edit.removeRule(rule)">Delete</button>
+            <span class="sq-badge" [class.accent]="rule.trigger.kind !== 'USER_ACTION'">{{ rule.trigger.kind === 'USER_ACTION' ? 'manual' : 'automatic' }}</span>
+            <button type="button" class="sq-btn quiet danger x" title="Delete this rule" (click)="edit.removeRule(rule)">Delete</button>
           </header>
 
           <p>
@@ -72,7 +72,7 @@ import { demoData } from './demo-data';
               }
             }
           </p>
-          <small>{{ help(rule) }}</small>
+          <small class="sq-hint help">{{ help(rule) }}</small>
 
           <p>
             <b>Only if</b>
@@ -91,7 +91,7 @@ import { demoData } from './demo-data';
             <b>Otherwise say</b>
             <input #msg class="wide" placeholder="The message people see when the condition is not met" [value]="rule.guardMessage ?? ''" (change)="edit.setGuard(rule, g.value, msg.value)" />
           </p>
-          <small>A JEXL expression. It is checked by the server when the rule runs, not here; a typo shows up only then.</small>
+          <small class="sq-hint help">A JEXL expression. It is checked by the server when the rule runs, not here; a typo shows up only then.</small>
 
           <p>
             <b>Then</b> move it to
@@ -105,35 +105,37 @@ import { demoData } from './demo-data';
           <ol>
             @for (a of rule.actions; track $index) {
               <li>
-                <span class="kind">{{ a.label }}</span> {{ a.summary }}
-                <button type="button" class="x" (click)="edit.removeAction(rule, $index)">remove</button>
+                <span class="sq-badge">{{ a.label }}</span> {{ a.summary }}
+                <button type="button" class="sq-btn quiet danger x" (click)="edit.removeAction(rule, $index)">Remove</button>
               </li>
             }
           </ol>
           @if (adding() === rule.key) {
             <form class="add" (submit)="$event.preventDefault(); add(rule, $any($event.target))">
-              <select name="kind" [value]="kind()" (change)="kind.set($any($event.target).value)">
+              <select class="sq-input" name="kind" aria-label="Kind of action" [value]="kind()" (change)="kind.set($any($event.target).value)">
                 @for (a of actions; track a.kind) {
                   <option [value]="a.kind">{{ a.label }}</option>
                 }
               </select>
               @for (f of fields(); track f.key) {
-                <label>{{ f.label }} <input [name]="f.key" [placeholder]="f.hint" /></label>
+                <label class="sq-field"><span>{{ f.label }}</span><input [name]="f.key" [placeholder]="f.hint" /></label>
               }
-              <button type="submit">Add</button>
-              <button type="button" (click)="adding.set('')">Cancel</button>
+              <div class="sq-actions">
+                <button type="submit" class="sq-btn primary">Add action</button>
+                <button type="button" class="sq-btn" (click)="adding.set('')">Cancel</button>
+              </div>
             </form>
           } @else {
-            <button type="button" class="plus" (click)="adding.set(rule.key)">+ Add an action</button>
+            <button type="button" class="sq-btn plus" (click)="adding.set(rule.key)">+ Add an action</button>
           }
           <details class="runs">
             <summary>
-              <span class="mocktag">mock</span> {{ demo.runSummary(rule) }}
+              <span class="sq-badge mock">mock</span> {{ demo.runSummary(rule) }}
               @if (demo.waiting(rule); as n) {
                 · {{ n }} waiting on this timer
               }
             </summary>
-            <p class="madeup">The API has no run history or timer list yet (issue #281), so these are made up, on every type.</p>
+            <p class="sq-hint madeup">The API has no run history or timer list yet (issue #281), so these are made up, on every type.</p>
             <ul>
               @for (r of demo.runs(rule); track $index) {
                 <li [class]="r.outcome"><time>{{ r.ago }}</time><b>{{ r.object }}</b><span>{{ r.detail }}</span></li>
@@ -142,66 +144,61 @@ import { demoData } from './demo-data';
           </details>
         </article>
       }
-      <button type="button" class="plus big" (click)="edit.addRule()">+ New rule</button>
+      <button type="button" class="sq-btn big" (click)="edit.addRule()">+ New rule</button>
     } @else {
-      <p>This type has no state machine yet. One has to be declared in Turtle first (sq:StateMachine with sq:appliesTo).</p>
+      <p class="sq-empty">This type has no state machine yet. One has to be declared in Turtle first (sq:StateMachine with sq:appliesTo).</p>
     }
   `,
   styles: `
-    .states { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0 4px; }
-    .states .state { border: 1px solid var(--sq-line); background: var(--sq-paper-0); border-radius: var(--sq-radius-pill); padding: 5px 12px; font-size: 13px; }
-    .states .state.initial { border-width: 2px; }
-    .states .state b { min-width: 0; display: inline; color: var(--sq-ink-900); margin-left: 4px; font-size: 13px; text-transform: none; letter-spacing: 0; flex-basis: auto; }
-    .states small { margin: 0; flex-basis: 100%; }
-    .runs { margin-top: 12px; border-top: 1px dashed var(--sq-line); padding-top: 8px; font-size: 12px; color: var(--sq-ink-700); }
-    .runs summary { cursor: pointer; }
-    .mocktag { background: var(--sq-warning-container); color: var(--sq-warning); border-radius: 4px; padding: 1px 6px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; }
-    .runs .madeup { margin: 8px 0 0; line-height: 1.5; display: block; color: var(--sq-ink-500); }
-    .runs ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
-    .runs li { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 0 10px; padding: 6px 8px; border-radius: 6px; border-left: 3px solid var(--sq-success); background: var(--sq-paper-100); }
-    .runs li.refused { border-left-color: var(--sq-warning); }
-    .runs li.failed { border-left-color: var(--sq-danger); }
-    .runs li b { min-width: 0; color: var(--sq-ink-900); display: inline; font-size: 12px; text-transform: none; letter-spacing: 0; flex-basis: auto; }
-    .runs li span { grid-column: 2; color: var(--sq-ink-500); }
-    .runs time { color: var(--sq-ink-500); grid-row: span 2; }
+    /* Every rule is a card that reads When / Only if / Then. The look of the parts is the shared component set. */
     :host { display: block; max-width: 900px; }
-    article { border: 1px solid var(--mat-sys-outline-variant); border-left: 5px solid var(--mat-sys-outline); border-radius: 10px; padding: 12px 16px; margin: 12px 0; }
-    article.auto { border-left-color: var(--mat-sys-tertiary); }
-    header { display: flex; align-items: center; gap: 10px; }
-    .name { font-size: 17px; font-weight: 600; border: 0; border-bottom: 1px dashed var(--mat-sys-outline); background: transparent; width: 200px; }
-    .tag { font-size: 11px; background: var(--mat-sys-surface-container); border-radius: 999px; padding: 2px 8px; }
-    .auto .tag { background: var(--mat-sys-tertiary-container); }
-    .x { margin-left: auto; border: 0; background: none; color: var(--mat-sys-error); cursor: pointer; font-size: 12px; }
-    p { margin: 10px 0 2px; line-height: 2; }
-    b { display: inline-block; min-width: 96px; color: var(--mat-sys-primary); }
-    small { display: block; margin-left: 100px; color: var(--mat-sys-on-surface-variant); font-size: 12px; }
-    select, input { padding: 4px 6px; font-size: 14px; border: 1px solid var(--mat-sys-outline); border-radius: 6px; background: var(--mat-sys-surface-container-lowest); }
+    .states { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 4px; }
+    .states .sq-badge b { margin-left: 4px; }
+    .states .sq-badge.brand { border-color: var(--sq-brand-600); }
+    .states small { flex-basis: 100%; }
+    article { margin: 12px 0; border-left: 4px solid var(--sq-ink-300); }
+    article.auto { border-left-color: var(--sq-accent-600); }
+    header { display: flex; align-items: center; gap: 8px; }
+    .name { width: 200px; padding: 4px 0; border: 0; border-bottom: 1px dashed var(--sq-ink-300); border-radius: 0; background: transparent; font: 600 var(--sq-text-h3) / 1.3 var(--sq-font-brand); }
+    .x { margin-left: auto; }
+    p { margin: 12px 0 4px; line-height: 2; }
+    p > b { display: inline-block; min-width: 96px; color: var(--sq-brand-700); }
+    .help { display: block; margin-left: 100px; }
+    p select, p input { padding: 4px 8px; font-size: var(--sq-text-md); }
     .num { width: 64px; }
     .wide { width: calc(100% - 120px); box-sizing: border-box; }
     .mono { font-family: var(--sq-font-mono); }
-    .chips { margin-left: 100px; display: flex; flex-wrap: wrap; gap: 4px; font-size: 11px; align-items: center; color: var(--mat-sys-on-surface-variant); }
-    .chips button { border: 0; background: var(--mat-sys-secondary-container); border-radius: 999px; padding: 2px 8px; cursor: pointer; font: 11px var(--sq-font-mono); font-variant-ligatures: none; }
-    .chips .op { background: var(--mat-sys-surface-container-high); }
-    ol { margin: 4px 0 4px 100px; padding-left: 18px; }
-    li { padding: 2px 0; display: flex; gap: 8px; align-items: baseline; }
-    .kind { font-size: 11px; background: var(--mat-sys-surface-container-high); border-radius: 4px; padding: 1px 6px; }
-    .plus { margin-left: 100px; border: 1px dashed var(--mat-sys-outline); background: none; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
-    .plus.big { margin: 8px 0; padding: 10px 16px; }
-    .add { margin-left: 100px; display: grid; gap: 6px; max-width: 520px; background: var(--mat-sys-surface-container-low); padding: 10px; border-radius: 8px; }
-    .add label { display: grid; font-size: 12px; gap: 2px; }
+    /* Names and operators to drop into the condition. */
+    .chips { margin-left: 100px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: var(--sq-text-xs); color: var(--sq-ink-500); }
+    .chips button { min-height: 24px; padding: 0 8px; border: 0; border-radius: var(--sq-radius-pill); background: var(--sq-brand-100); color: var(--sq-brand-700); font: 11px var(--sq-font-mono); font-variant-ligatures: none; cursor: pointer; }
+    .chips .op { background: var(--sq-paper-200); color: var(--sq-ink-700); }
+    ol { margin: 4px 0 4px 100px; padding-left: 16px; }
+    ol li { padding: 4px 0; }
+    ol li .x { vertical-align: middle; }
+    .plus { margin-left: 100px; }
+    .big { margin: 8px 0; }
+    .add { margin-left: 100px; display: grid; gap: 12px; max-width: 520px; padding: 12px; border-radius: var(--sq-radius-md); background: var(--sq-paper-100); }
+    .runs { margin-top: 12px; border-top: 1px solid var(--sq-line); padding-top: 8px; font-size: var(--sq-text-sm); color: var(--sq-ink-700); }
+    .runs summary { cursor: pointer; }
+    .runs .madeup { margin: 8px 0 0; }
+    .runs ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
+    .runs li { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 0 12px; padding: 8px 12px; border-radius: var(--sq-radius-sm); border-left: 3px solid var(--sq-success); background: var(--sq-paper-100); }
+    .runs li.refused { border-left-color: var(--sq-warning); }
+    .runs li.failed { border-left-color: var(--sq-danger); }
+    .runs li b { color: var(--sq-ink-900); }
+    .runs li span { grid-column: 2; color: var(--sq-ink-500); }
+    .runs time { color: var(--sq-ink-500); grid-row: span 2; }
     @media (max-width: 900px) {
-      article { padding: 12px; }
       header { flex-wrap: wrap; }
       .name { width: auto; flex: 1; min-width: 0; }
-      p { line-height: 1.5; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-      b { min-width: 0; flex-basis: 100%; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
-      small, .chips, ol, .plus, .add { margin-left: 0; }
-      select, input { max-width: 100%; }
+      p { line-height: 1.5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+      p > b { min-width: 0; flex-basis: 100%; font: 600 var(--sq-text-xs) / 1.5 var(--sq-font-body); text-transform: uppercase; letter-spacing: 0.05em; }
+      .help, .chips, ol, .plus, .add { margin-left: 0; }
+      p select, p input { max-width: 100%; min-height: 40px; }
       .wide { width: 100%; }
       .num { width: 88px; flex: none; }
       .chips { flex-wrap: nowrap; overflow-x: auto; padding: 4px 0; white-space: nowrap; }
-      .chips button { flex: none; padding: 6px 10px; }
-      li { flex-wrap: wrap; }
+      .chips button { flex: none; min-height: 32px; padding: 0 12px; }
     }
   `,
 })
