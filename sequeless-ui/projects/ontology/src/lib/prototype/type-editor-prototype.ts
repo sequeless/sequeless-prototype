@@ -8,7 +8,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { readClasses } from '@sequeless/rdf';
-import { injectVariant, SqPrototypeSwitcher } from '@sequeless/ui-kit';
+import { injectVariant, landingCrumb, SqPrototypeCrumbs, SqPrototypeSwitcher } from '@sequeless/ui-kit';
 import type { PrototypeVariant } from '@sequeless/ui-kit';
 import { map } from 'rxjs';
 
@@ -26,11 +26,12 @@ const VARIANTS: readonly PrototypeVariant[] = [
 @Component({
   selector: 'sq-type-editor-prototype',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SqTypeEditor, ProtoTypeA, ProtoTypeB, SqPrototypeSwitcher],
+  imports: [SqTypeEditor, ProtoTypeA, ProtoTypeB, SqPrototypeSwitcher, SqPrototypeCrumbs],
   template: `
     @if (!variant()) {
       <sq-type-editor />
     } @else if (typeIri(); as iri) {
+      <sq-proto-crumbs [crumbs]="crumbs()" />
       @if (variant() === 'A') {
         <sq-proto-type-a [typeIri]="iri" />
       } @else {
@@ -56,6 +57,13 @@ export class SqTypeEditorPrototype {
     const store = this.session.store();
     const name = this.name();
     return store ? (readClasses(store).find((c) => c.iri === name || c.iri.endsWith('#' + name) || c.iri.endsWith('/' + name))?.iri ?? null) : null;
+  });
+
+  protected readonly crumbs = computed(() => {
+    this.session.revision();
+    const store = this.session.store();
+    const label = store ? readClasses(store).find((c) => c.iri === this.typeIri())?.label : null;
+    return [landingCrumb('ontology'), { label: label ?? this.name() }];
   });
 
   constructor() {

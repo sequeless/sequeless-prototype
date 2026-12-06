@@ -28,6 +28,14 @@ export function landingCrumb(section: 'objects' | 'ontology' | 'automation'): Pr
   return { label: section.charAt(0).toUpperCase() + section.slice(1), link: '/' + section, queryParams: variant ? { variant } : {} };
 }
 
+/**
+ * The shell scrolls inside mat-sidenav-content and keeps its position across navigation, so a page opened from
+ * far down a list would start half way down. The prototype pages call this when they are created.
+ */
+export function scrollPageToTop(): void {
+  document.querySelector('mat-sidenav-content')?.scrollTo({ top: 0 });
+}
+
 @Component({
   selector: 'sq-proto-crumbs',
   changeDetection: ChangeDetectionStrategy.OnPush,

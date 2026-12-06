@@ -14,7 +14,7 @@ import { Router, RouterLink } from '@angular/router';
 import type { UrlTree } from '@angular/router';
 import { isAttributeProperty, isRelationshipProperty } from '@sequeless/core-api';
 import type { BusinessObjectResponse, Datatype, PropertyResponse } from '@sequeless/core-api';
-import { landingCrumb, SqProblemBanner, SqPrototypeCrumbs } from '@sequeless/ui-kit';
+import { landingCrumb, scrollPageToTop, SqProblemBanner, SqPrototypeCrumbs } from '@sequeless/ui-kit';
 
 import { visibleColumns } from '../../browse/browse-columns';
 import { displayLabel, idsOf, ProtoJoin, RESULTS_KEY, targetName } from '../../browse/prototype/proto-join';
@@ -271,6 +271,8 @@ export class ProtoObjectPage extends SqObjectDetail {
 
   constructor() {
     super();
+    // Re-centring on a related object makes a new page of this one; it starts at the top.
+    scrollPageToTop();
     effect(() => {
       const object = this.store.object();
       if (object) {

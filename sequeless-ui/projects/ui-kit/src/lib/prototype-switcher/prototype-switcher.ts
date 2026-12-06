@@ -7,6 +7,8 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { map } from 'rxjs';
 
+import { scrollPageToTop } from './prototype-crumbs';
+
 export interface PrototypeVariant {
   /** The `?variant=` value. The empty string is the page as it is today. */
   key: string;
@@ -97,6 +99,11 @@ export class SqPrototypeSwitcher {
   private readonly key = toSignal(this.route.queryParamMap.pipe(map((p) => p.get('variant') ?? '')), {
     initialValue: '',
   });
+
+  constructor() {
+    // A new page starts at its top; flipping variants on the same page keeps the place.
+    scrollPageToTop();
+  }
 
   protected readonly current = computed(
     () => this.variants().find((v) => v.key === this.key()) ?? this.variants()[0],

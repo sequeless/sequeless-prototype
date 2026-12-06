@@ -9,7 +9,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { ControlRegistry, ImportFlow, OntologySession } from '@sequeless/ontology';
 import { readClasses, readStateMachine } from '@sequeless/rdf';
-import { injectVariant, SqPrototypeSwitcher } from '@sequeless/ui-kit';
+import { injectVariant, landingCrumb, SqPrototypeCrumbs, SqPrototypeSwitcher } from '@sequeless/ui-kit';
 import type { PrototypeVariant } from '@sequeless/ui-kit';
 import { map } from 'rxjs';
 
@@ -27,12 +27,13 @@ const VARIANTS: readonly PrototypeVariant[] = [
 @Component({
   selector: 'sq-automation-prototype',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SqStateMachineView, ProtoAutomationA, ProtoAutomationB, SqPrototypeSwitcher],
+  imports: [SqStateMachineView, ProtoAutomationA, ProtoAutomationB, SqPrototypeSwitcher, SqPrototypeCrumbs],
   providers: [OntologySession, ControlRegistry, ImportFlow],
   template: `
     @if (!variant()) {
       <sq-state-machine-view />
     } @else if (typeIri(); as iri) {
+      <sq-proto-crumbs [crumbs]="crumbs()" />
       <h2>{{ name() }} automation</h2>
       <p class="runtime">
         Automatic rules (change, timer, signal) run only when the server is started with an automation adapter.
@@ -92,6 +93,8 @@ export class SqAutomationPrototype {
     const name = this.name();
     return store ? (readClasses(store).find((c) => c.iri.endsWith('#' + name) || c.iri.endsWith('/' + name))?.iri ?? null) : null;
   });
+
+  protected readonly crumbs = computed(() => [landingCrumb('automation'), { label: this.name() }]);
 
   /** The type the mock state machine was added to, if any. The component outlives a change of type in the route. */
   private readonly mockedIri = signal('');

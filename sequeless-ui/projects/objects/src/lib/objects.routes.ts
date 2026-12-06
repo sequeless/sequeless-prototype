@@ -13,7 +13,9 @@ export const objectsRoutes: Routes = [
     children: [
       {
         path: '',
-        loadComponent: () => import('./type-list/type-list').then((m) => m.SqTypeList),
+        // PROTOTYPE: the host renders SqTypeList unless `?variant=A` picks the landing page.
+        loadComponent: () =>
+          import('./type-list/prototype/objects-landing-prototype').then((m) => m.SqObjectsLandingPrototype),
       },
       {
         path: ':type/new',

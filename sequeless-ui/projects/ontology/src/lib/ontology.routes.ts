@@ -15,7 +15,8 @@ export const ontologyRoutes: Routes = [
     children: [
       {
         path: '',
-        loadComponent: () => import('./type-list/type-list').then((m) => m.SqOntologyTypeList),
+        // PROTOTYPE: the host renders SqOntologyTypeList unless `?variant=A` picks the overview.
+        loadComponent: () => import('./prototype/ontology-landing-prototype').then((m) => m.SqOntologyLandingPrototype),
       },
       {
         path: 'raw',

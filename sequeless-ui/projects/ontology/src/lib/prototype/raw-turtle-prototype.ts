@@ -3,8 +3,8 @@
  * Two variants of the raw Turtle page, switchable via `?variant=`, on the existing `/ontology/raw` route.
  * With no `variant` parameter the page is the current SqRawTurtlePage, untouched.
  */
-import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { injectVariant, SqPrototypeSwitcher } from '@sequeless/ui-kit';
+import { ChangeDetectionStrategy, Component, computed } from '@angular/core';
+import { injectVariant, landingCrumb, SqPrototypeCrumbs, SqPrototypeSwitcher } from '@sequeless/ui-kit';
 import type { PrototypeVariant } from '@sequeless/ui-kit';
 
 import { SqRawTurtlePage } from '../raw/raw-turtle-page';
@@ -20,8 +20,11 @@ const VARIANTS: readonly PrototypeVariant[] = [
 @Component({
   selector: 'sq-raw-turtle-prototype',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SqRawTurtlePage, ProtoTurtleA, ProtoTurtleB, SqPrototypeSwitcher],
+  imports: [SqRawTurtlePage, ProtoTurtleA, ProtoTurtleB, SqPrototypeSwitcher, SqPrototypeCrumbs],
   template: `
+    @if (variant()) {
+      <sq-proto-crumbs [crumbs]="crumbs()" />
+    }
     @switch (variant()) {
       @case ('A') {
         <sq-proto-turtle-a />
@@ -40,4 +43,5 @@ const VARIANTS: readonly PrototypeVariant[] = [
 export class SqRawTurtlePrototype {
   protected readonly variants = VARIANTS;
   protected readonly variant = injectVariant();
+  protected readonly crumbs = computed(() => [landingCrumb('ontology'), { label: this.variant() === 'A' ? 'Edit as Turtle' : 'All statements' }]);
 }
