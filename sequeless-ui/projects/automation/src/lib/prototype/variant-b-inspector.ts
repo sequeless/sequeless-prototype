@@ -1,22 +1,25 @@
 /**
  * PROTOTYPE, throwaway. Automation editor variant B, "Diagram + inspector": the state machine drawn live
  * from the unsaved edits with clickable arrows, a transition list under it, and an inspector with Trigger / Condition / Actions /
- * Try it tabs for the selected transition. "Try it" asks the real API which transitions an existing object
- * may take right now.
+ * Try it / Runs tabs for the selected transition. "Try it" asks the server which user actions an existing
+ * object may take where the server keeps a state for it, and works the rest out in the browser, tagged mock.
  *
  * Below 901px it is master-detail: the list is the page, and choosing a transition opens the inspector as a
  * sheet over it (under the app's top bar). Closing the sheet returns to the same place in the list. Nothing
  * is selected there until a transition is tapped; the wide layout selects the first one, because its
  * inspector column is always showing.
  */
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, input, signal, viewChild } from '@angular/core';
-import type { BusinessObjectResponse } from '@sequeless/core-api';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, input, signal, untracked, viewChild } from '@angular/core';
+import type { BusinessObjectResponse, TransitionResponse } from '@sequeless/core-api';
 import { SqImportBar } from '@sequeless/ontology';
 
-import { ACTIONS, automationEditing, joinDuration, splitDuration, TRIGGERS } from './automation-editing';
+import { ACTIONS, automationEditing, humanize, joinDuration, splitDuration, TRIGGERS } from './automation-editing';
 import type { ActionKind, Rule } from './automation-editing';
 import { demoData } from './demo-data';
 import type { DemoCheck } from './demo-data';
+
+/** One line of the "Try it" result, with where the verdict came from. */
+type TryCheck = DemoCheck & { label: string; source: 'server' | 'mock' };
 
 type Tab = 'trigger' | 'condition' | 'actions' | 'try' | 'runs';
 
@@ -189,11 +192,20 @@ type Tab = 'trigger' | 'condition' | 'actions' | 'try' | 'runs';
             <p class="note">Actions run in order after the state change commits. Creating an object with assignments still needs the Turtle tab.</p>
           }
           @case ('try') {
-            <p class="note">
-              <span class="mocktag">mock</span>
-              Pick an object to see whether <b>{{ rule.label }}</b> would be allowed for it, with your unsaved edits. The
-              check is worked out in this browser; the server has no dry run yet.
-            </p>
+            @if (demo.statesReal()) {
+              <p class="note">
+                <span class="servertag">server</span>
+                Pick an object: the server says which user actions it may take right now. That answer follows the
+                imported rules, not your unsaved edits, and lists user actions only. Transitions the server does not
+                list (automatic ones) are checked in this browser instead and tagged <span class="mocktag">mock</span>.
+              </p>
+            } @else {
+              <p class="note">
+                <span class="mocktag">mock</span>
+                Pick an object to see whether <b>{{ rule.label }}</b> would be allowed for it, with your unsaved edits. The
+                server keeps no state for these objects, so every check is worked out in this browser; the server has no dry run yet.
+              </p>
+            }
             <select (change)="tryId.set($any($event.target).value)">
               <option value="">Pick a {{ typeName() }}…</option>
               @for (o of demo.inState(rule.fromIri); track o.id) {
@@ -209,10 +221,14 @@ type Tab = 'trigger' | 'condition' | 'actions' | 'try' | 'runs';
                   <dt>{{ f[0] }}</dt><dd>{{ f[1] }}</dd>
                 }
               </dl>
+              @if (t.status) {
+                <p class="note">{{ t.status }}</p>
+              }
               <ul class="try">
-                @for (c of t.checks; track c.rule) {
+                @for (c of t.checks; track c.source + c.rule) {
                   <li [class.ok]="c.available" [class.me]="c.rule === rule.key">
                     <span>{{ c.available ? '✓' : '✗' }}</span> <b>{{ c.label }}</b> <span>{{ c.reason || 'Allowed' }}</span>
+                    <span [class]="c.source === 'server' ? 'servertag' : 'mocktag'">{{ c.source }}</span>
                   </li>
                 }
               </ul>
@@ -224,7 +240,7 @@ type Tab = 'trigger' | 'condition' | 'actions' | 'try' | 'runs';
               @if (demo.waiting(rule); as n) {
                 · {{ n }} waiting on this timer
               }
-              . The API has no run history yet, so these are made up.
+              . The API has no run history or timer list yet (issue #281), so these are made up, on every type.
             </p>
             <ul class="runs">
               @for (r of demo.runs(rule); track $index) {
@@ -242,7 +258,9 @@ type Tab = 'trigger' | 'condition' | 'actions' | 'try' | 'runs';
   `,
   styles: `
     .node text.count { font-size: 9px; fill: var(--sq-ink-500); }
-    .mocktag { background: var(--sq-warning-container); color: var(--sq-warning); border-radius: 4px; padding: 1px 6px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; }
+    .mocktag, .servertag { border-radius: 4px; padding: 1px 6px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; }
+    .mocktag { background: var(--sq-warning-container); color: var(--sq-warning); }
+    .servertag { background: var(--sq-paper-200); color: var(--sq-ink-700); }
     .runs { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 12px; }
     .runs li { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 0 12px; padding: 8px 12px; border-radius: var(--sq-radius-sm); border-left: 3px solid var(--sq-success); background: var(--sq-paper-100); }
     .runs li.refused { border-left-color: var(--sq-warning); }
@@ -316,7 +334,7 @@ type Tab = 'trigger' | 'condition' | 'actions' | 'try' | 'runs';
     .x { border: 0 !important; background: none !important; color: var(--sq-danger) !important; cursor: pointer; font-size: 12px; padding: 0; min-height: 0 !important; }
     .del { justify-self: start; padding: 8px 0; }
     .try { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
-    .try li { display: grid; grid-template-columns: 16px auto 1fr; gap: 8px; padding: 8px; border-radius: var(--sq-radius-sm); color: var(--sq-ink-500); }
+    .try li { display: grid; grid-template-columns: 16px auto 1fr auto; align-items: baseline; gap: 8px; padding: 8px; border-radius: var(--sq-radius-sm); color: var(--sq-ink-500); }
     .try li b { color: var(--sq-danger); font-weight: 600; }
     .try li.ok b, .try li.ok span:first-child { color: var(--sq-success); }
     .try li.me { background: var(--sq-brand-50); outline: 1px solid var(--sq-brand-200); }
@@ -374,14 +392,20 @@ export class ProtoAutomationB {
   protected readonly kind = signal<ActionKind>('Log');
   protected readonly demo = demoData(() => this.typeName(), this.edit);
   protected readonly tryId = signal('');
-  /** The chosen object's relevant values and the verdict for every rule, the selected one included. */
-  protected readonly tried = computed<{ facts: [string, string][]; checks: (DemoCheck & { label: string })[] } | null>(() => {
-    const o = this.demo.objects().find((x) => x.id === this.tryId());
+  private readonly tryObject = computed(() => this.demo.objects().find((x) => x.id === this.tryId()) ?? null);
+  /** What the server said about the chosen object's transitions; null while nothing was asked (the object has no server state). */
+  private readonly asked = signal<{ id: string; list: readonly TransitionResponse[] | null; failed: boolean } | null>(null);
+  /**
+   * The chosen object's relevant values and a verdict for every rule, the selected one included. Where the
+   * server listed the transition the verdict is the server's; everything else is the in-browser check.
+   */
+  protected readonly tried = computed<{ facts: [string, string][]; status: string; checks: TryCheck[] } | null>(() => {
+    const o = this.tryObject();
     if (!o) {
       return null;
     }
     const state = this.edit.machine()?.states.find((s) => s.iri === this.demo.stateOf(o));
-    const facts: [string, string][] = [['State', state?.label ?? '—']];
+    const facts: [string, string][] = [[o.state === null ? 'State (mock, from status)' : 'State (from the server)', state?.label ?? o.state ?? '—']];
     for (const p of this.edit.properties()) {
       const name = this.edit.local(p.iri);
       if (this.edit.rules().some((r) => r.guard?.includes('self.' + name))) {
@@ -389,7 +413,22 @@ export class ProtoAutomationB {
         facts.push([p.label ?? name, v === undefined || v === null ? 'empty' : String(v)]);
       }
     }
-    return { facts, checks: this.edit.rules().map((r) => ({ ...this.demo.check(r, o), label: r.label })) };
+    const asked = this.asked()?.id === o.id ? this.asked() : null;
+    const listed = new Map((asked?.list ?? []).map((t) => [t.name, t]));
+    const checks = this.edit.rules().map((r): TryCheck => {
+      const real = r.name ? listed.get(r.name) : undefined;
+      if (real) {
+        listed.delete(real.name);
+        return { rule: r.key, label: r.label, available: real.available, reason: real.reason ?? '', source: 'server' };
+      }
+      return { ...this.demo.check(r, o), label: r.label, source: 'mock' };
+    });
+    // Imported transitions the unsaved edits no longer have under that name: the server still answers for them.
+    for (const t of listed.values()) {
+      checks.push({ rule: t.name, label: `${humanize(t.name)} (imported, not in your edits)`, available: t.available, reason: t.reason ?? '', source: 'server' });
+    }
+    const status = o.state === null ? '' : asked?.failed ? 'The server did not answer, so every check below is the in-browser one.' : asked?.list ? '' : 'Asking the server…';
+    return { facts, status, checks };
   });
   protected readonly join = joinDuration;
 
@@ -445,6 +484,21 @@ export class ProtoAutomationB {
         this.picked = false;
         this.selectedKey.set(rules[0].key);
       }
+    });
+    // Real data where there is some: an object with a state on the server is checked by the server.
+    effect(() => {
+      const o = this.tryObject();
+      untracked(() => {
+        if (!o || o.state === null) {
+          this.asked.set(null);
+          return;
+        }
+        this.asked.set({ id: o.id, list: null, failed: false });
+        this.demo.serverTransitions(o).then(
+          (list) => this.tryId() === o.id && this.asked.set({ id: o.id, list, failed: false }),
+          () => this.tryId() === o.id && this.asked.set({ id: o.id, list: null, failed: true }),
+        );
+      });
     });
     // The browser's Back button closes the sheet; so does growing the window into the wide layout.
     const dismiss = () => this.dismiss();

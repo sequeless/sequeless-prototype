@@ -1,16 +1,18 @@
 /**
  * PROTOTYPE, throwaway. Demo data for the automation variants, so the editor can be judged with something
- * in it. Two kinds, and the UI labels which is which:
- *   - Real: the objects of the type, read from GET /api/objects/{type}; for a type whose state machine is on
- *     the server (Project) their states are real too.
- *   - Mock: everything the API cannot give today. A state for each object of a type whose state machine is
- *     only the browser mock (Task), derived from its `status`; the run history and waiting timers of every
- *     rule (no endpoint, issue #281); and guard checks worked out in the browser (no dry run, issue #282).
+ * in it. Mock appears only where the API has no source, and the UI labels which is which:
+ *   - Real: the objects of the type, from GET /api/objects/{type}. For a type whose state machine is on the
+ *     server (Project) their states are real too, and so is the answer to "which user actions may this object
+ *     take now", from GET /api/objects/{type}/{id}/transitions. That answer follows the imported ontology.
+ *   - Mock: a state for each object of a type whose state machine is only the browser mock (Task), derived
+ *     from its `status`; the run history and waiting timers of every rule on every type (no endpoint, issue
+ *     #281); and guard checks worked out in the browser (no dry run, issue #282), used where the server has
+ *     no answer: every transition of a mock state machine, and automatic transitions everywhere.
  * The mock is deterministic: the same objects and rules always give the same numbers.
  */
 import { computed, effect, inject, signal } from '@angular/core';
 import { ObjectsClient } from '@sequeless/core-api';
-import type { BusinessObjectResponse } from '@sequeless/core-api';
+import type { BusinessObjectResponse, TransitionResponse } from '@sequeless/core-api';
 import { firstValueFrom } from 'rxjs';
 
 import type { automationEditing, Rule } from './automation-editing';
@@ -74,6 +76,8 @@ export function demoData(typeName: () => string, edit: ReturnType<typeof automat
 
   /** True when no object carries a state from the server, so the states shown are made up. */
   const statesMocked = computed(() => objects().length > 0 && objects().every((o) => o.state === null));
+  /** True when the server keeps a state for these objects, so it can be asked which transitions one may take. */
+  const statesReal = computed(() => objects().some((o) => o.state !== null));
 
   const stateOf = (o: BusinessObjectResponse): string => {
     const states = edit.machine()?.states ?? [];
@@ -152,6 +156,9 @@ export function demoData(typeName: () => string, edit: ReturnType<typeof automat
   return {
     objects,
     statesMocked,
+    statesReal,
+    /** Real: the user-action transitions the server lists for one object, under the imported ontology. */
+    serverTransitions: (o: BusinessObjectResponse): Promise<TransitionResponse[]> => firstValueFrom(client.transitions(o.type, o.id)),
     stateOf,
     title,
     count: (stateIri: string) => byState().get(stateIri)?.length ?? 0,

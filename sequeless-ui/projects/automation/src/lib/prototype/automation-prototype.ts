@@ -8,7 +8,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, u
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { ControlRegistry, ImportFlow, OntologySession } from '@sequeless/ontology';
-import { readClasses } from '@sequeless/rdf';
+import { readClasses, readStateMachine } from '@sequeless/rdf';
 import { injectVariant, SqPrototypeSwitcher } from '@sequeless/ui-kit';
 import type { PrototypeVariant } from '@sequeless/ui-kit';
 import { map } from 'rxjs';
@@ -40,10 +40,23 @@ const VARIANTS: readonly PrototypeVariant[] = [
       </p>
       @if (mocked()) {
         <p class="mock">
-          <strong>Mock data.</strong> Task has no state machine on the server, so a made-up one was added here as an
-          unsaved edit, in this browser tab only, and each real task was given a state from its status. Run history and
-          "Try it" are also mock, on every type. "Review &amp; import" would save the state machine for real; leave that
-          alone unless you want it kept.
+          <strong>Mock state machine.</strong> {{ name() }} has no state machine on the server, so a made-up one was added
+          here as an unsaved edit, in this browser tab only. The objects are real; their states are mock, derived from each
+          one's status, because the server keeps none.
+          @if (variant() === 'B') {
+            For the same reason "Try it" is worked out in this browser.
+          }
+          Run history and waiting timers are mock too: the API has no endpoint for them (issue #281). "Review &amp; import"
+          would save the state machine for real; leave that alone unless you want it kept.
+        </p>
+      } @else if (hasMachine()) {
+        <p class="mock">
+          <strong>Mostly real.</strong> The state machine, the objects and their states come from the server.
+          @if (variant() === 'B') {
+            "Try it" asks the server which user actions an object may take; only automatic transitions, which the server
+            does not list, are checked in this browser and tagged mock.
+          }
+          Run history and waiting timers are mock: the API has no endpoint for them (issue #281).
         </p>
       }
       @if (variant() === 'A') {
@@ -61,8 +74,7 @@ const VARIANTS: readonly PrototypeVariant[] = [
     .mock { background: var(--sq-warning-container); color: var(--sq-warning); border-radius: 8px; padding: 8px 12px; font-size: 12px; max-width: 900px; }
     .runtime { background: var(--sq-brand-100); color: var(--sq-brand-700); border-radius: 8px; padding: 8px 12px; font-size: 12px; max-width: 900px; }
     @media (max-width: 900px) {
-      .mock { background: var(--sq-warning-container); color: var(--sq-warning); border-radius: 8px; padding: 8px 12px; font-size: 12px; max-width: 900px; }
-    .runtime { font-size: 11px; }
+      .mock, .runtime { font-size: 11px; }
     }
   `,
 })
@@ -81,7 +93,15 @@ export class SqAutomationPrototype {
     return store ? (readClasses(store).find((c) => c.iri.endsWith('#' + name) || c.iri.endsWith('/' + name))?.iri ?? null) : null;
   });
 
-  protected readonly mocked = signal(false);
+  /** The type the mock state machine was added to, if any. The component outlives a change of type in the route. */
+  private readonly mockedIri = signal('');
+  protected readonly mocked = computed(() => this.mockedIri() !== '' && this.mockedIri() === this.typeIri());
+  protected readonly hasMachine = computed(() => {
+    this.session.revision();
+    const store = this.session.store();
+    const iri = this.typeIri();
+    return !!store && !!iri && readStateMachine(store, iri) !== null;
+  });
 
   constructor() {
     void this.session.ensureLoaded();
@@ -91,7 +111,7 @@ export class SqAutomationPrototype {
       if (iri && this.variant()) {
         untracked(() => {
           if (addMockTaskLifecycle(this.session, iri)) {
-            this.mocked.set(true);
+            this.mockedIri.set(iri);
           }
         });
       }

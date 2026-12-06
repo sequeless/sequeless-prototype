@@ -133,6 +133,7 @@ import { demoData } from './demo-data';
                 · {{ n }} waiting on this timer
               }
             </summary>
+            <p class="madeup">The API has no run history or timer list yet (issue #281), so these are made up, on every type.</p>
             <ul>
               @for (r of demo.runs(rule); track $index) {
                 <li [class]="r.outcome"><time>{{ r.ago }}</time><b>{{ r.object }}</b><span>{{ r.detail }}</span></li>
@@ -155,6 +156,7 @@ import { demoData } from './demo-data';
     .runs { margin-top: 12px; border-top: 1px dashed var(--sq-line); padding-top: 8px; font-size: 12px; color: var(--sq-ink-700); }
     .runs summary { cursor: pointer; }
     .mocktag { background: var(--sq-warning-container); color: var(--sq-warning); border-radius: 4px; padding: 1px 6px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; }
+    .runs .madeup { margin: 8px 0 0; line-height: 1.5; display: block; color: var(--sq-ink-500); }
     .runs ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
     .runs li { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 0 10px; padding: 6px 8px; border-radius: 6px; border-left: 3px solid var(--sq-success); background: var(--sq-paper-100); }
     .runs li.refused { border-left-color: var(--sq-warning); }
