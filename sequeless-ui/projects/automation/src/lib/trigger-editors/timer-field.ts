@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { SqDurationField, parseIsoDuration } from '@sequeless/ui-kit';
+import { SqDurationField, SqField, parseIsoDuration } from '@sequeless/ui-kit';
 
 import { timerEcho } from './trigger-form';
 
@@ -19,12 +19,17 @@ function isPositive(iso: string | null): iso is string {
 @Component({
   selector: 'sq-timer-field',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SqDurationField],
+  imports: [SqDurationField, SqField],
   template: `
-    <sq-duration-field [value]="value()" (valueChange)="valueChange.emit($event)" />
+    <sq-field label="After" [group]="true" hint="How long the object stays in the state before this runs.">
+      <sq-duration-field [value]="value()" (valueChange)="valueChange.emit($event)" />
+    </sq-field>
     @if (echo(); as echo) {
-      <p data-echo>{{ echo }}</p>
+      <p class="sq-hint" data-echo>{{ echo }}</p>
     }
+  `,
+  styles: `
+    .sq-hint { margin-top: 4px; }
   `,
 })
 export class SqTimerField {

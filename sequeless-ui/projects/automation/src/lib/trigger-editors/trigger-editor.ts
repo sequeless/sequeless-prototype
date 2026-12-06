@@ -1,9 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, effect, input, signal } from '@angular/core';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatSelectModule } from '@angular/material/select';
 import type { TriggerKind } from '@sequeless/core-api';
 import type { OntologyEditorPanelContext } from '@sequeless/ontology';
 import { readStateMachine, setTransitionTrigger } from '@sequeless/rdf';
+import { SqField } from '@sequeless/ui-kit';
 
 import { SqOnChangeField } from './on-change-field';
 import { SqSignalField } from './signal-field';
@@ -27,17 +26,16 @@ const EMPTY: TriggerFormValue = { kind: 'USER_ACTION', watch: [], after: null, s
 @Component({
   selector: 'sq-trigger-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatFormFieldModule, MatSelectModule, SqOnChangeField, SqTimerField, SqSignalField],
+  imports: [SqField, SqOnChangeField, SqTimerField, SqSignalField],
   template: `
     @if (context().transition; as transition) {
-      <mat-form-field>
-        <mat-label>Trigger</mat-label>
-        <mat-select [value]="draft().kind" (selectionChange)="setKind($event.value)">
+      <sq-field label="Trigger" hint="What makes this transition run.">
+        <select data-field="trigger" (change)="setKind($any($event.target).value)">
           @for (k of kinds; track k.kind) {
-            <mat-option [value]="k.kind">{{ k.label }}</mat-option>
+            <option [value]="k.kind" [selected]="k.kind === draft().kind">{{ k.label }}</option>
           }
-        </mat-select>
-      </mat-form-field>
+        </select>
+      </sq-field>
       @switch (draft().kind) {
         @case ('ON_CHANGE') {
           <sq-on-change-field
@@ -64,11 +62,14 @@ const EMPTY: TriggerFormValue = { kind: 'USER_ACTION', watch: [], after: null, s
         }
       }
       @if (error(); as error) {
-        <p data-error>{{ error }}</p>
+        <p class="sq-error" role="alert" data-error>{{ error }}</p>
       }
     } @else {
-      <p>Select a transition to edit its trigger.</p>
+      <p class="sq-hint">Select a transition to edit its trigger.</p>
     }
+  `,
+  styles: `
+    :host { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; max-width: 720px; }
   `,
 })
 export class SqTriggerEditor {

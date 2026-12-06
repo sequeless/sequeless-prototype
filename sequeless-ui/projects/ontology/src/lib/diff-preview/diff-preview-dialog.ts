@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { MatButtonModule } from '@angular/material/button';
-import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import type { MatDialog } from '@angular/material/dialog';
+import { SqDialog } from '@sequeless/ui-kit';
 import { map } from 'rxjs';
 import type { Observable } from 'rxjs';
 
@@ -11,16 +11,19 @@ import type { OntologyDiff } from './ontology-diff';
 @Component({
   selector: 'sq-diff-preview-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatDialogModule, MatButtonModule, SqDiffPreview],
+  imports: [SqDialog, SqDiffPreview],
   template: `
-    <h2 mat-dialog-title>Review changes</h2>
-    <mat-dialog-content>
+    <sq-dialog title="Review changes" (dismiss)="ref.close(false)">
+      <p class="sq-hint lead">What import will change on the server: each subject that differs, then the whole document side by side.</p>
       <sq-diff-preview [diff]="diff" />
-    </mat-dialog-content>
-    <mat-dialog-actions>
-      <button mat-button data-action="cancel" (click)="ref.close(false)">Cancel</button>
-      <button mat-flat-button data-action="import" (click)="ref.close(true)">Import</button>
-    </mat-dialog-actions>
+      <ng-container sqDialogActions>
+        <button type="button" class="sq-btn primary" data-action="import" (click)="ref.close(true)">Import</button>
+        <button type="button" class="sq-btn" data-action="cancel" (click)="ref.close(false)">Cancel</button>
+      </ng-container>
+    </sq-dialog>
+  `,
+  styles: `
+    .lead { margin-bottom: 12px; }
   `,
 })
 export class SqDiffPreviewDialog {
@@ -34,7 +37,7 @@ export function openDiffPreview(dialog: MatDialog, diff: OntologyDiff): Observab
     .open<SqDiffPreviewDialog, OntologyDiff, boolean>(SqDiffPreviewDialog, {
       data: diff,
       width: '960px',
-      maxWidth: '95vw',
+      maxWidth: '100vw',
     })
     .afterClosed()
     .pipe(map((result) => result === true));

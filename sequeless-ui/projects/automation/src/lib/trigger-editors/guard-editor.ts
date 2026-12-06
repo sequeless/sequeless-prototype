@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, effect, input } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
+import { SqField } from '@sequeless/ui-kit';
 import type { OntologyEditorPanelContext } from '@sequeless/ontology';
 import { setGuard } from '@sequeless/rdf';
 
@@ -14,21 +13,23 @@ const blankToNull = (text: string): string | null => (text.trim() === '' ? null 
 @Component({
   selector: 'sq-guard-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, MatFormFieldModule, MatInputModule],
+  imports: [ReactiveFormsModule, SqField],
   template: `
     @if (context().transition) {
-      <mat-form-field>
-        <mat-label>Guard</mat-label>
-        <textarea matInput rows="2" [formControl]="guard" (change)="commit()"></textarea>
-        <mat-hint data-hint>JEXL expression, validated server-side only.</mat-hint>
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label>Failure message</mat-label>
-        <input matInput [formControl]="message" (change)="commit()" />
-      </mat-form-field>
+      <div class="sq-form">
+        <sq-field label="Guard" note="(JEXL)" hint="Allowed only if this is true. The expression is checked by the server on import, not here.">
+          <textarea rows="2" [formControl]="guard" (change)="commit()"></textarea>
+        </sq-field>
+        <sq-field label="Failure message" hint="What a person is told when the guard stops them.">
+          <input [formControl]="message" (change)="commit()" />
+        </sq-field>
+      </div>
     } @else {
-      <p>Select a transition to edit its guard.</p>
+      <p class="sq-hint">Select a transition to edit its guard.</p>
     }
+  `,
+  styles: `
+    :host { display: block; margin-top: 16px; }
   `,
 })
 export class SqGuardEditor {

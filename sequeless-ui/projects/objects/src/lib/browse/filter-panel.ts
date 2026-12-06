@@ -1,8 +1,6 @@
 import { Component, computed, effect, input, output, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl } from '@angular/forms';
-import { MatChipsModule } from '@angular/material/chips';
-import { MatExpansionModule } from '@angular/material/expansion';
 import {
   FacetBucketResponse,
   FilterClause,
@@ -25,64 +23,93 @@ const VALUELESS_OPERATORS: readonly FilterOperator[] = ['isnull', 'notnull'];
  */
 @Component({
   selector: 'sq-filter-panel',
-  imports: [MatChipsModule, MatExpansionModule, SqRelationshipPicker],
+  imports: [SqRelationshipPicker],
   template: `
     @for (name of facetNames(); track name) {
-      <mat-expansion-panel expanded class="facet" [attr.data-facet]="name">
-        <mat-expansion-panel-header>{{ name }}</mat-expansion-panel-header>
-        <mat-chip-listbox
-          multiple
-          [value]="selectedFacetValues(name)"
-          (change)="onFacetChange(name, $event.value)"
-        >
+      <div class="facet" [attr.data-facet]="name">
+        <span class="sq-label">{{ name }}</span>
+        <div class="sq-pills" role="group" [attr.aria-label]="name">
           @for (bucket of facetBuckets(name); track bucket.value) {
-            <mat-chip-option [value]="bucket.value" [attr.data-value]="bucket.value">
-              {{ bucket.value }} ({{ bucket.count }})
-            </mat-chip-option>
+            <button
+              type="button"
+              class="sq-pill"
+              [class.on]="selectedFacetValues(name).includes(bucket.value)"
+              [attr.aria-pressed]="selectedFacetValues(name).includes(bucket.value)"
+              [attr.data-value]="bucket.value"
+              (click)="toggleFacet(name, bucket.value)"
+            >
+              {{ bucket.value }} <span class="sq-badge">{{ bucket.count }}</span>
+            </button>
           }
-        </mat-chip-listbox>
-      </mat-expansion-panel>
+        </div>
+      </div>
     }
 
-    <mat-chip-set>
-      @for (clause of filters(); track $index) {
-        <mat-chip [attr.data-filter-index]="$index">
-          {{ clause.property }} {{ clause.op }} {{ clause.value }}
-          <button type="button" data-remove (click)="removeFilter($index)">×</button>
+    @if (filters().length) {
+      <div class="sq-chips active">
+        @for (clause of filters(); track $index) {
+          <span class="sq-chip" [class.bad]="errors().byIndex.get($index)" [attr.data-filter-index]="$index">
+            {{ clause.property }} {{ clause.op }} {{ clause.value }}
+            <button type="button" data-remove [attr.aria-label]="'Remove filter ' + clause.property" (click)="removeFilter($index)">×</button>
+          </span>
           @if (errors().byIndex.get($index); as message) {
-            <span role="alert">{{ message }}</span>
+            <span class="sq-error" role="alert">{{ message }}</span>
           }
-        </mat-chip>
-      }
-    </mat-chip-set>
+        }
+      </div>
+    }
 
-    <div class="add-filter">
-      <select data-add-property [value]="newProperty()" (change)="onPropertyChange(valueOf($event))">
-        @for (column of columns(); track column.name) {
-          <option [value]="column.name">{{ column.name }}</option>
+    <details class="sq-card sq-more add">
+      <summary>Add a filter <small>any field, any operator, or a range</small></summary>
+      <div class="add-filter">
+        <label class="sq-field">
+          <span>Field</span>
+          <select data-add-property [value]="newProperty()" (change)="onPropertyChange(valueOf($event))">
+            @for (column of columns(); track column.name) {
+              <option [value]="column.name" [selected]="column.name === newProperty()">{{ column.name }}</option>
+            }
+          </select>
+        </label>
+        <label class="sq-field">
+          <span>Operator</span>
+          <select data-add-operator [value]="newOperator()" (change)="onOperatorChange(valueOf($event))">
+            @for (op of newOperators(); track op) {
+              <option [value]="op" [selected]="op === newOperator()">{{ op }}</option>
+            }
+          </select>
+        </label>
+        @if (relationshipProperty(); as property) {
+          <sq-relationship-picker [property]="property" [control]="relationshipControl" data-add-relationship />
+        } @else {
+          <label class="sq-field">
+            <span>Value</span>
+            <input data-add-value [value]="newValue()" (input)="newValue.set(valueOf($event))" />
+          </label>
         }
-      </select>
-      <select data-add-operator [value]="newOperator()" (change)="onOperatorChange(valueOf($event))">
-        @for (op of newOperators(); track op) {
-          <option [value]="op">{{ op }}</option>
+        <div class="sq-actions">
+          <button type="button" class="sq-btn primary" data-add-filter [disabled]="!canAddFilter()" (click)="addCustomFilter()">Add filter</button>
+        </div>
+        @if (canAddRange()) {
+          <div class="sq-field" role="group" aria-label="Range">
+            <span class="sq-field-label">Or a range of {{ newProperty() }}</span>
+            <span class="sq-field-row">
+              <input aria-label="From" placeholder="From" data-range-from [value]="rangeFrom()" (input)="rangeFrom.set(valueOf($event))" />
+              <span>to</span>
+              <input aria-label="To" placeholder="To" data-range-to [value]="rangeTo()" (input)="rangeTo.set(valueOf($event))" />
+              <button type="button" class="sq-btn" data-add-range [disabled]="!canSubmitRange()" (click)="addRange()">Add range</button>
+            </span>
+          </div>
         }
-      </select>
-      @if (relationshipProperty(); as property) {
-        <sq-relationship-picker [property]="property" [control]="relationshipControl" data-add-relationship />
-      } @else {
-        <input data-add-value [value]="newValue()" (input)="newValue.set(valueOf($event))" />
-      }
-      <button type="button" data-add-filter [disabled]="!canAddFilter()" (click)="addCustomFilter()">
-        Add filter
-      </button>
-      @if (canAddRange()) {
-        <input data-range-from [value]="rangeFrom()" (input)="rangeFrom.set(valueOf($event))" />
-        <input data-range-to [value]="rangeTo()" (input)="rangeTo.set(valueOf($event))" />
-        <button type="button" data-add-range [disabled]="!canSubmitRange()" (click)="addRange()">
-          Add range
-        </button>
-      }
-    </div>
+      </div>
+    </details>
+  `,
+  styles: `
+    :host { display: block; min-width: 0; margin-bottom: 12px; }
+    .facet { display: grid; gap: 4px; margin-bottom: 12px; }
+    .active { margin-bottom: 12px; }
+    .sq-chip.bad { border-color: var(--sq-danger); background: var(--sq-danger-container); color: var(--sq-danger); }
+    .add { max-width: 560px; }
+    .add-filter { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
   `,
 })
 export class SqFilterPanel {
@@ -172,6 +199,12 @@ export class SqFilterPanel {
     return this.filters()
       .filter((c) => c.property === name && c.op === 'eq')
       .map((c) => String(c.value));
+  }
+
+  /** A pill press: adds or drops one value of the facet, then emits as the listbox did. */
+  toggleFacet(name: string, value: string): void {
+    const now = this.selectedFacetValues(name);
+    this.onFacetChange(name, now.includes(value) ? now.filter((v) => v !== value) : [...now, value]);
   }
 
   /** The listbox is the selection source: the eq clauses for this facet mirror what is selected. */

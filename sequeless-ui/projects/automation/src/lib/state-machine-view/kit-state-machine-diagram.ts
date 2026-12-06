@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { MatListModule } from '@angular/material/list';
 import type { StateMachineResponse } from '@sequeless/core-api';
 import { SqStateMachineGraph } from '@sequeless/ui-kit';
 
@@ -12,34 +11,43 @@ import { describeTransition } from './transition-format';
 @Component({
   selector: 'sq-kit-state-machine-diagram',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatListModule, SqStateMachineGraph],
+  imports: [SqStateMachineGraph],
   template: `
-    <sq-state-machine-graph [stateMachine]="stateMachine()" />
-    <h3>Transitions</h3>
-    <mat-nav-list aria-label="Transitions">
+    <div class="sq-card graph"><sq-state-machine-graph [stateMachine]="stateMachine()" /></div>
+    <h3 class="sq-h2">Transitions</h3>
+    <ul class="sq-list" aria-label="Transitions">
       @for (t of stateMachine().transitions; track t.name) {
-        <a
-          mat-list-item
-          href="#"
-          [attr.data-transition]="t.name"
-          [attr.aria-current]="t.name === selectedTransition() ? 'true' : null"
-          (click)="$event.preventDefault(); transitionSelect.emit(t.name)"
-        >
-          <span matListItemTitle>
-            {{ t.name }} <small [attr.data-trigger]="t.trigger">{{ t.trigger }}</small>
-          </span>
-          <span matListItemLine>{{ describe(t) }}</span>
-        </a>
+        <li>
+          <a
+            href="#"
+            [class.on]="t.name === selectedTransition()"
+            [attr.data-transition]="t.name"
+            [attr.aria-current]="t.name === selectedTransition() ? 'true' : null"
+            (click)="$event.preventDefault(); transitionSelect.emit(t.name)"
+          >
+            <strong>{{ t.name }}</strong> <small class="sq-badge" [attr.data-trigger]="t.trigger">{{ t.trigger }}</small>
+            <span>{{ describe(t) }}</span>
+          </a>
+        </li>
       }
-    </mat-nav-list>
-    <h3>States</h3>
-    <mat-nav-list aria-label="States">
+    </ul>
+    <h3 class="sq-h2">States</h3>
+    <ul class="sq-list" aria-label="States">
       @for (s of stateMachine().states; track s.iri) {
-        <a mat-list-item href="#" [attr.data-state]="s.iri" (click)="$event.preventDefault(); stateSelect.emit(s.iri)">
-          {{ s.label }}
-        </a>
+        <li>
+          <a href="#" [attr.data-state]="s.iri" (click)="$event.preventDefault(); stateSelect.emit(s.iri)">
+            <strong>{{ s.label }}</strong>
+            <span>See the objects in this state</span>
+          </a>
+        </li>
       }
-    </mat-nav-list>
+    </ul>
+  `,
+  styles: `
+    :host { display: block; max-width: 900px; }
+    .graph { overflow-x: auto; }
+    .sq-h2 { margin-bottom: 8px; }
+    .sq-list a.on { background: var(--sq-brand-100); }
   `,
 })
 export class SqKitStateMachineDiagram {

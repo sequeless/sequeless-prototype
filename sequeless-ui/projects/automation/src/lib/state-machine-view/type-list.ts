@@ -1,28 +1,33 @@
 import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
-import { MatListModule } from '@angular/material/list';
 import { RouterLink } from '@angular/router';
 import { TypesClient } from '@sequeless/core-api';
 import type { ApiError, TypeSummaryResponse } from '@sequeless/core-api';
-import { SqProblemBanner } from '@sequeless/ui-kit';
+import { SqPageHeader, SqProblemBanner } from '@sequeless/ui-kit';
 import { firstValueFrom } from 'rxjs';
 
 /** The entry point: every concrete type, each linking to its state-machine view. */
 @Component({
   selector: 'sq-automation-type-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatListModule, RouterLink, SqProblemBanner],
+  imports: [RouterLink, SqPageHeader, SqProblemBanner],
   template: `
+    <sq-page-header title="Automation" lead="Choose a type to see its states and what moves an object between them." />
     @if (error(); as error) {
       <sq-problem-banner [problems]="error" />
     } @else if (loaded() && types().length === 0) {
-      <p>No types available.</p>
+      <p class="sq-empty"><strong>No types yet.</strong>Types are defined in the ontology; once one exists its rules are listed here.</p>
+    } @else if (!loaded()) {
+      <p class="sq-hint">Loading…</p>
     } @else {
-      <mat-nav-list>
+      <ul class="sq-list">
         @for (type of types(); track type.name) {
-          <a mat-list-item [attr.data-type]="type.name" [routerLink]="[type.name]">{{ type.label }}</a>
+          <li><a [attr.data-type]="type.name" [routerLink]="[type.name]"><strong>{{ type.label }}</strong></a></li>
         }
-      </mat-nav-list>
+      </ul>
     }
+  `,
+  styles: `
+    .sq-list { max-width: 560px; }
   `,
 })
 export class SqAutomationTypeList implements OnInit {

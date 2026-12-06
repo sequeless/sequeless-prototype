@@ -9,10 +9,9 @@ import {
   OnInit,
 } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
 import { readClasses, relabel } from '@sequeless/rdf';
 import type { ClassView } from '@sequeless/rdf';
+import { SqField } from '@sequeless/ui-kit';
 
 import { ControlRegistry } from '../issues/control-registry';
 import { OntologySession } from '../session/ontology-session';
@@ -21,21 +20,28 @@ import { OntologySession } from '../session/ontology-session';
 @Component({
   selector: 'sq-class-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, MatFormFieldModule, MatInputModule],
+  imports: [ReactiveFormsModule, SqField],
   template: `
-    <mat-form-field>
-      <mat-label>Label</mat-label>
-      <input matInput data-field="label" [formControl]="label" (change)="commit()" />
-    </mat-form-field>
-    @if (label.errors?.['server']; as message) {
-      <span class="sq-server-error" role="alert">{{ message }}</span>
-    }
-    <dl class="sq-class-facts">
-      <dt>Abstract</dt>
-      <dd data-field="abstract">{{ view()?.abstract ? 'Yes' : 'No' }}</dd>
-      <dt>Super-types</dt>
-      <dd data-field="super-types">{{ superTypes() }}</dd>
-    </dl>
+    <section class="sq-card">
+      <div class="sq-form">
+        <sq-field label="Label" [control]="label" hint="The name people see for this type.">
+          <input data-field="label" [formControl]="label" (change)="commit()" />
+        </sq-field>
+        <dl class="sq-kv sq-class-facts">
+          <div>
+            <dt>Abstract</dt>
+            <dd data-field="abstract">{{ view()?.abstract ? 'Yes' : 'No' }}</dd>
+          </div>
+          <div>
+            <dt>Super-types</dt>
+            <dd data-field="super-types">{{ superTypes() }}</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+  `,
+  styles: `
+    :host { display: block; margin-bottom: 16px; }
   `,
 })
 export class SqClassForm implements OnInit {

@@ -4,11 +4,18 @@
  * from the tokens in projects/ui-kit/src/styles and following the theme picker on this page.
  */
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
+import { MatDialog } from '@angular/material/dialog';
+import type { OntologyIssue } from '@sequeless/core-api';
 import { RouterLink } from '@angular/router';
 
 import { SqChangeCardFrame } from '../components/change-card-frame';
+import { openConfirm, SqDialog } from '../components/dialog';
+import { SqField } from '../components/field';
+import { SqDurationField } from '../duration-field/duration-field';
+import { SqProblemBanner } from '../problem-banner/problem-banner';
 import { SqNotice } from '../components/notice';
 import { SqPageHeader } from '../components/page-header';
 import type { PrototypeCrumb } from '../prototype-switcher/prototype-crumbs';
@@ -48,6 +55,7 @@ const NEW_THEME = `{
 /** The chosen variant of each prototype route: where the components are in use. */
 const PAGES: readonly { name: string; link: string; query: Record<string, string>; shows: string }[] = [
   { name: 'Objects', link: '/objects', query: {}, shows: 'Page header, cards, stats, badges, buttons.' },
+  { name: 'New object', link: '/objects/Task/new', query: {}, shows: 'The form: every field type from the type\'s own definition, groups, the actions bar, the validation summary when the server refuses it.' },
   { name: 'Results', link: '/objects/Task', query: {}, shows: 'Page header with an action, menus, segmented control, pills, table, cards, joined tags, notices, pager. Open a row for the object page: badge beside the title, key and value rows, link chips, related cards, disclosure, a destructive button.' },
   { name: 'Ontology', link: '/ontology', query: {}, shows: 'Change card, cards in a hierarchy, stats.' },
   { name: 'Type editor', link: '/ontology/Task', query: {}, shows: 'Change card, form fields, checkboxes, icon buttons, card preview.' },
@@ -61,7 +69,7 @@ const PAGES: readonly { name: string; link: string; query: Record<string, string
 @Component({
   selector: 'sq-design-system-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatChipsModule, RouterLink, SqLogoMark, SqChangeCardFrame, SqNotice, SqPageHeader],
+  imports: [MatButtonModule, MatChipsModule, ReactiveFormsModule, RouterLink, SqLogoMark, SqChangeCardFrame, SqNotice, SqPageHeader, SqField, SqDialog, SqDurationField, SqProblemBanner],
   template: `
     <header class="hero">
       <sq-logo-mark />
@@ -267,16 +275,144 @@ const PAGES: readonly { name: string; link: string; query: Record<string, string
       </article>
 
       <article class="demo">
-        <header><h3>Form fields</h3><code>&lt;label class="sq-field"&gt;</code> <code>.sq-input</code> <code>.sq-check</code> <code>.sq-check.boxed</code><p>A label, the control, a hint under it. A checkbox or radio with its words is <code>.sq-check</code>; boxed when the choices are the main thing on the panel.</p></header>
+        <header><h3>Form field</h3><code>&lt;sq-field label note hint error required [group] [control]&gt;</code> <code>label.sq-field</code> <code>.sq-input</code><p>Every field on every form: the label, a <b>*</b> when a value is required, the control, the error in words, then a hint. Given the form control, the mark and the error follow it; the error shows once the field has been touched, or when the server sent one. By hand it is <code>&lt;label class="sq-field"&gt;</code> with the same parts.</p></header>
         <div class="stage grid">
-          <label class="sq-field"><span>Label</span><input value="Due date" /><small>The name people see on the form field, the table column and the filter.</small></label>
-          <label class="sq-field"><span>How many values <small>(cardinality, now 0..1)</small></span><select><option>Optional, one value</option><option>Required, one value</option></select><small>Whether the field may be empty, and whether it is a list.</small></label>
-          <label class="sq-field"><span>Allowed only if (JEXL)</span><textarea rows="2">self.openTaskCount == 0</textarea></label>
+          <sq-field label="Title" hint="Empty: the hint says what goes here."><input placeholder="A few words" /></sq-field>
+          <sq-field label="Title" [required]="true"><input value="Draft invoice template" /></sq-field>
+          <sq-field label="Title" [required]="true" error="A value is required."><input /></sq-field>
+          <sq-field label="Title" hint="Disabled: read only, or worked out by the server."><input value="Draft invoice template" disabled /></sq-field>
+        </div>
+        <p class="also">The same four states for each kind of control:</p>
+        <div class="stage grid">
+          <sq-field label="Status" note="(select)"><select><option value="">Choose…</option><option>Open</option><option>Done</option></select></sq-field>
+          <sq-field label="Status"><select><option>Open</option><option selected>Done</option></select></sq-field>
+          <sq-field label="Status" error="A value is required."><select><option value="">Choose…</option></select></sq-field>
+          <sq-field label="Status"><select disabled><option>Done</option></select></sq-field>
+
+          <sq-field label="Due date" note="(date)"><input type="date" /></sq-field>
+          <sq-field label="Due date"><input type="date" value="2026-12-18" /></sq-field>
+          <sq-field label="Due date" error="A value is required."><input type="date" /></sq-field>
+          <sq-field label="Due date"><input type="date" value="2026-12-18" disabled /></sq-field>
+
+          <sq-field label="Starts" note="(date and time)" [group]="true"><span class="sq-field-row"><input type="date" aria-label="Starts, date" /><input type="time" step="1" aria-label="Starts, time" /></span></sq-field>
+          <sq-field label="Starts" [group]="true"><span class="sq-field-row"><input type="date" value="2026-12-18" aria-label="Starts, date" /><input type="time" step="1" value="09:30:00" aria-label="Starts, time" /></span></sq-field>
+
+          <sq-field label="Priority" note="(number)"><input type="number" inputmode="numeric" /></sq-field>
+          <sq-field label="Priority"><input type="number" value="3" /></sq-field>
+          <sq-field label="Priority" error="Enter a whole number."><input type="number" value="2.5" /></sq-field>
+          <sq-field label="Priority"><input type="number" value="3" disabled /></sq-field>
+
+          <sq-field label="Notes" note="(long text)"><textarea class="prose" rows="2"></textarea></sq-field>
+          <sq-field label="Allowed only if" note="(JEXL)" hint="Code is set in the mono face."><textarea rows="2">self.openTaskCount == 0</textarea></sq-field>
+        </div>
+      </article>
+
+      <article class="demo">
+        <header><h3>Duration</h3><code>&lt;sq-duration-field&gt;</code> <code>.sq-duration</code><p>Days, hours, minutes and seconds as four number boxes under one label; the value is an ISO-8601 duration.</p></header>
+        <div class="stage grid">
+          <sq-field label="Remind after" [group]="true" hint="Empty."><sq-duration-field [value]="null" /></sq-field>
+          <sq-field label="Remind after" [group]="true" hint="Filled: P2DT4H."><sq-duration-field value="P2DT4H" /></sq-field>
+          <sq-field label="Remind after" [group]="true" error="A value is required."><sq-duration-field [value]="null" /></sq-field>
+          <sq-field label="Remind after" [group]="true" hint="Disabled."><sq-duration-field [formControl]="offDuration" /></sq-field>
+        </div>
+      </article>
+
+      <article class="demo">
+        <header><h3>Checkbox and choice</h3><code>label.sq-check</code> <code>.sq-check.boxed</code><p>A yes or no value is a checkbox with its words, never a switch. A title may be followed by an explanation. Boxed when the choices are the main thing on the panel.</p></header>
+        <div class="stage grid">
           <div>
+            <label class="sq-check"><input type="checkbox" /><span><b>Billable</b></span></label>
+            <label class="sq-check"><input type="checkbox" checked /><span><b>Billable</b></span></label>
+            <label class="sq-check"><input type="checkbox" checked disabled /><span><b>Billable</b> Disabled.</span></label>
             <label class="sq-check"><input type="checkbox" checked /><span><b>Facet</b> Offered as a quick filter with counts beside the list.</span></label>
+          </div>
+          <div>
             <label class="sq-check boxed on"><input type="radio" name="sq-ds-kind" checked /><span><b>When a person does it</b> A button on the object.</span></label>
             <label class="sq-check boxed"><input type="radio" name="sq-ds-kind" /><span><b>When a timer runs out</b> By itself, after a time in the state.</span></label>
           </div>
+        </div>
+      </article>
+
+      <article class="demo">
+        <header><h3>Relationship picker</h3><code>&lt;sq-relationship-picker [property] [control]&gt;</code> <code>.sq-chip &gt; button</code><p>A field whose value is another object. What is chosen shows as chips; typing searches, and the matches list under the box. A list can lose a chip; a single value is replaced by choosing another.</p></header>
+        <div class="stage grid">
+          <div>
+            <label class="sq-field"><span class="sq-field-label">Assigned to</span><input type="search" placeholder="Search Person…" /><small>Empty. Type to search, then choose one.</small></label>
+          </div>
+          <div>
+            <label class="sq-field"><span class="sq-field-label">Watchers</span><span class="sq-chips"><span class="sq-chip">Ada Lovelace <button type="button" aria-label="Remove Ada Lovelace">×</button></span><span class="sq-chip">Grace Hopper <button type="button" aria-label="Remove Grace Hopper">×</button></span></span><input type="search" value="al" /><small>Filled, searching. You can choose several.</small></label>
+            <ul class="sq-list picker"><li><button type="button">Alan Turing</button></li><li><button type="button">Alice Ball</button></li></ul>
+          </div>
+          <label class="sq-field invalid"><span class="sq-field-label">Belongs to project <i class="req" aria-hidden="true">*</i></span><input type="search" placeholder="Search Project…" /><small class="err">A value is required.</small></label>
+          <label class="sq-field"><span class="sq-field-label">Belongs to project</span><span class="sq-chips"><span class="sq-chip">Website relaunch</span></span><input type="search" placeholder="Search Project…" disabled /><small>Disabled.</small></label>
+        </div>
+      </article>
+
+      <article class="demo">
+        <header><h3>List of values</h3><code>.sq-multi &gt; .item</code><p>A field that holds several values (<code>&lt;sq-dynamic-field&gt;</code> draws it for a repeatable attribute): the label once with a count, a row per value with its remove button, then Add.</p></header>
+        <div class="stage grid">
+          <div class="sq-field" role="group" aria-label="Tags"><span class="sq-field-label">Tags <small>no values yet</small></span><div class="sq-multi"><button type="button" class="sq-btn">+ Add a value</button></div></div>
+          <div class="sq-field" role="group" aria-label="Tags"><span class="sq-field-label">Tags <i class="req" aria-hidden="true">*</i> <small>2 values</small></span><div class="sq-multi"><div class="item"><input class="sq-input" value="billing" aria-label="Tags 1" /><button type="button" class="sq-btn icon" aria-label="Remove value 1">×</button></div><div class="item"><input class="sq-input" value="template" aria-label="Tags 2" /><button type="button" class="sq-btn icon" aria-label="Remove value 2">×</button></div><button type="button" class="sq-btn">+ Add a value</button></div></div>
+        </div>
+      </article>
+
+      <article class="demo">
+        <header><h3>Form, groups and the actions bar</h3><code>.sq-form</code> <code>fieldset.sq-form-group</code> <code>.sq-form-actions</code><p>Fields one under the other, 16px apart, no wider than 720px. A named group is a fieldset under a hairline. The form ends with its buttons: the primary one first, then the way out, and anything destructive last.</p></header>
+        <div class="stage">
+          <form class="sq-card" (submit)="$event.preventDefault()">
+            <div class="sq-form">
+              <sq-field label="Title" [required]="true"><input value="Draft invoice template" /></sq-field>
+              <fieldset class="sq-form-group"><legend>Planning</legend>
+                <sq-field label="Due date"><input type="date" value="2026-12-18" /></sq-field>
+                <label class="sq-check"><input type="checkbox" checked /><span><b>Billable</b></span></label>
+              </fieldset>
+              <div class="sq-form-actions">
+                <button type="button" class="sq-btn primary">Save</button>
+                <button type="button" class="sq-btn">Cancel</button>
+                <button type="button" class="sq-btn danger">Delete</button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </article>
+
+      <article class="demo">
+        <header><h3>Validation summary</h3><code>&lt;sq-problem-banner [problems]&gt;</code><p>Everything the server said was wrong, in one box above the form; each field that it names also shows its own error. The box takes the colour of the worst thing in it.</p></header>
+        <div class="stage grid">
+          <sq-problem-banner [problems]="sampleErrors" />
+          <sq-problem-banner [problems]="sampleWarnings" />
+        </div>
+      </article>
+
+      <article class="demo">
+        <header><h3>Dialog and sheet</h3><code>&lt;sq-dialog title [closable] (dismiss)&gt;</code> <code>sqDialogActions</code> <code>openConfirm(dialog, data)</code><p>One frame for every dialog: title, content, buttons at the foot with the primary one first. On a wide screen it is a card in the middle of the page; on a phone it is a full sheet with a Back bar. A question with a yes or no answer is <code>openConfirm</code>, never the browser's own box.</p></header>
+        <div class="stage grid">
+          <div class="sq-card flush frame">
+            <sq-dialog title="Add attribute">
+              <div class="sq-form">
+                <sq-field label="Name" [required]="true" hint="The name in the API and in Turtle."><input value="dueDate" /></sq-field>
+                <sq-field label="Datatype"><select><option>DATE</option></select></sq-field>
+              </div>
+              <ng-container sqDialogActions>
+                <button type="button" class="sq-btn primary">Add</button>
+                <button type="button" class="sq-btn">Cancel</button>
+              </ng-container>
+            </sq-dialog>
+          </div>
+          <div>
+            <button type="button" class="sq-btn" (click)="tryConfirm()">Open a confirm dialog</button>
+            <button type="button" class="sq-btn danger" (click)="tryConfirm(true)">Open a destructive one</button>
+            <p class="sq-hint">{{ answer() }}</p>
+          </div>
+        </div>
+      </article>
+
+      <article class="demo">
+        <header><h3>Loading, empty, error</h3><code>p.sq-hint</code> <code>.sq-empty</code> <code>&lt;sq-problem-banner&gt;</code> <code>.sq-error</code><p>While a page loads it says so in a line of secondary text. Nothing to show is an empty state that says what would put something there. A failed request is the validation summary at the top of the page; one line that failed beside a control is <code>.sq-error</code>.</p></header>
+        <div class="stage grid">
+          <p class="sq-hint">Loading…</p>
+          <p class="sq-empty"><strong>No types yet.</strong>Types are defined in the ontology; once one exists its objects are listed here.</p>
+          <p class="sq-error" role="alert">Close is not available: 2 tasks are still open.</p>
         </div>
       </article>
 
@@ -445,6 +581,11 @@ const PAGES: readonly { name: string; link: string; query: Record<string, string
     .stage > * { margin: 0; min-width: 0; }
     .stage.tall { min-height: 176px; align-content: start; }
     .stage .sq-check + .sq-check { margin-top: var(--sq-space-2); }
+    .stage .picker { margin-top: 4px; }
+    .stage .frame { overflow: hidden; }
+    .stage .frame sq-dialog { height: auto; }
+    .stage .sq-btn + .sq-btn { margin-left: var(--sq-space-2); }
+    .stage .sq-btn + .sq-hint { margin-top: var(--sq-space-2); }
     .stage pre { font-size: 12px; }
     .also { margin-top: var(--sq-space-2); }
     .pages code { margin-left: auto; }
@@ -472,6 +613,25 @@ export class SqDesignSystemPage {
   protected readonly pill = signal('All');
   protected readonly tab = signal('Trigger');
   protected readonly seg = signal('Statements');
+  protected readonly offDuration = new FormControl<string | null>({ value: 'PT30M', disabled: true });
+  protected readonly sampleErrors: readonly OntologyIssue[] = [
+    { severity: 'error', subjectIri: 'dueDate', message: 'Due date must not be before the start date.' },
+    { severity: 'error', subjectIri: null, message: 'Title needs a value.' },
+  ];
+  protected readonly sampleWarnings: readonly OntologyIssue[] = [
+    { severity: 'warning', subjectIri: 'https://example.org/ns#Task', message: 'This type has no label; its name is shown instead.' },
+  ];
+  private readonly dialog = inject(MatDialog);
+  protected readonly answer = signal('Nothing asked yet.');
+
+  protected tryConfirm(danger = false): void {
+    openConfirm(this.dialog, {
+      title: danger ? 'Delete this Task?' : 'Import the changes?',
+      message: danger ? 'It is removed for good, along with its links to other objects. This cannot be undone.' : 'Three statements are added and one is removed on the server.',
+      confirm: danger ? 'Delete this Task' : 'Import',
+      danger,
+    }).subscribe((yes) => this.answer.set(yes ? 'Answered: go ahead.' : 'Answered: cancel.'));
+  }
 
   protected count(tokens: object): string {
     const n = Object.keys(tokens).length;

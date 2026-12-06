@@ -15,7 +15,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TypesClient } from '@sequeless/core-api';
 import type { ApiError, TypeDetailResponse } from '@sequeless/core-api';
-import { SqProblemBanner } from '@sequeless/ui-kit';
+import { landingCrumb, SqPageHeader, SqProblemBanner } from '@sequeless/ui-kit';
 import { firstValueFrom } from 'rxjs';
 
 import { AutomationGapsNote } from './gaps-note';
@@ -30,26 +30,33 @@ import { describeTransition, stateBrowseLink } from './transition-format';
 @Component({
   selector: 'sq-state-machine-view',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, SqProblemBanner, AutomationGapsNote],
+  imports: [RouterLink, SqPageHeader, SqProblemBanner, AutomationGapsNote],
   template: `
     @if (error(); as error) {
       <sq-problem-banner [problems]="error" />
     }
     @if (detail(); as d) {
-      <h2>{{ d.label }}</h2>
+      <sq-page-header [title]="d.label" [crumbs]="crumbs()" lead="The states of this type and what moves an object between them. Read only." />
       @if (d.stateMachine === null) {
-        <p>This type has no state machine.</p>
+        <p class="sq-empty"><strong>This type has no state machine.</strong>Its objects have no states and nothing moves them by itself.</p>
       }
+    } @else if (!error()) {
+      <p class="sq-hint">Loading…</p>
     }
     <ng-container #outlet />
     @if (selected(); as t) {
-      <section data-transition-panel>
-        <h3>{{ t.name }}</h3>
-        <p>{{ describe(t) }}</p>
-        <a [routerLink]="['/ontology', name()]">Edit in ontology</a>
+      <section class="sq-card panel" data-transition-panel>
+        <h3 class="sq-h3">{{ t.name }}</h3>
+        <p class="sq-hint">{{ describe(t) }}</p>
+        <a class="sq-btn" [routerLink]="['/ontology', name()]">Edit in ontology</a>
       </section>
     }
     <sq-automation-gaps-note [sm]="detail()?.stateMachine ?? null" />
+  `,
+  styles: `
+    :host { display: block; padding-bottom: 48px; }
+    .panel { max-width: 720px; margin-top: 16px; }
+    .panel .sq-hint { margin-bottom: 12px; }
   `,
 })
 export class SqStateMachineView {
@@ -65,6 +72,7 @@ export class SqStateMachineView {
 
   protected readonly name = computed(() => this.type() ?? this.routeType()?.get('type') ?? '');
   protected readonly detail = signal<TypeDetailResponse | null>(null);
+  protected readonly crumbs = computed(() => [landingCrumb('automation'), { label: this.detail()?.label ?? this.name() }]);
   protected readonly error = signal<ApiError | null>(null);
   private readonly selectedName = signal<string | null>(null);
   private ref: ComponentRef<StateMachineDiagramContract> | null = null;

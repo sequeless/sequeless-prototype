@@ -1,11 +1,10 @@
 import { NgComponentOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { MatTabsModule } from '@angular/material/tabs';
 import { ActivatedRoute } from '@angular/router';
 import { TypesClient } from '@sequeless/core-api';
 import type { ApiError, OntologyIssue } from '@sequeless/core-api';
-import { SqProblemBanner } from '@sequeless/ui-kit';
+import { landingCrumb, SqChangeCardFrame, SqPageHeader, SqProblemBanner } from '@sequeless/ui-kit';
 import { firstValueFrom } from 'rxjs';
 
 import { ONTOLOGY_EDITOR_PANELS, panelsFor } from '../extension/editor-panels';
@@ -24,39 +23,53 @@ import { SqPropertyList } from './property-list';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     NgComponentOutlet,
-    MatTabsModule,
+    SqPageHeader,
     SqProblemBanner,
-    SqImportBar,
     SqClassForm,
     SqPropertyList,
     SqStateMachineEditor,
     SqRawTurtleTab,
+    SqChangeCardFrame,
+    SqImportBar,
   ],
   template: `
-    <sq-import-bar />
+    <sq-page-header [title]="name()" [crumbs]="crumbs()" />
+    <sq-change-card-frame [dirty]="session.dirty()"><sq-import-bar /></sq-change-card-frame>
     @if (error(); as error) {
       <sq-problem-banner [problems]="error" />
     } @else if (typeIri(); as iri) {
-      <mat-tab-group>
-        <mat-tab label="Class">
-          <ng-template matTabContent>
+      <div class="sq-tabs" role="tablist">
+        @for (t of tabs; track t) {
+          <button type="button" role="tab" [class.on]="tab() === t" [attr.aria-selected]="tab() === t" [attr.data-tab]="t" (click)="tab.set(t)">{{ t }}</button>
+        }
+      </div>
+      <div class="pane">
+        @switch (tab()) {
+          @case ('Class') {
             <sq-class-form [typeIri]="iri" />
             <sq-property-list [typeIri]="iri" />
             @for (panel of extraPanels; track panel.id) {
               <ng-container *ngComponentOutlet="panel.component; inputs: { context: context(iri) }" />
             }
-          </ng-template>
-        </mat-tab>
-        <mat-tab label="State machine">
-          <ng-template matTabContent><sq-state-machine-editor [typeIri]="iri" /></ng-template>
-        </mat-tab>
-        <mat-tab label="Turtle">
-          <ng-template matTabContent><sq-raw-turtle-tab /></ng-template>
-        </mat-tab>
-      </mat-tab-group>
+          }
+          @case ('State machine') {
+            <sq-state-machine-editor [typeIri]="iri" />
+          }
+          @case ('Turtle') {
+            <sq-raw-turtle-tab />
+          }
+        }
+      </div>
     } @else if (resolved()) {
-      <p>Unknown type "{{ name() }}".</p>
+      <p class="sq-empty"><strong>Unknown type "{{ name() }}".</strong>It is not in the ontology. Go back to the list and choose one.</p>
+    } @else {
+      <p class="sq-hint">Loading the ontology…</p>
     }
+  `,
+  styles: `
+    :host { display: block; max-width: 900px; padding-bottom: 48px; }
+    .sq-tabs { max-width: 480px; }
+    .pane { margin-top: 16px; }
   `,
 })
 export class SqTypeEditor {
@@ -67,10 +80,13 @@ export class SqTypeEditor {
   private readonly routeType = this.params ? toSignal(this.params) : signal(null);
   protected readonly name = computed(() => this.type() ?? this.routeType()?.get('type') ?? '');
 
-  private readonly session = inject(OntologySession);
+  protected readonly session = inject(OntologySession);
   private readonly registry = inject(ControlRegistry);
   private readonly types = inject(TypesClient);
 
+  protected readonly tabs = ['Class', 'State machine', 'Turtle'] as const;
+  protected readonly tab = signal<string>('Class');
+  protected readonly crumbs = computed(() => [landingCrumb('ontology'), { label: this.name() }]);
   protected readonly extraPanels = panelsFor(inject(ONTOLOGY_EDITOR_PANELS), 'type-extra');
   protected readonly typeIri = signal<string | null>(null);
   protected readonly resolved = signal(false);

@@ -9,10 +9,9 @@ import {
   OnInit,
 } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
 import { readCardinality } from '@sequeless/rdf';
 import type { PropertyView, QuadDelta } from '@sequeless/rdf';
+import { SqField } from '@sequeless/ui-kit';
 
 import { ControlRegistry } from '../issues/control-registry';
 import { OntologySession } from '../session/ontology-session';
@@ -24,50 +23,53 @@ import type { PropertyFormValue } from './property-form';
 @Component({
   selector: 'sq-property-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, MatFormFieldModule, MatInputModule],
+  imports: [ReactiveFormsModule, SqField],
   template: `
-    <form [formGroup]="form" class="sq-property-editor" (change)="commit()" (submit)="$event.preventDefault()">
-      <mat-form-field>
-        <mat-label>Label</mat-label>
-        <input matInput data-field="label" formControlName="label" />
-      </mat-form-field>
-      @if (form.controls.label.errors?.['server']; as message) {
-        <span class="sq-server-error" role="alert">{{ message }}</span>
-      }
-      <mat-form-field>
-        <mat-label>Min</mat-label>
-        <input matInput type="number" data-field="min" formControlName="min" />
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label>Max</mat-label>
-        <input matInput type="number" data-field="max" formControlName="max" />
-      </mat-form-field>
-      @if (form.errors?.['maxBelowMin']) {
-        <span class="sq-form-error" role="alert">Max must be at least min.</span>
-      }
-      <mat-form-field>
-        <mat-label>Derivation</mat-label>
-        <select matNativeControl data-field="derivationKind" formControlName="derivationKind">
-          <option value="none">None</option>
-          <option value="plugin">Plugin</option>
-          @if (property().derivation?.kind === 'rollup') {
-            <option value="rollup">Rollup (clear only)</option>
-          }
-        </select>
-      </mat-form-field>
-      @if (form.controls.derivationKind.value === 'plugin') {
-        <mat-form-field>
-          <mat-label>Plugin name</mat-label>
-          <input matInput data-field="pluginName" formControlName="pluginName" />
-        </mat-form-field>
-      }
-    </form>
-    <dl class="sq-property-facts">
-      <dt>Kind</dt>
-      <dd>{{ property().kind === 'attribute' ? attributeDatatype() : 'relationship to ' + relationshipTarget() }}</dd>
-      <dt>Display</dt>
-      <dd>{{ hints() }}</dd>
-    </dl>
+    <section class="sq-card">
+      <h3 class="sq-h3">{{ property().label || property().iri }} <small>{{ property().kind === 'attribute' ? attributeDatatype() : 'relationship to ' + relationshipTarget() }}</small></h3>
+      <form [formGroup]="form" class="sq-form sq-property-editor" novalidate (change)="commit()" (submit)="$event.preventDefault()">
+        <sq-field label="Label" [control]="form.controls.label">
+          <input data-field="label" formControlName="label" />
+        </sq-field>
+        <sq-field label="How many values" [group]="true" [error]="form.errors?.['maxBelowMin'] ? 'Max must be at least min.' : ''" hint="Min 0 is optional, 1 is required. Leave max empty for a list with no limit.">
+          <span class="sq-field-row range">
+            <input type="number" min="0" inputmode="numeric" aria-label="Min" placeholder="Min" data-field="min" formControlName="min" />
+            <span>to</span>
+            <input type="number" min="0" inputmode="numeric" aria-label="Max" placeholder="Max (no limit)" data-field="max" formControlName="max" />
+          </span>
+        </sq-field>
+        <sq-field label="Derivation" hint="Whether the server works the value out itself.">
+          <select data-field="derivationKind" formControlName="derivationKind">
+            <option value="none">None</option>
+            <option value="plugin">Plugin</option>
+            @if (property().derivation?.kind === 'rollup') {
+              <option value="rollup">Rollup (clear only)</option>
+            }
+          </select>
+        </sq-field>
+        @if (form.controls.derivationKind.value === 'plugin') {
+          <sq-field label="Plugin name" [control]="form.controls.pluginName">
+            <input data-field="pluginName" formControlName="pluginName" />
+          </sq-field>
+        }
+      </form>
+      <dl class="sq-kv sq-property-facts">
+        <div>
+          <dt>Kind</dt>
+          <dd>{{ property().kind === 'attribute' ? attributeDatatype() : 'relationship to ' + relationshipTarget() }}</dd>
+        </div>
+        <div>
+          <dt>Display</dt>
+          <dd>{{ hints() }}</dd>
+        </div>
+      </dl>
+    </section>
+  `,
+  styles: `
+    :host { display: block; margin-bottom: 12px; }
+    .sq-h3 { margin-bottom: 12px; overflow-wrap: anywhere; }
+    .sq-kv { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--sq-line); }
+    .range > span { color: var(--sq-ink-500); font-size: var(--sq-text-sm); }
   `,
 })
 export class SqPropertyEditor implements OnInit {

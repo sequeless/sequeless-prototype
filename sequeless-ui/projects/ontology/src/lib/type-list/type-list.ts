@@ -1,9 +1,8 @@
 import { ChangeDetectionStrategy, Component, effect, inject, OnInit, signal } from '@angular/core';
-import { MatListModule } from '@angular/material/list';
 import { RouterLink } from '@angular/router';
 import { TypesClient } from '@sequeless/core-api';
 import type { ApiError, TypeSummaryResponse } from '@sequeless/core-api';
-import { SqProblemBanner } from '@sequeless/ui-kit';
+import { SqChangeCardFrame, SqPageHeader, SqProblemBanner } from '@sequeless/ui-kit';
 import { firstValueFrom } from 'rxjs';
 
 import { SqImportBar } from '../import-result/import-bar';
@@ -13,30 +12,39 @@ import { OntologySession } from '../session/ontology-session';
 @Component({
   selector: 'sq-ontology-type-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatListModule, RouterLink, SqProblemBanner, SqImportBar],
+  imports: [RouterLink, SqChangeCardFrame, SqPageHeader, SqProblemBanner, SqImportBar],
   template: `
-    <div class="sq-ontology-toolbar">
-      <a data-action="raw-turtle" [routerLink]="['raw']">Raw Turtle</a>
-      <sq-import-bar />
-    </div>
+    <sq-page-header title="Ontology" lead="The types of object and their fields. Choose one to edit it.">
+      <a sqActions class="sq-btn" data-action="raw-turtle" [routerLink]="['raw']">Raw Turtle</a>
+    </sq-page-header>
+    <sq-change-card-frame class="sq-ontology-toolbar" [dirty]="session.dirty()"><sq-import-bar /></sq-change-card-frame>
     @if (session.loadError(); as loadError) {
       <sq-problem-banner [problems]="loadError" />
     }
     @if (error(); as error) {
       <sq-problem-banner [problems]="error" />
     } @else if (loaded() && types().length === 0) {
-      <p>No types available.</p>
+      <p class="sq-empty"><strong>No types yet.</strong>Paste a schema in Raw Turtle and import it to add the first one.</p>
+    } @else if (!loaded()) {
+      <p class="sq-hint">Loading…</p>
     } @else {
-      <mat-nav-list>
+      <ul class="sq-list">
         @for (type of types(); track type.name) {
-          <a mat-list-item [attr.data-type]="type.name" [routerLink]="[type.name]">
-            <span class="sq-type-label">{{ type.label }}</span>@if (type.abstract) {
-              <em> (abstract)</em>
-            }
-          </a>
+          <li>
+            <a [attr.data-type]="type.name" [routerLink]="[type.name]">
+              <strong class="sq-type-label">{{ type.label }}</strong>
+              @if (type.abstract) {
+                <em class="sq-badge">abstract</em>
+              }
+            </a>
+          </li>
         }
-      </mat-nav-list>
+      </ul>
     }
+  `,
+  styles: `
+    .sq-list { max-width: 560px; }
+    em { font-style: normal; }
   `,
 })
 export class SqOntologyTypeList implements OnInit {

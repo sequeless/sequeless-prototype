@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import type { StateMachineResponse } from '@sequeless/core-api';
+import { SqNotice } from '@sequeless/ui-kit';
 
 import { hasAutomatedTransitions } from './transition-format';
 
@@ -7,16 +8,19 @@ import { hasAutomatedTransitions } from './transition-format';
 @Component({
   selector: 'sq-automation-gaps-note',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [SqNotice],
   template: `
-    <p class="sq-gaps-note">
-      Timers show their duration only (no countdown): the server exposes no scheduled timers. There is no outbox
-      or automation history view either.
-    </p>
+    <sq-notice kind="info" class="sq-gaps-note" summary="Timers show their duration only, with no countdown.">
+      The server exposes no scheduled timers, and there is no outbox or automation history view either.
+    </sq-notice>
     @if (hidden()) {
-      <p class="sq-gaps-note" data-hidden-hint>
+      <sq-notice kind="attention" class="sq-gaps-note" data-hidden-hint>
         This type shows no automated transitions; the server may be hiding them.
-      </p>
+      </sq-notice>
     }
+  `,
+  styles: `
+    :host { display: block; max-width: 900px; margin-top: 16px; }
   `,
 })
 export class AutomationGapsNote {

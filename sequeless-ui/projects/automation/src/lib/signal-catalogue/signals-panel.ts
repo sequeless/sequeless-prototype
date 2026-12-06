@@ -8,11 +8,10 @@ import {
   signal,
 } from '@angular/core';
 import type { Provider } from '@angular/core';
-import { MatButtonModule } from '@angular/material/button';
 import { ObjectsClient } from '@sequeless/core-api';
 import type { ApiError } from '@sequeless/core-api';
 import { OBJECT_SIGNALS_PANEL, OBJECTS_SIGNAL_REFETCH_DELAY_MS, ObjectDetailStore } from '@sequeless/objects';
-import { SqProblemBanner } from '@sequeless/ui-kit';
+import { SqField, SqNotice, SqProblemBanner } from '@sequeless/ui-kit';
 
 import { parsePayload } from './payload';
 import { SignalCatalogue, signalsForState } from './signal-catalogue';
@@ -25,45 +24,43 @@ import { SignalCatalogue, signalsForState } from './signal-catalogue';
 @Component({
   selector: 'sq-automation-signals-panel',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, SqProblemBanner],
+  imports: [SqField, SqNotice, SqProblemBanner],
   template: `
     @if (catalogue.error(); as catalogueError) {
       <sq-problem-banner [problems]="catalogueError" />
     }
-    <label>
-      Payload (JSON object, optional)
+    <sq-field label="Payload" note="(optional)" hint="A JSON object sent with the signal, for example the id of what caused it." [error]="payloadError() ?? ''">
       <textarea rows="2" (input)="payloadText.set($any($event.target).value)"></textarea>
-    </label>
-    @if (payloadError(); as payloadError) {
-      <p role="alert" data-payload-error>{{ payloadError }}</p>
-    }
-    @for (s of available().enabled; track s.signalName) {
-      <div>
-        <button mat-stroked-button type="button" [attr.data-signal]="s.signalName" (click)="fire(s.signalName)">
-          {{ s.signalName }}
-        </button>
-        @if (rowError(); as row) {
-          @if (row.signalName === s.signalName) {
-            <p role="alert" [attr.data-signal-error]="s.signalName">{{ row.message }}</p>
-          }
-        }
-      </div>
-    }
+    </sq-field>
+    <div class="sq-actions row">
+      @for (s of available().enabled; track s.signalName) {
+        <button type="button" class="sq-btn" [attr.data-signal]="s.signalName" (click)="fire(s.signalName)">{{ s.signalName }}</button>
+      }
+      @for (s of available().disabled; track s.signalName) {
+        <button type="button" class="sq-btn" disabled [attr.data-signal-disabled]="s.signalName" [attr.title]="'Requires state ' + stateLabel(s.requires)">{{ s.signalName }}</button>
+      }
+      <button type="button" class="sq-btn quiet" data-refresh (click)="refresh()">Refresh</button>
+    </div>
     @for (s of available().disabled; track s.signalName) {
-      <div>
-        <button mat-stroked-button type="button" disabled [attr.data-signal-disabled]="s.signalName">
-          {{ s.signalName }}
-        </button>
-        <small>requires state {{ stateLabel(s.requires) }}</small>
-      </div>
+      <p class="sq-hint"><strong>{{ s.signalName }}</strong> requires state {{ stateLabel(s.requires) }}.</p>
+    }
+    @if (!available().enabled.length && !available().disabled.length) {
+      <p class="sq-hint">This type listens for no signals.</p>
+    }
+    @if (rowError(); as row) {
+      <p class="sq-error" role="alert" [attr.data-signal-error]="row.signalName"><strong>{{ row.signalName }}:</strong> {{ row.message }}</p>
     }
     @if (dispatched(); as name) {
-      <p role="status">Signal "{{ name }}" dispatched — the transition is applied when the request is accepted.</p>
+      <sq-notice kind="success"><span role="status">Signal "{{ name }}" dispatched. The transition is applied when the request is accepted.</span></sq-notice>
     }
     @if (error(); as error) {
       <sq-problem-banner [problems]="error" />
     }
-    <button mat-button type="button" data-refresh (click)="refresh()">Refresh</button>
+  `,
+  styles: `
+    :host { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; flex: 1 1 100%; max-width: 720px; }
+    sq-notice, sq-problem-banner { margin: 0; }
+    .sq-hint, .sq-error { margin: 0; }
   `,
 })
 export class SqAutomationSignalsPanel implements OnInit {

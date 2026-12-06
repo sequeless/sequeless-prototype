@@ -9,23 +9,24 @@ import {
   output,
 } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
+import { SqField } from '@sequeless/ui-kit';
 import type { ControlRegistry } from '@sequeless/ontology';
 
 /** The name an external signal is fired by. Collisions with other transitions warn; they never block (D9). */
 @Component({
   selector: 'sq-signal-field',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, MatFormFieldModule, MatInputModule],
+  imports: [ReactiveFormsModule, SqField],
   template: `
-    <mat-form-field>
-      <mat-label>Signal name</mat-label>
-      <input matInput [formControl]="control" (change)="valueChange.emit(control.value)" />
-    </mat-form-field>
+    <sq-field label="Signal name" [control]="control" hint="The name another system sends to move the object.">
+      <input [formControl]="control" (change)="valueChange.emit(control.value)" />
+    </sq-field>
     @if (collisions().length) {
-      <p data-warning>Also used by {{ collisions().join(', ') }} on this type.</p>
+      <p class="sq-hint warn" data-warning>Also used by {{ collisions().join(', ') }} on this type.</p>
     }
+  `,
+  styles: `
+    .warn { margin-top: 4px; color: var(--sq-warning); }
   `,
 })
 export class SqSignalField {

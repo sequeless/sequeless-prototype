@@ -1,6 +1,5 @@
 import { NgComponentOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
-import { MatButtonModule } from '@angular/material/button';
 import type { StateMachineResponse, TriggerKind } from '@sequeless/core-api';
 import { readStateMachine } from '@sequeless/rdf';
 import type { StateMachineView, TransitionView, TriggerView } from '@sequeless/rdf';
@@ -58,52 +57,66 @@ interface Selection {
 @Component({
   selector: 'sq-state-machine-editor',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgComponentOutlet, MatButtonModule, SqStateMachineGraph],
+  imports: [NgComponentOutlet, SqStateMachineGraph],
   template: `
     @if (view(); as view) {
-      <sq-state-machine-graph [stateMachine]="response()!" />
-      <ul class="sq-transition-list">
+      <div class="sq-card graph"><sq-state-machine-graph [stateMachine]="response()!" /></div>
+      <h3 class="sq-h2">Transitions</h3>
+      <ul class="sq-list sq-transition-list">
         @for (t of view.transitions; track $index) {
           <li>
-            <button
-              mat-button
-              [attr.data-transition]="t.name"
-              [class.sq-selected]="t === selected()"
-              (click)="select(t)"
-            >
-              {{ t.name }}: {{ t.fromIri }} → {{ t.toIri }}
+            <button type="button" [attr.data-transition]="t.name" [class.sq-selected]="t === selected()" [attr.aria-pressed]="t === selected()" (click)="select(t)">
+              <strong>{{ t.name }}</strong>
+              <span>{{ t.fromIri }} → {{ t.toIri }}</span>
             </button>
           </li>
         }
       </ul>
       @if (selected(); as t) {
-        <section class="sq-transition-detail">
-          <h3>{{ t.name }}</h3>
+        <section class="sq-card sq-transition-detail">
+          <h3 class="sq-h3">{{ t.name }}</h3>
           @for (panel of triggerPanels(); track panel.id) {
             <ng-container *ngComponentOutlet="panel.component; inputs: { context: context() }" />
           }
           @for (panel of guardPanels(); track panel.id) {
             <ng-container *ngComponentOutlet="panel.component; inputs: { context: context() }" />
           }
-          @if (triggerPanels().length === 0) {
-            <p>Trigger: {{ triggerText(t.trigger) }}</p>
-          }
-          @if (guardPanels().length === 0) {
-            <p>
-              Guard: {{ t.guard ?? 'none' }}
-              @if (t.guardMessage) {
-                ({{ t.guardMessage }})
-              }
-            </p>
-          }
           @if (triggerPanels().length === 0 || guardPanels().length === 0) {
+            <dl class="sq-kv rows">
+              @if (triggerPanels().length === 0) {
+                <div>
+                  <dt>Trigger</dt>
+                  <dd>{{ triggerText(t.trigger) }}</dd>
+                </div>
+              }
+              @if (guardPanels().length === 0) {
+                <div>
+                  <dt>Guard</dt>
+                  <dd>
+                    {{ t.guard ?? 'none' }}
+                    @if (t.guardMessage) {
+                      ({{ t.guardMessage }})
+                    }
+                  </dd>
+                </div>
+              }
+            </dl>
             <p class="sq-hint">Edit triggers and guards in the Turtle tab.</p>
           }
         </section>
       }
     } @else {
-      <p>No state machine for this type.</p>
+      <p class="sq-empty"><strong>No state machine for this type.</strong>Its objects have no states. One can be added in the Turtle tab.</p>
     }
+  `,
+  styles: `
+    :host { display: block; }
+    .graph { overflow-x: auto; }
+    .sq-h2 { margin-bottom: 8px; }
+    .sq-list button.sq-selected { background: var(--sq-brand-100); }
+    .sq-list span { overflow-wrap: anywhere; }
+    .sq-transition-detail { margin-top: 16px; }
+    .sq-transition-detail .sq-hint { margin-top: 12px; }
   `,
 })
 export class SqStateMachineEditor {
