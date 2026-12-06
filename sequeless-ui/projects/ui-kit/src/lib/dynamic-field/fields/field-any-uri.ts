@@ -31,28 +31,18 @@ import {
 } from '@angular/core';
 import type { FormControl } from '@angular/forms';
 import { ReactiveFormsModule } from '@angular/forms';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
 import type { AttributePropertyResponse } from '@sequeless/core-api';
+import { SqField } from '../../components/field';
 
 @Component({
   selector: 'sq-field-any-uri',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, MatFormFieldModule, MatInputModule],
+  imports: [ReactiveFormsModule, SqField],
   template: `
-    <mat-form-field appearance="outline">
-      <mat-label>{{ property().label }}</mat-label>
-      <input
-        matInput
-        type="url"
-        [formControl]="control()"
-        [attr.data-field]="property().name"
-      />
-      @if (control().hasError('url')) {
-        <mat-error>Enter a valid URI</mat-error>
-      }
-    </mat-form-field>
+    <sq-field [label]="property().label" [control]="control()">
+      <input type="url" inputmode="url" placeholder="https://" [formControl]="control()" [attr.data-field]="property().name" />
+    </sq-field>
   `,
 })
 export class SqFieldAnyUri {

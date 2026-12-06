@@ -19,20 +19,17 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { type FormControl, ReactiveFormsModule } from '@angular/forms';
 import type { AttributePropertyResponse } from '@sequeless/core-api';
 import { SqDurationField } from '../../duration-field/duration-field';
+import { SqField } from '../../components/field';
 
 @Component({
   selector: 'sq-field-duration',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, SqDurationField],
+  imports: [ReactiveFormsModule, SqDurationField, SqField],
   template: `
-    <fieldset>
-      <legend>{{ property().label }}</legend>
-      <sq-duration-field
-        [formControl]="control()"
-        [attr.data-field]="property().name"
-      />
-    </fieldset>
+    <sq-field [label]="property().label" [control]="control()" [group]="true">
+      <sq-duration-field [formControl]="control()" [attr.data-field]="property().name" />
+    </sq-field>
   `,
 })
 export class SqFieldDuration {

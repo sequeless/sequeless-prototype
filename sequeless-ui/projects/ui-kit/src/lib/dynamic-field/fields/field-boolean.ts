@@ -34,21 +34,18 @@ import {
 } from '@angular/core';
 import type { FormControl } from '@angular/forms';
 import { ReactiveFormsModule } from '@angular/forms';
-import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import type { AttributePropertyResponse } from '@sequeless/core-api';
 
 @Component({
   selector: 'sq-field-boolean',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, MatSlideToggleModule],
+  imports: [ReactiveFormsModule],
   template: `
-    <mat-slide-toggle
-      [formControl]="control()"
-      [attr.data-field]="property().name"
-    >
-      {{ property().label }}
-    </mat-slide-toggle>
+    <label class="sq-check">
+      <input type="checkbox" [formControl]="control()" [attr.data-field]="property().name" />
+      <span><b>{{ property().label }}</b></span>
+    </label>
   `,
 })
 export class SqFieldBoolean {

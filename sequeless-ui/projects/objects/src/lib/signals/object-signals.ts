@@ -7,9 +7,8 @@ import {
   signal,
   Type,
 } from '@angular/core';
-import { MatButtonModule } from '@angular/material/button';
 import { ApiError, ObjectsClient } from '@sequeless/core-api';
-import { SqProblemBanner } from '@sequeless/ui-kit';
+import { SqNotice, SqProblemBanner } from '@sequeless/ui-kit';
 import { firstValueFrom } from 'rxjs';
 
 import { ObjectDetailStore } from '../detail/object-detail.store';
@@ -39,26 +38,29 @@ export const OBJECT_SIGNALS_PANEL = new InjectionToken<Type<unknown>>('OBJECT_SI
  */
 @Component({
   selector: 'sq-object-signals',
-  imports: [MatButtonModule, SqProblemBanner],
+  imports: [SqNotice, SqProblemBanner],
   template: `
-    @for (name of signalNames(); track name) {
-      <button mat-stroked-button type="button" [attr.data-signal]="name" (click)="fire(name)">
-        {{ name }}
-      </button>
-    }
+    <div class="sq-actions">
+      @for (name of signalNames(); track name) {
+        <button type="button" class="sq-btn" [attr.data-signal]="name" (click)="fire(name)">{{ name }}</button>
+      }
+      <button type="button" class="sq-btn quiet" (click)="refetch()">Refresh</button>
+    </div>
     @if (dispatched(); as name) {
-      <p role="status">
-        Signal "{{ name }}" dispatched — the transition is applied when the request is accepted.
-      </p>
+      <sq-notice kind="success"><span role="status">Signal "{{ name }}" dispatched. The transition is applied when the request is accepted.</span></sq-notice>
     }
     @if (error(); as error) {
       @if (error.slug === 'unknown-signal') {
-        <p role="alert" data-signal-error>{{ error.detail }}</p>
+        <p class="sq-error" role="alert" data-signal-error>{{ error.detail }}</p>
       } @else {
         <sq-problem-banner [problems]="error" />
       }
     }
-    <button mat-button type="button" (click)="refetch()">Refresh</button>
+  `,
+  styles: `
+    :host { display: block; min-width: 0; flex: 1 1 100%; }
+    sq-notice, sq-problem-banner, .sq-error { margin: 8px 0 0; }
+    sq-problem-banner { display: block; }
   `,
 })
 export class SqObjectSignals {

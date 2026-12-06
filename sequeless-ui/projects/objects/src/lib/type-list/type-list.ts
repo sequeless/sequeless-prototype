@@ -1,26 +1,31 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
-import { MatListModule } from '@angular/material/list';
 import { RouterLink } from '@angular/router';
 import { ApiError, TypesClient, TypeSummaryResponse } from '@sequeless/core-api';
-import { SqProblemBanner } from '@sequeless/ui-kit';
+import { SqPageHeader, SqProblemBanner } from '@sequeless/ui-kit';
 import { firstValueFrom } from 'rxjs';
 
 /** Lists the concrete types, sorted by label, each linking to its object browse view. */
 @Component({
   selector: 'sq-type-list',
-  imports: [MatListModule, RouterLink, SqProblemBanner],
+  imports: [RouterLink, SqPageHeader, SqProblemBanner],
   template: `
+    <sq-page-header title="Objects" lead="Choose a type to see its objects." />
     @if (error(); as error) {
       <sq-problem-banner [problems]="error" />
     } @else if (loaded() && types().length === 0) {
-      <p>No types available.</p>
+      <p class="sq-empty"><strong>No types yet.</strong>Types are defined in the ontology; once one exists its objects are listed here.</p>
+    } @else if (!loaded()) {
+      <p class="sq-hint">Loading…</p>
     } @else {
-      <mat-nav-list>
+      <ul class="sq-list">
         @for (type of types(); track type.name) {
-          <a mat-list-item [routerLink]="[type.name]">{{ type.label }}</a>
+          <li><a [routerLink]="[type.name]"><strong>{{ type.label }}</strong></a></li>
         }
-      </mat-nav-list>
+      </ul>
     }
+  `,
+  styles: `
+    .sq-list { max-width: 560px; }
   `,
 })
 export class SqTypeList implements OnInit {

@@ -40,3 +40,5 @@ export * from './lib/design-system/theme.service';
 export * from './lib/components/notice';
 export * from './lib/components/page-header';
 export * from './lib/components/change-card-frame';
+export * from './lib/components/field';
+export * from './lib/components/dialog';

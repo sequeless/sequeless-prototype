@@ -147,6 +147,63 @@
     .sq-field input:not([type='checkbox']):not([type='radio']), .sq-field select, input.sq-input, select.sq-input { min-height: 36px; }
   }
 
+  // ---- Forms ------------------------------------------------------------------------------------
+  // <sq-field label hint [control]> draws one field: label with a required mark, the control, the error, the hint.
+  // The classes below are what it renders, and work by hand too.
+  .sq-field .req { margin-left: 2px; font-style: normal; font-weight: 600; color: var(--sq-danger); }
+  .sq-field > small.err, .sq-error { margin: 0; font-size: var(--sq-text-sm); font-weight: 500; line-height: 1.5; color: var(--sq-danger); }
+  .sq-field.invalid input:not([type='checkbox']):not([type='radio']), .sq-field.invalid select, .sq-field.invalid textarea { border-color: var(--sq-danger); }
+  .sq-field input:disabled, .sq-field select:disabled, .sq-field textarea:disabled, .sq-input:disabled { background: var(--sq-paper-100); color: var(--sq-ink-700); border-color: var(--sq-line); opacity: 1; -webkit-text-fill-color: var(--sq-ink-700); }
+  .sq-field textarea.prose { font-family: var(--sq-font-body); }
+  .sq-check > input:disabled + * { color: var(--sq-ink-500); }
+  // A form: its fields one under the other, on the 16px rhythm, never wider than a comfortable line.
+  .sq-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; max-width: 720px; margin: 0; }
+  .sq-form > * { min-width: 0; }
+  // A named group of fields inside a form.
+  .sq-form-group { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; margin: 0; padding: 16px 0 0; border: 0; border-top: 1px solid var(--sq-line); }
+  .sq-form-group > legend, .sq-form-group > .sq-label { padding: 0; }
+  .sq-form-group > legend { float: left; width: 100%; font: 600 var(--sq-text-xs) / 1.5 var(--sq-font-body); letter-spacing: 0.05em; text-transform: uppercase; color: var(--sq-ink-500); }
+  // The buttons that end a form or a dialog: the primary one first, then the way out.
+  .sq-form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding-top: 16px; border-top: 1px solid var(--sq-line); }
+  .sq-form-actions .sq-hint { flex: 1 1 160px; }
+  // Two or more controls side by side under one label: a date and a time, a from and a to.
+  .sq-field-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+  .sq-field-row > * { flex: 1 1 120px; min-width: 0; }
+  .sq-field-row > .sq-btn, .sq-field-row > span { flex: none; }
+  // Duration: days, hours, minutes and seconds, each a small number box with its unit under the one label.
+  .sq-duration { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; max-width: 360px; }
+  .sq-duration > label { display: grid; gap: 2px; min-width: 0; font-size: var(--sq-text-xs); color: var(--sq-ink-500); }
+  .sq-duration input { width: 100%; min-width: 0; min-height: 40px; box-sizing: border-box; padding: 8px; font-size: var(--sq-text-md); }
+  // A field that holds a list of values: one row per value with a remove button, and "Add" under them.
+  .sq-multi { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; }
+  .sq-multi > .item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }
+  .sq-multi > .item .sq-field > span:first-child, .sq-multi > .item .sq-field > .sq-field-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .sq-multi > .sq-btn { justify-self: start; }
+  // A chip with a remove button: a chosen value in a picker, an active filter.
+  .sq-chip > button { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; min-height: 0 !important; margin-right: -8px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; font-size: 14px; line-height: 1; cursor: pointer; }
+  .sq-chip > button:hover:not(:disabled) { background: var(--sq-brand-200); }
+  // Validation summary: every problem the server reported, in one error notice above the form (sq-problem-banner).
+  @media (min-width: 901px) {
+    .sq-duration input { min-height: 36px; }
+  }
+
+  // ---- Dialog and sheet -------------------------------------------------------------------------
+  // Every dialog is <sq-dialog title>…<div sqDialogActions>. Material's dialog is the shell: a card in the
+  // middle of a wide screen, a full sheet with a Back bar on a phone, as the automation inspector is.
+  html {
+    --mat-dialog-container-shape: var(--sq-radius-lg);
+    --mat-dialog-container-color: var(--sq-paper-0);
+    --mat-dialog-container-elevation-shadow: var(--sq-shadow-2);
+    --mat-dialog-container-max-width: 720px;
+    --mat-dialog-container-small-max-width: 100vw;
+  }
+  .mat-mdc-dialog-surface > * { display: block; height: 100%; }
+  .cdk-overlay-container { font-family: var(--sq-font-body); font-size: var(--sq-text-md); color: var(--sq-ink-900); font-variant-ligatures: none; }
+  @media (max-width: 900px) {
+    html { --mat-dialog-container-shape: 0px; }
+    .cdk-overlay-pane.mat-mdc-dialog-panel { width: 100vw !important; max-width: 100vw !important; min-width: 0 !important; height: 100% !important; max-height: 100% !important; }
+  }
+
   // ---- Table ------------------------------------------------------------------------------------
   .sq-table-wrap { overflow-x: auto; border: 1px solid var(--sq-line); border-radius: var(--sq-radius-md); background: var(--sq-paper-0); }
   .sq-table { width: 100%; border-collapse: collapse; font-size: var(--sq-text-md); }

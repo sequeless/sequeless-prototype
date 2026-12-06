@@ -118,7 +118,7 @@ export class ProtoTransitionsH extends SqTransitionsPanel {
           <section class="sq-card panel editing">
             <h3 class="sq-h3">Edit {{ type.label }}</h3>
             <sq-object-form [type]="type" [form]="form()" />
-            <div class="sq-actions formacts">
+            <div class="sq-form-actions formacts">
               <button type="button" class="sq-btn primary" data-action="save" (click)="save()">Save</button>
               <button type="button" class="sq-btn" data-action="cancel" (click)="cancel()">Cancel</button>
             </div>
@@ -202,15 +202,11 @@ export class ProtoTransitionsH extends SqTransitionsPanel {
 
     .formacts { margin-top: 16px; }
     .editing .sq-h3 { margin-bottom: 16px; }
-    /* The real form, only widened to the panel so it stops being a half-width column. */
-    .editing ::ng-deep mat-form-field { width: 100%; }
-    .editing ::ng-deep mat-expansion-panel { margin-bottom: 8px; }
 
     .more { margin-bottom: 16px; }
     .more .sq-label { margin: 0 0 4px; }
     .more .sq-hint { margin-bottom: 12px; }
     .signals { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 24px; font-size: var(--sq-text-sm); color: var(--sq-ink-700); }
-    .signals ::ng-deep textarea { max-width: 100%; box-sizing: border-box; }
 
     @media (min-width: 901px) {
       .panel .sq-h3 { margin-bottom: 16px; }

@@ -20,10 +20,7 @@ import {
   viewChild,
 } from '@angular/core';
 import type { FormControl } from '@angular/forms';
-import { MatAutocompleteModule, MatOption } from '@angular/material/autocomplete';
-import { MatChipsModule } from '@angular/material/chips';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
+import { SqField } from '../components/field';
 import {
   type BusinessObjectResponse,
   type RelationshipPropertyResponse,
@@ -54,56 +51,44 @@ function cancelTimer(handle: DebounceTimerHandle | null): void {
   selector: 'sq-relationship-picker',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatAutocompleteModule, MatChipsModule, MatFormFieldModule, MatInputModule, MatOption],
+  imports: [SqField],
   template: `
-    <!-- Chip grid (repeatable only), driven by a signal that mirrors the control value. -->
-    @if (isRepeatable()) {
-      <mat-chip-grid>
-        @for (id of currentIds(); track id) {
-          <mat-chip-row [attr.data-id]="id">
-            {{ labelForId(id) }}
-            <button
-              matChipRemove
-              data-action="remove-chip"
-              [attr.aria-label]="'Remove'"
-              (click)="$event.stopPropagation(); remove(id)"
-            >
-              ×
-            </button>
-          </mat-chip-row>
-        }
-      </mat-chip-grid>
-    }
-
-    <!-- Input + form-field. -->
-    <mat-form-field appearance="outline">
-      <mat-label>{{ property().label }}</mat-label>
+    <sq-field [label]="property().label" [control]="control()" [hint]="hintText()">
+      <!-- What is chosen: a chip per object. Only a list can lose one here; a single value is replaced by choosing another. -->
+      @if (isRepeatable() && currentIds().length) {
+        <span class="sq-chips">
+          @for (id of currentIds(); track id) {
+            <span class="sq-chip" [attr.data-id]="id">
+              {{ labelForId(id) }}
+              <button type="button" data-action="remove-chip" [attr.aria-label]="'Remove ' + labelForId(id)" [disabled]="control().disabled" (click)="$event.preventDefault(); $event.stopPropagation(); remove(id)">×</button>
+            </span>
+          }
+        </span>
+      } @else if (singleId(); as id) {
+        <span class="sq-chips"><span class="sq-chip" [attr.data-id]="id">{{ labelForId(id) }}</span></span>
+      }
       <input
         #searchInput
-        matInput
-        [matAutocomplete]="auto"
+        type="search"
+        autocomplete="off"
+        [placeholder]="'Search ' + targetLabel() + '…'"
+        [disabled]="control().disabled"
         [attr.data-field]="property().name"
         (input)="onInput($event)"
       />
-    </mat-form-field>
-
-    <!--
-      The resulting options are rendered here (in the component's own template), not only
-      inside the overlay, so they are reachable from the component's DOM regardless of focus.
-      MatOption is a standalone component and can be rendered independent of MatAutocomplete.
-    -->
-    <div role="listbox" class="sq-relationship-picker-results">
-      @for (obj of searchResults(); track obj.id) {
-        <mat-option [value]="obj">{{ optionLabel(obj) }}</mat-option>
-      }
-    </div>
-
-    <!-- The autocomplete panel. Options rendered here live in the CDK overlay (attached on focus). -->
-    <mat-autocomplete #auto (optionSelected)="select($event.option.value)">
-      @for (obj of searchResults(); track obj.id) {
-        <mat-option [value]="obj">{{ optionLabel(obj) }}</mat-option>
-      }
-    </mat-autocomplete>
+    </sq-field>
+    <!-- The matches, under the box: tap one to choose it. -->
+    @if (searchResults().length) {
+      <ul class="sq-list results sq-relationship-picker-results" role="listbox" [attr.aria-label]="'Matches for ' + property().label">
+        @for (obj of searchResults(); track obj.id) {
+          <li><button type="button" role="option" [attr.data-option]="obj.id" (click)="select(obj)">{{ optionLabel(obj) }}</button></li>
+        }
+      </ul>
+    }
+  `,
+  styles: `
+    :host { display: block; min-width: 0; }
+    .results { margin-top: 4px; max-height: 264px; overflow-y: auto; }
   `,
 })
 export class SqRelationshipPicker {
@@ -131,6 +116,16 @@ export class SqRelationshipPicker {
     const value = this.currentValue();
     return Array.isArray(value) ? (value as readonly string[]) : [];
   });
+
+  /** The one chosen id of a single-valued relationship, to show it; '' when there is none. */
+  protected readonly singleId = computed(() => {
+    const value = this.currentValue();
+    return !this.isRepeatable() && typeof value === 'string' ? value : '';
+  });
+  protected readonly targetLabel = computed(() => this.targetType()?.label ?? 'objects');
+  protected readonly hintText = computed(() =>
+    this.isRepeatable() ? 'Type to search, then choose. You can choose several.' : 'Type to search, then choose one.',
+  );
 
   private readonly destroyRef: DestroyRef = inject(DestroyRef);
   // Optional: without a lookup the picker renders its chips but cannot search or label options.
@@ -223,6 +218,7 @@ export class SqRelationshipPicker {
       this.labelCache.set(obj.id, this.optionLabel(obj));
     }
     this.clearSearchInput();
+    this.searchResults.set([]);
   }
 
   private clearSearchInput(): void {

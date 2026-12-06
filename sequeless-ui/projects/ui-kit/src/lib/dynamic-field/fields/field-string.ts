@@ -27,25 +27,18 @@ import {
 } from '@angular/core';
 import type { FormControl } from '@angular/forms';
 import { ReactiveFormsModule } from '@angular/forms';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
 import type { AttributePropertyResponse } from '@sequeless/core-api';
+import { SqField } from '../../components/field';
 
 @Component({
   selector: 'sq-field-string',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, MatFormFieldModule, MatInputModule],
+  imports: [ReactiveFormsModule, SqField],
   template: `
-    <mat-form-field appearance="outline">
-      <mat-label>{{ property().label }}</mat-label>
-      <input
-        matInput
-        type="text"
-        [formControl]="control()"
-        [attr.data-field]="property().name"
-      />
-    </mat-form-field>
+    <sq-field [label]="property().label" [control]="control()">
+      <input type="text" [formControl]="control()" [attr.data-field]="property().name" />
+    </sq-field>
   `,
 })
 export class SqFieldString {

@@ -31,47 +31,18 @@ import { normalizeProblems } from '../util/problems';
     }
   `,
   styles: `
-    .sq-problem-banner {
-      display: flex;
-      flex-direction: column;
-      gap: 0.25rem;
-      padding: 0.5rem 0.75rem;
-      border-radius: 4px;
-      background: color-mix(in srgb, currentColor 6%, transparent);
-    }
-
-    .sq-problem-banner ul {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 0.25rem;
-    }
-
-    .sq-problem-banner li {
-      border-left: 3px solid currentColor;
-      padding-left: 0.5rem;
-      font-size: 0.875rem;
-    }
-
-    .sq-problem-banner li code {
-      margin-left: 0.375rem;
-      font-size: 0.8125rem;
-      word-break: break-all;
-    }
-
-    .sq-problem--error {
-      color: #b3261e;
-    }
-
-    .sq-problem--warning {
-      color: #9a6700;
-    }
-
-    .sq-problem--info {
-      color: #1a56b3;
-    }
+    /* The same box as sq-notice; the colour follows the worst thing in it. */
+    :host { display: block; min-width: 0; }
+    .sq-problem-banner { margin: 0 0 12px; padding: 8px 12px; border: 1px solid var(--sq-line); border-radius: var(--sq-radius-md); background: var(--sq-paper-100); color: var(--sq-ink-900); font-size: var(--sq-text-sm); line-height: 1.5; }
+    .sq-problem-banner:has(.sq-problem--warning) { border-color: var(--sq-warning); background: var(--sq-warning-container); }
+    .sq-problem-banner:has(.sq-problem--error) { border-color: var(--sq-danger); background: var(--sq-danger-container); }
+    ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+    li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 8px; align-items: baseline; overflow-wrap: anywhere; }
+    li::before { grid-row: 1 / span 2; font-weight: 600; }
+    .sq-problem--error::before { content: 'Error'; color: var(--sq-danger); }
+    .sq-problem--warning::before { content: 'Check'; color: var(--sq-warning); }
+    .sq-problem--info::before { content: 'Note'; color: var(--sq-ink-700); }
+    code { grid-column: 2; font: 400 12px / 1.4 var(--sq-font-mono); color: var(--sq-ink-700); overflow-wrap: anywhere; }
   `,
 })
 export class SqProblemBanner {

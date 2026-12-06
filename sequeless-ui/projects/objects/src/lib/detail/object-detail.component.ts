@@ -2,11 +2,10 @@ import { NgComponentOutlet } from '@angular/common';
 import { Component, computed, inject, signal, OnInit } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormGroup } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ApiError, ObjectsClient } from '@sequeless/core-api';
-import { openConflictDialog, SqProblemBanner } from '@sequeless/ui-kit';
+import { landingCrumb, openConfirm, openConflictDialog, SqPageHeader, SqProblemBanner } from '@sequeless/ui-kit';
 import { firstValueFrom } from 'rxjs';
 
 import { OBJECT_SIGNALS_PANEL } from '../signals/object-signals';
@@ -17,31 +16,44 @@ import { SqTransitionsPanel } from './transitions-panel';
 /** View and edit one object. Concurrency conflicts are surfaced, never silently retried. */
 @Component({
   selector: 'sq-object-detail',
-  imports: [MatButtonModule, NgComponentOutlet, SqObjectForm, SqProblemBanner, SqTransitionsPanel],
+  imports: [NgComponentOutlet, SqObjectForm, SqPageHeader, SqProblemBanner, SqTransitionsPanel],
   providers: [ObjectDetailStore],
   template: `
-    @if (store.object()) {
-      <h2>{{ typeName() }}</h2>
-      @if (store.type(); as type) {
-        <sq-object-form [type]="type" [form]="form()" />
-        @if (editing()) {
-          <button mat-raised-button type="button" data-action="save" (click)="save()">Save</button>
-          <button mat-stroked-button type="button" data-action="cancel" (click)="cancel()">
-            Cancel
-          </button>
-        } @else {
-          <button mat-raised-button type="button" data-action="edit" (click)="edit()">Edit</button>
-        }
-        <button mat-stroked-button type="button" data-action="delete" (click)="delete()">
-          Delete
-        </button>
-        <ng-container *ngComponentOutlet="signalsPanel" />
-      }
-      <sq-transitions-panel />
-    }
     @if (store.error(); as error) {
       <sq-problem-banner [problems]="error" />
     }
+    @if (store.object()) {
+      <sq-page-header [title]="store.type()?.label ?? typeName()" [crumbs]="pathCrumbs()" />
+      @if (store.type(); as type) {
+        <section class="sq-card panel">
+          <sq-object-form [type]="type" [form]="form()" />
+          <div class="sq-form-actions">
+            @if (editing()) {
+              <button type="button" class="sq-btn primary" data-action="save" (click)="save()">Save</button>
+              <button type="button" class="sq-btn" data-action="cancel" (click)="cancel()">Cancel</button>
+            } @else {
+              <button type="button" class="sq-btn primary" data-action="edit" (click)="edit()">Edit</button>
+            }
+            <button type="button" class="sq-btn danger" data-action="delete" (click)="delete()">Delete</button>
+          </div>
+        </section>
+        <section class="sq-card panel">
+          <h3 class="sq-h3">Signals</h3>
+          <div class="signals"><ng-container *ngComponentOutlet="signalsPanel" /></div>
+        </section>
+      }
+      <section class="sq-card panel">
+        <h3 class="sq-h3">Transitions</h3>
+        <sq-transitions-panel />
+      </section>
+    } @else if (!store.error()) {
+      <p class="sq-hint">Loading…</p>
+    }
+  `,
+  styles: `
+    :host { display: block; padding-bottom: 48px; }
+    .panel { max-width: 752px; margin-bottom: 16px; }
+    .sq-form-actions { margin-top: 16px; }
   `,
 })
 export class SqObjectDetail implements OnInit {
@@ -55,6 +67,12 @@ export class SqObjectDetail implements OnInit {
   private readonly params = toSignal(this.route.paramMap, { requireSync: true });
   protected readonly typeName = computed(() => this.params().get('type') ?? '');
   private readonly objectId = computed(() => this.params().get('id') ?? '');
+
+  protected readonly pathCrumbs = computed(() => [
+    landingCrumb('objects'),
+    { label: this.store.type()?.label ?? this.typeName(), link: ['/objects', this.typeName()] },
+    { label: this.objectId() },
+  ]);
 
   readonly form = signal<FormGroup>(new FormGroup({}));
   /** View mode is `editing() === false`: the form is fully disabled and no Save or Cancel shows. */
@@ -93,7 +111,17 @@ export class SqObjectDetail implements OnInit {
   }
 
   async delete(): Promise<void> {
-    if (!window.confirm('Delete this object?')) {
+    const label = this.store.type()?.label ?? this.typeName();
+    const sure = await firstValueFrom(
+      openConfirm(this.dialog, {
+        title: `Delete this ${label}?`,
+        message: `It is removed for good, along with its links to other objects. This cannot be undone.`,
+        confirm: `Delete this ${label}`,
+        danger: true,
+      }),
+      { defaultValue: false },
+    );
+    if (!sure) {
       return;
     }
     try {

@@ -33,29 +33,19 @@ import {
   signal,
 } from '@angular/core';
 import type { FormControl } from '@angular/forms';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
 import type { AttributePropertyResponse } from '@sequeless/core-api';
 import { toWireValue } from '../../util/wire-value';
+import { SqField } from '../../components/field';
 
 @Component({
   selector: 'sq-field-time',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatFormFieldModule, MatInputModule],
+  imports: [SqField],
   template: `
-    <mat-form-field appearance="outline">
-      <mat-label>{{ property().label }}</mat-label>
-      <input
-        matInput
-        type="time"
-        step="1"
-        [value]="wire() ?? ''"
-        [disabled]="control().disabled"
-        [attr.data-field]="property().name"
-        (input)="onInput($event)"
-      />
-    </mat-form-field>
+    <sq-field [label]="property().label" [control]="control()">
+      <input type="time" step="1" [value]="wire() ?? ''" [disabled]="control().disabled" (input)="onInput($event)" [attr.data-field]="property().name" />
+    </sq-field>
   `,
 })
 export class SqFieldTime {

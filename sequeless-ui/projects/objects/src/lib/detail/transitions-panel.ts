@@ -1,6 +1,5 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { MatButtonModule } from '@angular/material/button';
 import { ActivatedRoute } from '@angular/router';
 import { ApiError, ObjectsClient, TransitionResponse } from '@sequeless/core-api';
 import { firstValueFrom } from 'rxjs';
@@ -10,13 +9,12 @@ import { ObjectDetailStore } from './object-detail.store';
 /** The transitions of the object on the detail screen. Shares the detail's `ObjectDetailStore`. */
 @Component({
   selector: 'sq-transitions-panel',
-  imports: [MatButtonModule],
   template: `
-    <div class="transitions">
+    <div class="sq-actions transitions">
       @for (transition of transitions(); track transition.name) {
         <button
-          mat-stroked-button
           type="button"
+          class="sq-btn"
           [disabled]="!transition.available"
           [attr.data-transition]="transition.name"
           [attr.title]="transition.reason"
@@ -24,11 +22,16 @@ import { ObjectDetailStore } from './object-detail.store';
         >
           {{ transition.name }}
         </button>
+      } @empty {
+        <p class="sq-hint">Nothing can move this object from its current state.</p>
       }
     </div>
     @if (transitionError(); as detail) {
-      <p role="alert" data-transition-error>{{ detail }}</p>
+      <p class="sq-error" role="alert" data-transition-error>{{ detail }}</p>
     }
+  `,
+  styles: `
+    .sq-error { margin-top: 8px; }
   `,
 })
 export class SqTransitionsPanel implements OnInit {

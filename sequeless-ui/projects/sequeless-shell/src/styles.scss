@@ -37,5 +37,7 @@ body {
 }
 
 @include sq.primitives('.shell-content');
+// Dialogs and sheets open outside the shell, in the overlay: the same plain-HTML look there.
+@include sq.primitives('.cdk-overlay-container');
 // PROTOTYPE: the shared component classes (sq-btn, sq-card, sq-badge, ...), previewed on /design-system.
 @include kit.components;

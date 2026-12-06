@@ -38,10 +38,6 @@ import {
   signal,
 } from '@angular/core';
 import type { FormControl } from '@angular/forms';
-import { provideNativeDateAdapter } from '@angular/material/core';
-import { MatDatepickerModule } from '@angular/material/datepicker';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
 import type { AttributePropertyResponse } from '@sequeless/core-api';
 import { fromWireValue, toWireValue } from '../../util/wire-value';
 
@@ -52,40 +48,38 @@ function pad2(value: number): string {
 function formatHms(date: Date): string {
   return `${pad2(date.getHours())}:${pad2(date.getMinutes())}:${pad2(date.getSeconds())}`;
 }
+import { SqField } from '../../components/field';
+import { dayText, parseDay } from './field-date';
 
 @Component({
   selector: 'sq-field-date-time',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [provideNativeDateAdapter()],
-  imports: [MatFormFieldModule, MatInputModule, MatDatepickerModule],
+  imports: [SqField],
   template: `
-    <mat-form-field appearance="outline">
-      <mat-label>{{ property().label }}</mat-label>
-      <input
-        matInput
-        [matDatepicker]="picker"
-        [value]="datePart()"
-        [disabled]="control().disabled"
-        [attr.data-field]="property().name"
-        data-part="date"
-        (dateChange)="setDate($event.value)"
-      />
-      <mat-datepicker-toggle matIconSuffix [for]="picker" />
-      <mat-datepicker #picker />
-    </mat-form-field>
-    <mat-form-field appearance="outline">
-      <input
-        matInput
-        type="time"
-        step="1"
-        [value]="timePart() ?? ''"
-        [disabled]="control().disabled"
-        [attr.data-field]="property().name"
-        data-part="time"
-        (input)="onTimeInput($event)"
-      />
-    </mat-form-field>
+    <sq-field [label]="property().label" [control]="control()" [group]="true">
+      <span class="sq-field-row">
+        <input
+          type="date"
+          [attr.aria-label]="property().label + ', date'"
+          [value]="dayText()"
+          [disabled]="control().disabled"
+          [attr.data-field]="property().name"
+          data-part="date"
+          (input)="onDayInput($event)"
+        />
+        <input
+          type="time"
+          step="1"
+          [attr.aria-label]="property().label + ', time'"
+          [value]="timePart() ?? ''"
+          [disabled]="control().disabled"
+          [attr.data-field]="property().name"
+          data-part="time"
+          (input)="onTimeInput($event)"
+        />
+      </span>
+    </sq-field>
   `,
 })
 export class SqFieldDateTime {
@@ -126,6 +120,12 @@ export class SqFieldDateTime {
     });
   }
 
+  protected readonly dayText = computed(() => dayText(this.datePart()));
+
+  protected onDayInput(event: Event): void {
+    this.setDate(parseDay((event.target as HTMLInputElement).value));
+  }
+
   setDate(date: Date | null): void {
     this.datePart.set(date);
     this.writeWire();
@@ -136,7 +136,7 @@ export class SqFieldDateTime {
     this.writeWire();
   }
 
-  private onTimeInput(event: InputEvent): void {
+  protected onTimeInput(event: Event): void {
     const raw = ((event.target as HTMLInputElement).value ?? '').trim();
     this.setTime(raw === '' ? null : raw);
   }

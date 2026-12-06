@@ -25,33 +25,34 @@ import {
   signal,
 } from '@angular/core';
 import type { FormControl } from '@angular/forms';
-import { provideNativeDateAdapter } from '@angular/material/core';
-import { MatDatepickerModule } from '@angular/material/datepicker';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
 import type { AttributePropertyResponse } from '@sequeless/core-api';
 import { fromWireValue, toWireValue } from '../../util/wire-value';
+import { SqField } from '../../components/field';
+
+/** A Date as local yyyy-mm-dd, the value of a native date box; '' for none or an invalid date. */
+export function dayText(date: Date | null): string {
+  if (!(date instanceof Date) || Number.isNaN(date.getTime())) {
+    return '';
+  }
+  const two = (n: number): string => String(n).padStart(2, '0');
+  return `${String(date.getFullYear()).padStart(4, '0')}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
+}
+
+/** The value of a native date box as a local Date at midnight; null when it is empty or half typed. */
+export function parseDay(text: string): Date | null {
+  const m = /^(\d{4,})-(\d{2})-(\d{2})$/.exec(text);
+  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
+}
 
 @Component({
   selector: 'sq-field-date',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [provideNativeDateAdapter()],
-  imports: [MatFormFieldModule, MatInputModule, MatDatepickerModule],
+  imports: [SqField],
   template: `
-    <mat-form-field appearance="outline">
-      <mat-label>{{ property().label }}</mat-label>
-      <input
-        matInput
-        [matDatepicker]="picker"
-        [value]="date()"
-        [disabled]="control().disabled"
-        [attr.data-field]="property().name"
-        (dateChange)="setDate($event.value)"
-      />
-      <mat-datepicker-toggle matIconSuffix [for]="picker" />
-      <mat-datepicker #picker />
-    </mat-form-field>
+    <sq-field [label]="property().label" [control]="control()">
+      <input type="date" [value]="dayText()" [disabled]="control().disabled" [attr.data-field]="property().name" (input)="onDayInput($event)" />
+    </sq-field>
   `,
 })
 export class SqFieldDate {
@@ -82,6 +83,13 @@ export class SqFieldDate {
     inject(DestroyRef).onDestroy(() => {
       sub?.unsubscribe();
     });
+  }
+
+  /** The date as the native date box wants it: local yyyy-mm-dd, or '' for none. */
+  protected readonly dayText = computed(() => dayText(this.date()));
+
+  protected onDayInput(event: Event): void {
+    this.setDate(parseDay((event.target as HTMLInputElement).value));
   }
 
   setDate(date: Date | null): void {
