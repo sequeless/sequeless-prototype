@@ -10,6 +10,7 @@
  * inspector column is always showing.
  */
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, input, signal, untracked, viewChild } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import type { BusinessObjectResponse, TransitionResponse } from '@sequeless/core-api';
 import { SqImportBar } from '@sequeless/ontology';
 
@@ -483,6 +484,16 @@ export class ProtoAutomationB {
       } else if (!this.selected() && rules.length) {
         this.picked = false;
         this.selectedKey.set(rules[0].key);
+      }
+    });
+    // `?transition=name` (a link from the statements editor) opens that transition once the rules are read.
+    const wanted = inject(ActivatedRoute).snapshot.queryParamMap.get('transition');
+    let opened = false;
+    effect(() => {
+      const rule = wanted && !opened ? this.edit.rules().find((r) => r.name === wanted || r.key === wanted) : undefined;
+      if (rule) {
+        opened = true;
+        untracked(() => setTimeout(() => this.open(rule.key)));
       }
     });
     // Real data where there is some: an object with a state on the server is checked by the server.

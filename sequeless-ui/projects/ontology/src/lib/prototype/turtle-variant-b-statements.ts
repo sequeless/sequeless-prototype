@@ -5,14 +5,21 @@
  * a dropdown of the things it can point to. No Turtle has to be typed; the Turtle for the chosen thing is one
  * tap away, so the syntax can be learned from one's own edits. On a phone it is a list, then a detail.
  */
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, signal, untracked } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { OWL, RDF, RDFS, SQ, SQ_NS, XSD } from '@sequeless/rdf';
 import type { Quad, Term } from '@rdfjs/types';
 import { DataFactory, Writer } from 'n3';
 
+import { map } from 'rxjs';
+
 import { SqImportBar } from '../import-result/import-bar';
 import { OntologySession } from '../session/ontology-session';
+import { ProtoCardPreview, ProtoFieldSettings, ProtoHowMany } from './field-controls';
+import { typeEditing } from './hints';
+import type { PropertyRow } from './hints';
 import { DATATYPE_NAMES, NUMERIC, PREDICATES, show, subjects, TERM_NAMES } from './turtle-helpers';
 import type { Prefixes, Subject, ValueKind } from './turtle-helpers';
 
@@ -20,6 +27,10 @@ const { namedNode, literal, quad } = DataFactory;
 
 const RDF_NS = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#';
 const FIELD_KINDS = ['Attributes', 'Relationships'];
+/** The statements about a field that the settings panel (the type editor's controls) already covers. */
+const COVERED: ReadonlySet<string> = new Set([SQ.label, SQ.facet, SQ.searchable, SQ.indexed, SQ.hidden, SQ.readOnly, SQ.displayLabel, SQ.displayOrder]);
+/** Remembers the thing last opened, so coming back from the type editor returns to it. */
+const PLACE_KEY = 'sq-proto-statements-thing';
 
 const WHAT: Record<string, string> = {
   Types: 'A type: a kind of object people create and browse.',
@@ -52,7 +63,10 @@ interface NestedLine {
 interface Nested {
   summary: string;
   lines: NestedLine[];
-  where: { text: string; link: string[]; variant: string } | null;
+  /** Why it is not edited in this row, and the place that edits exactly this, when there is one. */
+  where: { note: string; text: string; link: string[]; query: Record<string, string> } | null;
+  /** For a cardinality rule on a type: the field it is about. */
+  about: string | null;
 }
 
 interface Row {
@@ -64,6 +78,10 @@ interface Row {
   secondary: string;
   options: Option[];
   nested: Nested | null;
+  /** A cardinality rule on a type: the field as it applies on that type, edited in place with "How many values". */
+  how: PropertyRow | null;
+  /** Shown by the settings panel above, so listed apart from the other statements. */
+  covered: boolean;
 }
 
 interface Choice {
@@ -78,7 +96,7 @@ interface Choice {
 @Component({
   selector: 'sq-proto-turtle-b',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SqImportBar, RouterLink],
+  imports: [SqImportBar, RouterLink, NgTemplateOutlet, ProtoHowMany, ProtoFieldSettings, ProtoCardPreview],
   host: { '[class.detail-open]': 'current() !== null' },
   template: `
     <sq-import-bar />
@@ -124,67 +142,75 @@ interface Choice {
           <h3>{{ c.label ?? c.name }} <code>{{ c.name }}</code></h3>
           <p class="hint">{{ what(c) }}</p>
 
-          <ul class="rows">
-            @for (row of rows(); track $index) {
-              <li class="row" [attr.data-term]="row.term">
-                <div class="pred"><b>{{ row.name }}</b> <code>{{ row.term }}</code></div>
-                <div class="val">
-                  @switch (row.control) {
-                    @case ('fixed') {
-                      <span>{{ row.value }}</span> <code>{{ row.secondary }}</code>
-                    }
-                    @case ('boolean') {
-                      <label class="switch">
-                        <input type="checkbox" [checked]="row.value === 'true'" (change)="setLiteral(row.quad, $any($event.target).checked ? 'true' : 'false')" />
-                        <span>{{ row.value === 'true' ? 'Yes' : 'No' }}</span>
-                      </label>
-                    }
-                    @case ('number') {
-                      <input type="number" inputmode="decimal" [attr.aria-label]="row.name" [value]="row.value" (change)="setLiteral(row.quad, $any($event.target).value, $any($event.target))" />
-                    }
-                    @case ('ref') {
-                      <select [attr.aria-label]="row.name" (change)="setReference(row.quad, $any($event.target).value)">
-                        @for (o of row.options; track o.value) {
-                          <option [value]="o.value" [selected]="o.value === row.quad.object.value">{{ o.label }}</option>
-                        }
-                      </select>
-                    }
-                    @case ('nested') {
-                      @if (row.nested; as n) {
-                        <div class="nested">
-                          <strong>{{ n.summary }}</strong>
-                          <ul>
-                            @for (line of n.lines; track $index) {
-                              <li [style.padding-left.px]="line.depth * 16">
-                                <span>{{ line.name }}</span> <code>{{ line.term }}</code>
-                                @if (line.value) {
-                                  <span class="nv">{{ line.value }}</span>
-                                }
-                              </li>
-                            }
-                          </ul>
-                          <p class="hint">
-                            Shown read-only here.
-                            @if (n.where; as w) {
-                              <a [routerLink]="w.link" [queryParams]="{ variant: w.variant }">{{ w.text }}</a>
-                            } @else {
-                              It can be changed as text in the Workbench (variant A).
-                            }
-                          </p>
-                        </div>
-                      }
-                    }
-                    @default {
-                      <input type="text" [attr.aria-label]="row.name" [value]="row.value" (change)="setLiteral(row.quad, $any($event.target).value, $any($event.target))" />
-                    }
-                  }
-                </div>
-                @if (row.control !== 'fixed') {
-                  <button type="button" class="del" [attr.aria-label]="'Remove the statement ' + row.name" title="Remove this statement" (click)="remove(row)">×</button>
+          <div class="jumps">
+            @if (c.kind === 'Types') {
+              <a class="btn" data-action="type-editor" [routerLink]="['/ontology', local(c.term.value)]" [queryParams]="{ variant: 'A' }">Open in the type editor ›</a>
+            } @else if (fieldRow(); as f) {
+              <a class="btn" data-action="type-editor" [routerLink]="['/ontology', local(contextType())]" [queryParams]="{ variant: 'A', field: f.name }">Open in the type editor ›</a>
+            }
+          </div>
+
+          @if (fieldRow(); as f) {
+            <section class="panel" data-panel="settings">
+              <h4>Settings <small>the same controls as the type editor, for this field on {{ typeLabel() }}</small></h4>
+              <sq-proto-field-settings [row]="f" [edit]="edit" [position]="true" />
+            </section>
+          }
+
+          @if (c.kind === 'Types') {
+            <section class="panel" data-panel="fields">
+              <h4>Fields <small>{{ edit.rows().length }} declared on this type; choose one to see its settings and statements</small></h4>
+              <ul class="fields">
+                @for (f of edit.rows(); track f.view.iri) {
+                  <li>
+                    <button type="button" [attr.data-field]="f.name" (click)="open(f.view.iri)">
+                      <strong>{{ f.view.label ?? f.name }}</strong> <code>{{ f.name }}</code>
+                      <span>{{ f.sentence }} · position {{ f.view.order ?? 'not set' }}{{ f.displayLabel ? ' · names the object' : '' }}</span>
+                    </button>
+                  </li>
+                } @empty {
+                  <li class="hint none">No field is declared on this type itself.</li>
                 }
-              </li>
+              </ul>
+              @for (group of edit.inherited(); track group.type.iri) {
+                <h5 class="from">From {{ group.label }} <small>inherited; they are changed on {{ group.label }}</small></h5>
+                <ul class="fields inherited">
+                  @for (f of group.rows; track f.view.iri) {
+                    <li>
+                      <button type="button" [attr.data-field]="f.name" (click)="open(f.view.iri)">
+                        <strong>{{ f.view.label ?? f.name }}</strong> <code>{{ f.name }}</code>
+                        <span>{{ f.sentence }} · position {{ f.view.order ?? 'not set' }}{{ f.view.hidden ? ' · hidden' : '' }}</span>
+                      </button>
+                    </li>
+                  }
+                </ul>
+              }
+              <details class="preview">
+                <summary>Card preview <small>how one {{ c.label ?? c.name }} looks in a list of cards</small></summary>
+                <sq-proto-card-preview [card]="edit.card()" />
+              </details>
+            </section>
+          }
+
+          <h4 class="stmts">{{ fieldRow() ? 'Other statements' : 'Statements' }} <small>{{ fieldRow() ? 'what the settings above do not cover' : 'everything the schema says about it' }}</small></h4>
+          <ul class="rows">
+            @for (row of plainRows(); track $index) {
+              <ng-container *ngTemplateOutlet="line; context: { $implicit: row, c: c }" />
+            } @empty {
+              <li class="hint none">Nothing else is said about it.</li>
             }
           </ul>
+          @if (coveredRows().length) {
+            <details class="behind">
+              <summary>The {{ coveredRows().length }} {{ coveredRows().length === 1 ? 'statement' : 'statements' }} behind the settings above</summary>
+              <p class="hint">Each setting writes one of these. They are the same thing seen as statements, so changing one here changes the setting.</p>
+              <ul class="rows">
+                @for (row of coveredRows(); track $index) {
+                  <ng-container *ngTemplateOutlet="line; context: { $implicit: row, c: c }" />
+                }
+              </ul>
+            </details>
+          }
           <p class="hint">× removes a statement. <em>Undo</em> in the bar above brings it back.</p>
           @if (undoable(); as name) {
             <p class="notice" role="status">
@@ -277,6 +303,73 @@ interface Choice {
         }
       </main>
     </div>
+    <ng-template #line let-row let-c="c">
+              <li class="row" [attr.data-term]="row.term">
+                <div class="pred"><b>{{ row.name }}</b> <code>{{ row.term }}</code></div>
+                <div class="val">
+                  @switch (row.control) {
+                    @case ('fixed') {
+                      <span>{{ row.value }}</span> <code>{{ row.secondary }}</code>
+                    }
+                    @case ('boolean') {
+                      <label class="switch">
+                        <input type="checkbox" [checked]="row.value === 'true'" (change)="setLiteral(row.quad, $any($event.target).checked ? 'true' : 'false')" />
+                        <span>{{ row.value === 'true' ? 'Yes' : 'No' }}</span>
+                      </label>
+                    }
+                    @case ('number') {
+                      <input type="number" inputmode="decimal" [attr.aria-label]="row.name" [value]="row.value" (change)="setLiteral(row.quad, $any($event.target).value, $any($event.target))" />
+                    }
+                    @case ('ref') {
+                      <select [attr.aria-label]="row.name" (change)="setReference(row.quad, $any($event.target).value)">
+                        @for (o of row.options; track o.value) {
+                          <option [value]="o.value" [selected]="o.value === row.quad.object.value">{{ o.label }}</option>
+                        }
+                      </select>
+                    }
+                    @case ('nested') {
+                      @if (row.nested; as n) {
+                        <div class="nested" [class.live]="row.how">
+                          <strong>{{ row.how ? 'A rule for ' + (row.how.view.label ?? row.how.name) + ' on this type' : n.summary }}</strong>
+                          @if (row.how; as r) {
+                            <sq-proto-how-many [row]="r" [edit]="edit" [compact]="true" />
+                            <p class="hint">
+                              The same control as in the type editor: it rewrites this rule for {{ c.label ?? c.name }}. “Optional list” removes
+                              the rule, because that is what a field is without one.
+                            </p>
+                          } @else {
+                            <ul>
+                              @for (line of n.lines; track $index) {
+                                <li [style.padding-left.px]="line.depth * 16">
+                                  <span>{{ line.name }}</span> <code>{{ line.term }}</code>
+                                  @if (line.value) {
+                                    <span class="nv">{{ line.value }}</span>
+                                  }
+                                </li>
+                              }
+                            </ul>
+                            @if (n.where; as w) {
+                              <p class="hint">
+                                {{ w.note }}
+                                @if (w.link.length) {
+                                  <a [routerLink]="w.link" [queryParams]="w.query" data-where>{{ w.text }} ›</a>
+                                }
+                              </p>
+                            }
+                          }
+                        </div>
+                      }
+                    }
+                    @default {
+                      <input type="text" [attr.aria-label]="row.name" [value]="row.value" (change)="setLiteral(row.quad, $any($event.target).value, $any($event.target))" />
+                    }
+                  }
+                </div>
+                @if (row.control !== 'fixed') {
+                  <button type="button" class="del" [attr.aria-label]="'Remove the statement ' + row.name" title="Remove this statement" (click)="remove(row)">×</button>
+                }
+              </li>
+    </ng-template>
   `,
   styles: `
     :host { display: block; }
@@ -324,6 +417,33 @@ interface Choice {
     .nested { padding: 8px 12px; border-radius: var(--sq-radius-sm); background: var(--sq-paper-100); font-size: 13px; }
     .nested li { padding-top: 4px; padding-bottom: 4px; color: var(--sq-ink-700); }
     .nested .nv { display: block; color: var(--sq-ink-900); overflow-wrap: anywhere; }
+
+    .nested.live { background: var(--sq-brand-50); display: grid; gap: 8px; }
+    .nested.live .hint { margin: 0; }
+    /* Said once, on the first rule; the ones after it are the same control. */
+    .row:has(.live) ~ .row .live .hint { display: none; }
+    .nested a, .jumps a { color: var(--sq-brand-700); font-weight: 500; }
+    .jumps { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .jumps .btn { display: inline-flex; align-items: center; text-decoration: none; font-size: 13px; }
+    .panel { margin-top: 16px; padding: 16px; border: 1px solid var(--sq-line); border-radius: var(--sq-radius-md); background: var(--sq-paper-0); }
+    h4 { margin: 0 0 12px; font-size: 14px; }
+    h4 small, .from small, .preview summary small { display: block; font-size: 12px; font-weight: 400; color: var(--sq-ink-500); }
+    h4.stmts { margin: 24px 0 0; }
+    h4.stmts + .rows { margin-top: 8px; }
+    .fields { border: 1px solid var(--sq-line); border-radius: var(--sq-radius-sm); }
+    .fields li + li { border-top: 1px solid var(--sq-line); }
+    .fields button { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; width: 100%; min-height: 44px; box-sizing: border-box; padding: 8px 12px; border: 0; background: none; color: var(--sq-ink-900); font: inherit; text-align: left; cursor: pointer; }
+    .fields button:hover { background: var(--sq-brand-50); }
+    .fields button span { flex-basis: 100%; font-size: 12px; color: var(--sq-ink-500); }
+    .fields.inherited { background: var(--sq-paper-50); }
+    .from { margin: 16px 0 4px; padding: 0; text-transform: none; letter-spacing: 0; font-size: 13px; color: var(--sq-ink-900); }
+    .none { padding: 12px; margin: 0; }
+    .preview { margin: 16px -16px -16px; border-top: 1px solid var(--sq-line); }
+    .preview summary { padding: 12px 16px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .behind { margin-top: 12px; border: 1px solid var(--sq-line); border-radius: var(--sq-radius-md); padding: 0 12px; }
+    .behind summary { padding: 12px 0; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .behind .hint { margin: 0 0 4px; }
+    .behind .rows { margin-top: 8px; border-bottom: 0; }
 
     .add { margin-top: 16px; }
     .add h4 { margin: 0 0 8px; font-size: 14px; }
@@ -421,6 +541,31 @@ export class ProtoTurtleB {
 
   protected readonly current = computed(() => this.byIri().get(this.selected()) ?? null);
 
+  /** The type the type editor's controls work on: the chosen type, or the type the chosen field belongs to. */
+  protected readonly contextType = computed(() => {
+    const c = this.current();
+    const store = this.store();
+    if (!c || !store) {
+      return '';
+    }
+    if (c.kind === 'Types') {
+      return c.term.value;
+    }
+    const domain = FIELD_KINDS.includes(c.kind) ? store.match(c.term, namedNode(RDFS.domain), null)[0]?.object.value : undefined;
+    return domain && this.byIri().get(domain)?.kind === 'Types' ? domain : '';
+  });
+  /** The type editor's own view-model and edits, on that type: one implementation, one OntologySession. */
+  protected readonly edit = typeEditing(() => this.contextType());
+  protected readonly typeLabel = computed(() => this.byIri().get(this.contextType())?.label ?? this.local(this.contextType()));
+  /** The chosen field as the type editor sees it, when it belongs to a type. */
+  protected readonly fieldRow = computed(() => {
+    const c = this.current();
+    return c && FIELD_KINDS.includes(c.kind) ? (this.edit.rows().find((r) => r.view.iri === c.term.value) ?? null) : null;
+  });
+  protected readonly plainRows = computed(() => this.rows().filter((r) => !r.covered));
+  protected readonly coveredRows = computed(() => this.rows().filter((r) => r.covered));
+  private readonly asked = toSignal(inject(ActivatedRoute).queryParamMap.pipe(map((p) => p.get('thing') ?? '')), { initialValue: '' });
+
   protected readonly rows = computed<Row[]>(() => {
     this.session.revision();
     const store = this.store();
@@ -428,7 +573,26 @@ export class ProtoTurtleB {
     if (!store || !subject) {
       return [];
     }
-    return store.match(subject.term, null, null).map((q) => this.row(q, subject));
+    const rows = store.match(subject.term, null, null).map((q) => this.row(q, subject));
+    const settings = this.fieldRow() !== null;
+    // One "How many values" control per field: a second rule about the same field points to the first.
+    const fields = subject.kind === 'Types' ? [...this.edit.rows(), ...this.edit.inherited().flatMap((g) => g.rows)] : [];
+    const done = new Set<string>();
+    for (const row of rows) {
+      row.covered = settings && COVERED.has(row.quad.predicate.value);
+      const about = row.nested?.about;
+      if (!about || !row.nested) {
+        continue;
+      }
+      const field = fields.find((f) => f.view.iri === about) ?? null;
+      if (field && !done.has(about)) {
+        done.add(about);
+        row.how = field;
+      } else if (field) {
+        row.nested.where = { note: 'The other half of the rule about this field: it is set by the “How many values” control above.', text: '', link: [], query: {} };
+      }
+    }
+    return rows;
   });
 
   /** The statements the guided picker offers for this kind of thing, without those already made. */
@@ -473,10 +637,34 @@ export class ProtoTurtleB {
 
   constructor() {
     void this.session.ensureLoaded();
+    // `?thing=` (a link from the type editor) or the thing last opened here is chosen once the schema is loaded.
+    // The remembered place is only for coming back with the browser's Back button, not for a fresh visit.
+    const cameBack = inject(Router).getCurrentNavigation()?.trigger === 'popstate';
+    let placed = false;
+    effect(() => {
+      const wanted = this.asked() || (placed || !cameBack ? '' : (sessionStorage.getItem(PLACE_KEY) ?? ''));
+      if (this.all().length === 0) {
+        return;
+      }
+      placed = true;
+      const hit = wanted ? this.all().find((s) => s.term.value === wanted || s.name === wanted) : undefined;
+      if (hit) {
+        untracked(() => this.selected.set(hit.term.value));
+      }
+    });
+    effect(() => {
+      if (this.all().length) {
+        sessionStorage.setItem(PLACE_KEY, this.selected());
+      }
+    });
     // The browser's Back button returns from the detail to the list.
     const back = () => this.dismiss();
     addEventListener('popstate', back);
     inject(DestroyRef).onDestroy(() => removeEventListener('popstate', back));
+  }
+
+  protected local(iri: string): string {
+    return iri.slice(Math.max(iri.lastIndexOf('#'), iri.lastIndexOf('/')) + 1);
   }
 
   protected what(subject: Subject): string {
@@ -622,7 +810,7 @@ export class ProtoTurtleB {
   private row(q: Quad, subject: Subject): Row {
     const info = PREDICATES[q.predicate.value];
     const term = show(q.predicate, this.prefixes());
-    const base = { quad: q, name: info?.name ?? term, term, value: q.object.value, secondary: '', options: [] as Option[], nested: null as Nested | null };
+    const base = { quad: q, name: info?.name ?? term, term, value: q.object.value, secondary: '', options: [] as Option[], nested: null as Nested | null, how: null as PropertyRow | null, covered: false };
     if (q.object.termType === 'BlankNode') {
       return { ...base, control: 'nested', nested: this.nested(q.object, subject) };
     }
@@ -678,14 +866,29 @@ export class ProtoTurtleB {
     const store = this.store()!;
     const isA = (iri: string) => store.match(node, namedNode(RDF.type), namedNode(iri)).length > 0;
     const local = (iri: string) => iri.slice(Math.max(iri.lastIndexOf('#'), iri.lastIndexOf('/')) + 1);
-    let where: Nested['where'] = null;
-    if (isA(OWL.Restriction) && subject.kind === 'Types') {
-      where = { text: 'Change how many values a field takes in the type editor.', link: ['/ontology', local(subject.term.value)], variant: 'A' };
+    const turtle = { text: 'Edit as Turtle', link: ['/ontology/raw'], query: { variant: 'A' } };
+    let where: Nested['where'] = { note: 'A group of statements with no name of its own. This page lists it but has no form for it; it is changed as text.', ...turtle };
+    let about: string | null = null;
+    if (isA(OWL.Restriction)) {
+      about = subject.kind === 'Types' ? (store.match(node, namedNode(OWL.onProperty), null)[0]?.object.value ?? null) : null;
+      where = { note: 'A rule about how many values a field takes. The field it names is not one this type has, so there is no control for it here; it is changed as text.', ...turtle };
     } else if (isA(SQ.Transition)) {
       const type = store.match(subject.term, namedNode(SQ.appliesTo), null)[0]?.object.value;
-      where = type ? { text: 'Change transitions in the automation editor.', link: ['/automation', local(type)], variant: 'B' } : null;
+      const name = store.match(node, namedNode(SQ.name), null)[0]?.object.value;
+      where = type
+        ? {
+            note: 'A transition, with its trigger, condition and actions, is edited in the rules editor. That editor reads the imported schema, so import pending changes first.',
+            text: `Open “${name ?? 'this transition'}” in the rules editor`,
+            link: ['/automation', local(type)],
+            query: name ? { variant: 'B', transition: name } : { variant: 'B' },
+          }
+        : { note: 'A transition of a state machine that is not tied to a type yet. Add “Applies to type” first; then it opens in the rules editor.', text: '', link: [], query: {} };
+    } else if (store.match(null, namedNode('http://www.w3.org/ns/shacl#property'), node).length) {
+      where = { note: 'A validation rule for one field (a SHACL property shape). There is no form for validation rules yet; it is changed as text.', ...turtle };
+    } else if (store.match(null, namedNode(SQ.derivedBy), node).length) {
+      where = { note: 'The rule that computes this field. There is no form for computed fields yet; it is changed as text.', ...turtle };
     }
-    return { summary: this.summary(node), lines: this.lines(node, 0, new Set()), where };
+    return { summary: this.summary(node), lines: this.lines(node, 0, new Set()), where, about };
   }
 
   private summary(node: Term): string {
