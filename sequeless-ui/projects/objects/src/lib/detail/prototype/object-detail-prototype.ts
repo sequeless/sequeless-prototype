@@ -1,6 +1,6 @@
 /**
  * PROTOTYPE, throwaway. Question: how should an object's related objects be shown on its own page?
- * With no `?variant=` the route shows today's SqObjectDetail, untouched. `?variant=G` adds a "Related"
+ * H is the chosen one and what the route shows with no `?variant=`; today's SqObjectDetail, untouched, is `?variant=current`. `?variant=G` adds a "Related"
  * section under it (graph and list). The letter follows on from the browse variants B to F, which ask the
  * same question for the results list. `?variant=H` is a designed read view of the whole page with the related
  * objects built in; rows opened from browse variant F land on it.

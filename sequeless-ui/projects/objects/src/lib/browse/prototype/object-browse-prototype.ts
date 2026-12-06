@@ -4,7 +4,8 @@
  * B (facet rail), C (filter grid), D (basic + advanced), E (one bar) and F (E plus related objects, joined in the browser as a stand-in for issue #287). They keep their letters so links stay valid.
  * A, the first-round "Command bar", is gone: D and E superseded it, and they use the real sequeless-filter
  * grammar where A had a grammar of its own. `?variant=A`, like any unknown key, shows the current page.
- * With no `variant` parameter the page is the current SqObjectBrowse, untouched.
+ * F is the chosen one and what the route shows with no `variant` parameter; the page as it was before the
+ * prototype (SqObjectBrowse, untouched) is `?variant=current`.
  */
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { SqPrototypeSwitcher } from '@sequeless/ui-kit';
@@ -55,17 +56,15 @@ const VARIANTS: readonly PrototypeVariant[] = [
       }
     }
     @if (store.variant()) {
-      <pre class="request" [class.raised]="pinned()">{{ store.lastRequest() }}@if (store.variant() === 'F') {{{ '\n' }}+ {{ join.requests() }} more GET requests made by the browser to join related objects (the stand-in for issue #287)}</pre>
+      <pre class="sq-pre request" [class.raised]="pinned()">{{ store.lastRequest() }}@if (store.variant() === 'F') {{{ '\n' }}+ {{ join.requests() }} more GET requests made by the browser to join related objects (the stand-in for issue #287)}</pre>
     }
     <!-- Variants E and F pin their pagination footer to the bottom of the viewport; the bar moves up to clear it. -->
     <sq-prototype-switcher [variants]="variants" winner="F" question="Search and filter" [raised]="pinned()" />
   `,
   styles: `
-    .request { margin: 24px 0 72px; padding: 8px 12px; background: var(--sq-code-bg); color: var(--sq-code-fg); border-radius: 6px; font-size: 12px; white-space: pre-wrap; word-break: break-all; }
-    @media (max-width: 900px) {
-      .request { font-size: 10px; margin-bottom: 24px; }
-      .request.raised { margin-bottom: 80px; }
-    }
+    /* What the API was asked, under every variant. */
+    .request { margin: 24px 0 48px; }
+    .request.raised { margin-bottom: 24px; }
   `,
 })
 export class SqObjectBrowsePrototype {

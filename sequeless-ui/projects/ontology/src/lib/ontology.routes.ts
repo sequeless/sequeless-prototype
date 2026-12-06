@@ -15,17 +15,17 @@ export const ontologyRoutes: Routes = [
     children: [
       {
         path: '',
-        // PROTOTYPE: the host renders SqOntologyTypeList unless `?variant=A` picks the overview.
+        // PROTOTYPE: the host renders the chosen landing page; `?variant=current` shows SqOntologyTypeList.
         loadComponent: () => import('./prototype/ontology-landing-prototype').then((m) => m.SqOntologyLandingPrototype),
       },
       {
         path: 'raw',
-        // PROTOTYPE: the host renders SqRawTurtlePage unless `?variant=` picks a variant.
+        // PROTOTYPE: the host renders the chosen variant; `?variant=current` shows SqRawTurtlePage.
         loadComponent: () => import('./prototype/raw-turtle-prototype').then((m) => m.SqRawTurtlePrototype),
       },
       {
         path: ':type',
-        // PROTOTYPE: the host renders SqTypeEditor unless `?variant=` picks a variant.
+        // PROTOTYPE: the host renders the chosen variant; `?variant=current` shows SqTypeEditor.
         loadComponent: () => import('./prototype/type-editor-prototype').then((m) => m.SqTypeEditorPrototype),
       },
     ],

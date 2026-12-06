@@ -8,6 +8,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import type { BusinessObjectResponse } from '@sequeless/core-api';
+import { SqNotice } from '@sequeless/ui-kit';
 
 import { displayLabel, JOIN_ISSUE_URL, ProtoJoin } from '../../browse/prototype/proto-join';
 import type { Fact, Neighbours } from '../../browse/prototype/proto-join';
@@ -48,34 +49,32 @@ const NODE_R = 7;
 @Component({
   selector: 'sq-proto-related',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [RouterLink, SqNotice],
   template: `
     <section class="related" [class.embedded]="embedded()">
-      <h3>Related@if (embedded() && groups(); as all) { <small>{{ all.length }} {{ all.length === 1 ? 'relationship' : 'relationships' }}</small> }</h3>
-      <p class="jnote">
-        <span class="jtag">joined</span>
-        Collected in the browser, a stand-in until the API can return an object's related objects
-        (<a [href]="issue" target="_blank" rel="noopener">issue #287</a>): at most {{ cap }} are read per relationship, and
+      <h3 class="sq-h2">Related@if (embedded() && groups(); as all) { <small>{{ all.length }} {{ all.length === 1 ? 'relationship' : 'relationships' }}</small> }</h3>
+      <sq-notice class="jnote" kind="mock" tag="joined" summary="Collected in the browser, a stand-in until the API can return an object's related objects.">
+        See <a [href]="issue" target="_blank" rel="noopener">issue #287</a>. At most {{ cap }} are read per relationship, and
         it took {{ join.requests() }} extra GET requests since this page opened.
-      </p>
+      </sq-notice>
 
       @if (groups(); as all) {
         <div class="both">
           <div class="list">
-            <h4 class="part">As a list</h4>
+            <h4 class="sq-label part">As a list</h4>
             @for (g of all; track g.key) {
-              <div class="group">
+              <div class="sq-card group">
                 <h5>
                   <span class="dot" [class.in]="g.direction === 'in'"></span>
                   {{ g.label }}
                   <small>{{ g.direction === 'out' ? 'this ' + typeName() + ' points to' : g.typeName + ' objects that point to this' }}</small>
-                  <span class="count">{{ g.total }}</span>
+                  <span class="sq-badge count">{{ g.total }}</span>
                 </h5>
                 @if (g.derived) {
-                  <p class="quiet">Empty on this object; found from the other side of the relationship.</p>
+                  <p class="sq-hint">Empty on this object; found from the other side of the relationship.</p>
                 }
                 @if (!g.total) {
-                  <p class="quiet">—</p>
+                  <p class="sq-hint">—</p>
                 }
                 <ul>
                   @for (o of g.items; track o.id) {
@@ -87,28 +86,28 @@ const NODE_R = 7;
                     </li>
                   }
                   @if (g.missing) {
-                    <li class="quiet">{{ g.missing }} no longer {{ g.missing === 1 ? 'exists' : 'exist' }}</li>
+                    <li class="sq-hint">{{ g.missing }} no longer {{ g.missing === 1 ? 'exists' : 'exist' }}</li>
                   }
                   @if (g.total > g.items.length + g.missing) {
                     <li>
                       @if (g.filter; as f) {
                         <a [routerLink]="['/objects', f.type]" [queryParams]="moreQuery(g)">+ {{ g.total - g.items.length - g.missing }} more →</a>
                       } @else {
-                        <span class="quiet">+ {{ g.total - g.items.length - g.missing }} more</span>
+                        <span class="sq-hint">+ {{ g.total - g.items.length - g.missing }} more</span>
                       }
                     </li>
                   }
                 </ul>
                 @if (!g.exact) {
-                  <p class="quiet">Counted over the objects fetched; there may be more.</p>
+                  <p class="sq-hint">Counted over the objects fetched; there may be more.</p>
                 }
               </div>
             } @empty {
-              <p class="quiet">This object has no relationships.</p>
+              <p class="sq-hint">This object has no relationships.</p>
             }
           </div>
 
-          <details class="graph" [open]="wide">
+          <details class="sq-card sq-more graph" [open]="wide">
             <summary>As a graph <small>{{ graph().nodes.length }} around this {{ typeName() }}</small></summary>
             <svg [attr.viewBox]="'0 0 ' + graph().width + ' ' + graph().height" [style.max-width.px]="graph().width" role="img" [attr.aria-label]="'Graph of the objects related to ' + graph().centre + '. The list holds the same content.'">
               <defs>
@@ -141,36 +140,31 @@ const NODE_R = 7;
           </details>
         </div>
       } @else {
-        <p class="quiet">Looking for related objects…</p>
+        <p class="sq-hint">Looking for related objects…</p>
       }
     </section>
   `,
   styles: `
-    /* Phone first; the wide layout is added at 901px. */
+    /* Phone first; the wide layout is added at 901px. The look of the parts is the shared component set. */
     :host { display: block; }
-    .related { margin: 24px 0 88px; padding-top: 16px; border-top: 1px solid var(--sq-line); }
-    h3 { margin: 0 0 8px; }
-    .quiet { color: var(--sq-ink-500); font-size: 13px; margin: 4px 0; }
-    .jtag { display: inline-block; border: 1px dashed var(--sq-accent-700); color: var(--sq-accent-700); border-radius: var(--sq-radius-pill); padding: 0 6px; font-size: 10px; font-weight: 600; line-height: 16px; vertical-align: middle; }
-    .jnote { margin: 0 0 16px; padding: 8px 12px; border: 1px dashed var(--sq-accent-700); border-radius: var(--sq-radius-md); background: var(--sq-accent-100); color: var(--sq-ink-900); font-size: 12px; line-height: 1.5; }
-    .both { display: flex; flex-direction: column; gap: 16px; }
-    .part { margin: 0 0 8px; font-size: 13px; color: var(--sq-ink-700); }
-    .group { border: 1px solid var(--sq-line); border-radius: var(--sq-radius-md); background: var(--sq-paper-0); padding: 12px; margin-bottom: 12px; overflow-wrap: anywhere; }
-    h5 { margin: 0 0 4px; font-size: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
-    h5 small { font-weight: 400; font-size: 12px; color: var(--sq-ink-500); }
-    .count { margin-left: auto; background: var(--sq-paper-200); border-radius: var(--sq-radius-pill); padding: 2px 8px; font-size: 12px; font-weight: 500; color: var(--sq-ink-700); }
+    .related { margin: 24px 0 48px; padding-top: 16px; border-top: 1px solid var(--sq-line); }
+    .related > .sq-h2 { margin: 0 0 12px; }
+    .both { display: flex; flex-direction: column; gap: 12px; }
+    .part { margin: 0 0 8px; }
+    .group { margin-bottom: 12px; overflow-wrap: anywhere; }
+    h5 { margin: 0 0 4px; font: 600 var(--sq-text-md) / 1.4 var(--sq-font-body); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+    h5 small { font-weight: 400; font-size: var(--sq-text-sm); color: var(--sq-ink-500); }
+    .count { margin-left: auto; }
     .dot { display: inline-block; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--sq-brand-600); }
     .dot.in { background: var(--sq-accent-700); }
     .dot.more { background: var(--sq-paper-0); border: 2px dashed var(--sq-ink-500); box-sizing: border-box; }
     ul { list-style: none; margin: 0; padding: 0; }
-    li { padding: 8px 0; border-top: 1px solid var(--sq-line); font-size: 14px; }
+    li { padding: 12px 0; border-top: 1px solid var(--sq-line); font-size: var(--sq-text-md); }
     li:first-child { border-top: 0; }
-    li a { display: block; margin-bottom: 2px; }
-    .fact { display: inline-block; margin-right: 12px; font-size: 12px; color: var(--sq-ink-700); }
-    .fact i { font-style: normal; font-size: 11px; color: var(--sq-ink-500); }
-    .graph { border: 1px solid var(--sq-line); border-radius: var(--sq-radius-md); background: var(--sq-paper-0); padding: 0 12px; }
-    .graph summary { cursor: pointer; padding: 12px 0; font-size: 13px; font-weight: 600; color: var(--sq-ink-700); }
-    .graph summary small { font-weight: 400; color: var(--sq-ink-500); margin-left: 8px; }
+    li:last-child { padding-bottom: 0; }
+    li a { display: block; margin-bottom: 4px; font-weight: 500; text-decoration: none; }
+    .fact { display: inline-block; margin-right: 12px; font-size: var(--sq-text-sm); color: var(--sq-ink-700); }
+    .fact i { font-style: normal; font-size: var(--sq-text-xs); color: var(--sq-ink-500); }
     svg { display: block; width: 100%; height: auto; margin: 0 auto; }
     line { stroke: var(--sq-brand-600); stroke-width: 1.2; opacity: 0.7; }
     line.in { stroke: var(--sq-accent-700); }
@@ -187,22 +181,14 @@ const NODE_R = 7;
     .node.more circle { fill: var(--sq-paper-0); stroke: var(--sq-ink-500); stroke-width: 1.5; stroke-dasharray: 3 2; }
     .node text { font-size: 12px; fill: var(--sq-ink-900); }
     .node.more text { fill: var(--sq-brand-700); }
-    .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 11px; color: var(--sq-ink-500); margin: 8px 0 12px; }
+    .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: var(--sq-text-xs); color: var(--sq-ink-500); margin: 8px 0 0; }
     .legend .dot:not(:first-child) { margin-left: 8px; }
-    /* Inside variant H: same content, dressed as that page's panels. */
+    /* Inside the object page: the same content as one more part of that page, the note last. */
     .embedded { margin: 0 0 16px; padding-top: 8px; border-top: 0; }
-    .embedded h3 { margin: 0 0 12px; font-size: var(--sq-text-lg); }
-    .embedded h3 small { margin-left: 8px; font-size: 12px; font-weight: 400; color: var(--sq-ink-500); }
-    .embedded .jnote { order: 3; margin: 0; background: none; border-color: var(--sq-line); color: var(--sq-ink-500); font-size: 11px; }
-    .embedded .part { display: none; }
-    .embedded .group { padding: 16px; margin-bottom: 12px; }
-    .embedded .list .group:last-child { margin-bottom: 0; }
     .embedded.related { display: flex; flex-direction: column; }
-    .embedded .both { margin-bottom: 12px; gap: 12px; }
-    .embedded li { padding: 12px 0; }
-    .embedded li:last-child { padding-bottom: 0; }
-    .embedded li a { font-weight: 500; text-decoration: none; margin-bottom: 4px; }
-    .embedded .graph { padding: 0 16px; }
+    .embedded .jnote { order: 3; margin: 12px 0 0; }
+    .embedded .part { display: none; }
+    .embedded .list .group:last-child { margin-bottom: 0; }
     @media (min-width: 901px) {
       .graph { order: -1; }
       .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 0 16px; align-items: start; }

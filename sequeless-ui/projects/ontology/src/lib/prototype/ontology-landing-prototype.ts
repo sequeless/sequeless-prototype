@@ -1,6 +1,6 @@
 /**
  * PROTOTYPE, throwaway. Question: what should the page behind "Ontology" in the menu look like?
- * With no `?variant=` the route shows today's SqOntologyTypeList, untouched. `?variant=A` is an overview: the
+ * `?variant=current` shows today's SqOntologyTypeList, untouched. A, what the route shows with no `?variant=`, is an overview: the
  * types as cards in their hierarchy (a sub-type sits under its super-type), each with what it is a kind of, how
  * many fields it has, whether it has a state machine and how many objects exist, and named ways in.
  * The types come from the ontology session, so unsaved edits show; only the object counts come from the API

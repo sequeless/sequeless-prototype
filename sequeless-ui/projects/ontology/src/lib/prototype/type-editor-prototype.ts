@@ -1,7 +1,7 @@
 /**
  * PROTOTYPE, throwaway. Question: how should the admin (ontology) settings explain themselves?
  * Two variants of the type editor, switchable via `?variant=`, on the existing `/ontology/:type` route.
- * With no `variant` parameter the page is the current SqTypeEditor, untouched. Edits stay in the browser
+ * A is the chosen one and what the route shows with no `variant` parameter; the current SqTypeEditor, untouched, is `?variant=current`. Edits stay in the browser
  * session exactly as they do today; nothing is sent until "Review & import".
  */
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';

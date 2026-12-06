@@ -1,6 +1,6 @@
 /**
  * PROTOTYPE, throwaway. Question: what should the page behind "Objects" in the menu look like?
- * With no `?variant=` the route shows today's SqTypeList (a bare list of names), untouched. `?variant=A` is a
+ * `?variant=current` shows today's SqTypeList (a bare list of names), untouched. A, what the route shows with no `?variant=`, is a
  * landing page: one card per kind of object with how many exist, a one-line breakdown and Browse / New.
  * Abstract types are left out, as on today's page: they have no objects of their own, and a footnote says so.
  * GET requests only: the type list, each type's description, and one `size=1` browse per type for the counts.

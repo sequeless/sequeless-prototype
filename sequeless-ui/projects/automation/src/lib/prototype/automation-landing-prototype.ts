@@ -1,6 +1,6 @@
 /**
  * PROTOTYPE, throwaway. Question: what should the page behind "Automation" in the menu look like?
- * With no `?variant=` the route shows today's SqAutomationTypeList, untouched. `?variant=A` is a landing page:
+ * `?variant=current` shows today's SqAutomationTypeList, untouched. A, what the route shows with no `?variant=`, is a landing page:
  * one card per type that has a state machine on the server (states, transitions, how many run by themselves,
  * the states in order), and a quieter list of the types that have none. Everything is what the server says
  * (GET /api/types and one describe per type). Task has no state machine on the server: its card says that the

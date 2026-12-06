@@ -13,7 +13,7 @@ export const objectsRoutes: Routes = [
     children: [
       {
         path: '',
-        // PROTOTYPE: the host renders SqTypeList unless `?variant=A` picks the landing page.
+        // PROTOTYPE: the host renders the chosen landing page; `?variant=current` shows SqTypeList.
         loadComponent: () =>
           import('./type-list/prototype/objects-landing-prototype').then((m) => m.SqObjectsLandingPrototype),
       },
@@ -29,7 +29,7 @@ export const objectsRoutes: Routes = [
       },
       {
         path: ':type',
-        // PROTOTYPE: the host renders SqObjectBrowse unless `?variant=` picks a variant.
+        // PROTOTYPE: the host renders the chosen variant; `?variant=current` shows SqObjectBrowse.
         loadComponent: () =>
           import('./browse/prototype/object-browse-prototype').then((m) => m.SqObjectBrowsePrototype),
       },

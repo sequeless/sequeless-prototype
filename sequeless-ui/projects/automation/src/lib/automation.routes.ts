@@ -4,8 +4,8 @@ import { SqAutomationLandingPrototype } from './prototype/automation-landing-pro
 
 /** Mounted by the shell under `/automation`: the type picker, then one type's state machine. */
 export const automationRoutes: Routes = [
-  // PROTOTYPE: the host renders SqAutomationTypeList unless `?variant=A` picks the landing page.
+  // PROTOTYPE: the host renders the chosen landing page; `?variant=current` shows SqAutomationTypeList.
   { path: '', component: SqAutomationLandingPrototype },
-  // PROTOTYPE: the host renders SqStateMachineView unless `?variant=` picks a variant.
+  // PROTOTYPE: the host renders the chosen variant; `?variant=current` shows SqStateMachineView.
   { path: ':type', loadComponent: () => import('./prototype/automation-prototype').then((m) => m.SqAutomationPrototype) },
 ];
