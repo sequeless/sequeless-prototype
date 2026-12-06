@@ -8,7 +8,7 @@
  * buttons extend the real SqTransitionsPanel the same way. Only the templates are new.
  */
 import { NgComponentOutlet } from '@angular/common';
-import { afterNextRender, Component, computed, effect, ElementRef, inject, Injector, signal } from '@angular/core';
+import { Component, computed, effect, ElementRef, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { Router, RouterLink } from '@angular/router';
 import type { UrlTree } from '@angular/router';
@@ -224,7 +224,6 @@ export class ProtoObjectPage extends SqObjectDetail {
   private readonly join = inject(ProtoJoin);
   private readonly pageRouter = inject(Router);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly injector = inject(Injector);
 
   /** The related objects, as the Related section collects them; used for relationships that are kept on the other side. */
   private readonly around = signal<readonly Neighbours[]>([]);
@@ -288,12 +287,8 @@ export class ProtoObjectPage extends SqObjectDetail {
   protected readonly crumbs = computed(() => [landingCrumb('objects'), { label: this.store.type()?.label ?? this.typeName(), link: this.results() }, { label: this.title() }]);
 
   protected startEdit(): void {
+    // The form's groups are open fieldsets, so every field shows as soon as editing starts.
     this.edit();
-    // The real form keeps its groups in closed accordions; open them so no field hides while editing.
-    afterNextRender(
-      () => this.host.nativeElement.querySelectorAll<HTMLElement>('mat-expansion-panel-header[aria-expanded="false"]').forEach((h) => h.click()),
-      { injector: this.injector },
-    );
   }
 
   protected toRelated(): void {

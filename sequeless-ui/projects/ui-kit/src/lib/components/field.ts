@@ -4,10 +4,10 @@
  *   <sq-field label="Title" hint="…" [control]="control"><input [formControl]="control" /></sq-field>
  * With `control`, the required mark and the error follow the control's validators and state; `error` and
  * `required` say it by hand. `group` is for a field made of several controls (a duration, a date and a time):
- * it is a labelled group, not a <label>.
+ * it is a labelled group. The label is tied to the control by id, never wrapped round it, and the control gets
+ * aria-invalid and aria-describedby (the error and the hint).
  */
-import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, effect, input, signal } from '@angular/core';
+import { afterRenderEffect, ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, input, signal } from '@angular/core';
 import { Validators } from '@angular/forms';
 import type { AbstractControl } from '@angular/forms';
 
@@ -41,13 +41,22 @@ export function fieldErrorText(control: AbstractControl): string {
   return 'This value is not valid.';
 }
 
+let nextFieldId = 0;
+
 @Component({
   selector: 'sq-field',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet],
   template: `
-    <ng-template #head>
-      <span class="sq-field-label">
+    <!-- Not a wrapping <label>: the label points at the one control by id, so buttons beside the control
+         (a chip's remove) are never what a tap on the name activates. -->
+    <div
+      class="sq-field"
+      [class.invalid]="!!errorText()"
+      [attr.role]="group() ? 'group' : null"
+      [attr.aria-labelledby]="group() ? uid + '-l' : null"
+      [attr.aria-describedby]="group() ? describedBy() : null"
+    >
+      <label class="sq-field-label" [id]="uid + '-l'">
         {{ label() }}
         @if (isRequired()) {
           <i class="req" title="Required" aria-hidden="true">*</i>
@@ -55,26 +64,15 @@ export function fieldErrorText(control: AbstractControl): string {
         @if (note()) {
           <small>{{ note() }}</small>
         }
-      </span>
-    </ng-template>
-    <ng-template #body><ng-content /></ng-template>
-    <ng-template #foot>
+      </label>
+      <ng-content />
       @if (errorText(); as e) {
-        <small class="err" role="alert" data-field-error>{{ e }}</small>
+        <small class="err" role="alert" data-field-error [id]="uid + '-e'">{{ e }}</small>
       }
       @if (hint()) {
-        <small>{{ hint() }}</small>
+        <small [id]="uid + '-h'">{{ hint() }}</small>
       }
-    </ng-template>
-    @if (group()) {
-      <div class="sq-field" role="group" [attr.aria-label]="label()" [class.invalid]="!!errorText()">
-        <ng-container [ngTemplateOutlet]="head" /><ng-container [ngTemplateOutlet]="body" /><ng-container [ngTemplateOutlet]="foot" />
-      </div>
-    } @else {
-      <label class="sq-field" [class.invalid]="!!errorText()">
-        <ng-container [ngTemplateOutlet]="head" /><ng-container [ngTemplateOutlet]="body" /><ng-container [ngTemplateOutlet]="foot" />
-      </label>
-    }
+    </div>
   `,
   styles: `
     :host { display: block; min-width: 0; }
@@ -91,6 +89,9 @@ export class SqField {
   readonly group = input(false);
   readonly control = input<AbstractControl | null>(null);
 
+  protected readonly uid = 'sq-f' + ++nextFieldId;
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+
   /** Bumped on every event of the control (value, status, touched), which signals cannot see. */
   private readonly tick = signal(0);
 
@@ -103,6 +104,11 @@ export class SqField {
     const control = this.control();
     return this.error() || (control ? fieldErrorText(control) : '');
   });
+  /** The ids of the error and the hint, for aria-describedby. */
+  protected readonly describedBy = computed(() => {
+    const ids = [this.errorText() ? this.uid + '-e' : '', this.hint() ? this.uid + '-h' : ''].filter(Boolean);
+    return ids.length ? ids.join(' ') : null;
+  });
 
   constructor() {
     effect((onCleanup) => {
@@ -110,6 +116,34 @@ export class SqField {
       if (control) {
         const sub = control.events.subscribe(() => this.tick.update((n) => n + 1));
         onCleanup(() => sub.unsubscribe());
+      }
+    });
+    // The projected controls are the caller's elements: after each render that changes the field's state,
+    // name the one control for the label and tell every control whether it is invalid and what describes it.
+    afterRenderEffect(() => {
+      const invalid = !!this.errorText();
+      const described = this.describedBy();
+      const group = this.group();
+      const controls = Array.from(this.host.querySelectorAll<HTMLElement>('input, select, textarea'));
+      const label = this.host.querySelector<HTMLLabelElement>('label.sq-field-label');
+      const first = controls[0];
+      if (!group && first) {
+        first.id ||= this.uid;
+        label?.setAttribute('for', first.id);
+      } else {
+        label?.removeAttribute('for');
+      }
+      for (const el of controls) {
+        if (invalid) {
+          el.setAttribute('aria-invalid', 'true');
+        } else {
+          el.removeAttribute('aria-invalid');
+        }
+        if (!group && described) {
+          el.setAttribute('aria-describedby', described);
+        } else if (!group) {
+          el.removeAttribute('aria-describedby');
+        }
       }
     });
   }

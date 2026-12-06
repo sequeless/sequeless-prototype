@@ -54,18 +54,25 @@ function cancelTimer(handle: DebounceTimerHandle | null): void {
   imports: [SqField],
   template: `
     <sq-field [label]="property().label" [control]="control()" [hint]="hintText()">
-      <!-- What is chosen: a chip per object. Only a list can lose one here; a single value is replaced by choosing another. -->
+      <!-- What is chosen: a chip per object, each with its remove button; a single value that is required can only be replaced. -->
       @if (isRepeatable() && currentIds().length) {
         <span class="sq-chips">
           @for (id of currentIds(); track id) {
             <span class="sq-chip" [attr.data-id]="id">
               {{ labelForId(id) }}
-              <button type="button" data-action="remove-chip" [attr.aria-label]="'Remove ' + labelForId(id)" [disabled]="control().disabled" (click)="$event.preventDefault(); $event.stopPropagation(); remove(id)">×</button>
+              <button type="button" data-action="remove-chip" [attr.aria-label]="'Remove ' + labelForId(id)" [disabled]="control().disabled" (click)="remove(id)">×</button>
             </span>
           }
         </span>
       } @else if (singleId(); as id) {
-        <span class="sq-chips"><span class="sq-chip" [attr.data-id]="id">{{ labelForId(id) }}</span></span>
+        <span class="sq-chips">
+          <span class="sq-chip" [attr.data-id]="id">
+            {{ labelForId(id) }}
+            @if (!isRequiredField()) {
+              <button type="button" data-action="clear" [attr.aria-label]="'Clear ' + labelForId(id)" [disabled]="control().disabled" (click)="clear()">×</button>
+            }
+          </span>
+        </span>
       }
       <input
         #searchInput
@@ -122,6 +129,7 @@ export class SqRelationshipPicker {
     const value = this.currentValue();
     return !this.isRepeatable() && typeof value === 'string' ? value : '';
   });
+  protected readonly isRequiredField = computed(() => this.property().cardinalityMin >= 1);
   protected readonly targetLabel = computed(() => this.targetType()?.label ?? 'objects');
   protected readonly hintText = computed(() =>
     this.isRepeatable() ? 'Type to search, then choose. You can choose several.' : 'Type to search, then choose one.',
@@ -231,6 +239,15 @@ export class SqRelationshipPicker {
     }
     const current = (this.control().value as readonly string[] | null) ?? [];
     this.control().setValue(current.filter((existing) => existing !== id));
+  }
+
+  /** Empties a single-valued relationship; a required one can only be replaced. */
+  clear(): void {
+    if (this.isRepeatable() || this.isRequiredField()) {
+      return;
+    }
+    this.control().setValue(null);
+    this.control().markAsDirty();
   }
 
   labelForId(id: string): string {

@@ -275,7 +275,7 @@ const PAGES: readonly { name: string; link: string; query: Record<string, string
       </article>
 
       <article class="demo">
-        <header><h3>Form field</h3><code>&lt;sq-field label note hint error required [group] [control]&gt;</code> <code>label.sq-field</code> <code>.sq-input</code><p>Every field on every form: the label, a <b>*</b> when a value is required, the control, the error in words, then a hint. Given the form control, the mark and the error follow it; the error shows once the field has been touched, or when the server sent one. By hand it is <code>&lt;label class="sq-field"&gt;</code> with the same parts.</p></header>
+        <header><h3>Form field</h3><code>&lt;sq-field label note hint error required [group] [control]&gt;</code> <code>label.sq-field</code> <code>.sq-input</code><p>Every field on every form: the label, a <b>*</b> when a value is required, the control, the error in words, then a hint. Given the form control, the mark and the error follow it; the error shows once the field has been touched, or when the server sent one. The label is tied to the control by id, and the control carries <code>aria-invalid</code> and <code>aria-describedby</code>. By hand, <code>&lt;label class="sq-field"&gt;</code> round a single control has the same look.</p></header>
         <div class="stage grid">
           <sq-field label="Title" hint="Empty: the hint says what goes here."><input placeholder="A few words" /></sq-field>
           <sq-field label="Title" [required]="true"><input value="Draft invoice template" /></sq-field>
@@ -334,17 +334,16 @@ const PAGES: readonly { name: string; link: string; query: Record<string, string
       </article>
 
       <article class="demo">
-        <header><h3>Relationship picker</h3><code>&lt;sq-relationship-picker [property] [control]&gt;</code> <code>.sq-chip &gt; button</code><p>A field whose value is another object. What is chosen shows as chips; typing searches, and the matches list under the box. A list can lose a chip; a single value is replaced by choosing another.</p></header>
+        <header><h3>Relationship picker</h3><code>&lt;sq-relationship-picker [property] [control]&gt;</code> <code>.sq-chip &gt; button</code><p>A field whose value is another object. What is chosen shows as chips; typing searches, and the matches list under the box. Each chip has its remove button; a single value that is required can only be replaced by choosing another. The label is tied to the search box, never wrapped round the chips.</p></header>
         <div class="stage grid">
+          <div class="sq-field"><label class="sq-field-label" for="sq-ds-rel1">Assigned to</label><input id="sq-ds-rel1" type="search" placeholder="Search Person…" /><small>Empty. Type to search, then choose one.</small></div>
           <div>
-            <label class="sq-field"><span class="sq-field-label">Assigned to</span><input type="search" placeholder="Search Person…" /><small>Empty. Type to search, then choose one.</small></label>
-          </div>
-          <div>
-            <label class="sq-field"><span class="sq-field-label">Watchers</span><span class="sq-chips"><span class="sq-chip">Ada Lovelace <button type="button" aria-label="Remove Ada Lovelace">×</button></span><span class="sq-chip">Grace Hopper <button type="button" aria-label="Remove Grace Hopper">×</button></span></span><input type="search" value="al" /><small>Filled, searching. You can choose several.</small></label>
+            <div class="sq-field"><label class="sq-field-label" for="sq-ds-rel2">Watchers</label><span class="sq-chips"><span class="sq-chip">Ada Lovelace <button type="button" aria-label="Remove Ada Lovelace">×</button></span><span class="sq-chip">Grace Hopper <button type="button" aria-label="Remove Grace Hopper">×</button></span></span><input id="sq-ds-rel2" type="search" value="al" /><small>Filled, searching. You can choose several.</small></div>
             <ul class="sq-list picker"><li><button type="button">Alan Turing</button></li><li><button type="button">Alice Ball</button></li></ul>
           </div>
-          <label class="sq-field invalid"><span class="sq-field-label">Belongs to project <i class="req" aria-hidden="true">*</i></span><input type="search" placeholder="Search Project…" /><small class="err">A value is required.</small></label>
-          <label class="sq-field"><span class="sq-field-label">Belongs to project</span><span class="sq-chips"><span class="sq-chip">Website relaunch</span></span><input type="search" placeholder="Search Project…" disabled /><small>Disabled.</small></label>
+          <div class="sq-field invalid"><label class="sq-field-label" for="sq-ds-rel3">Belongs to project <i class="req" aria-hidden="true">*</i></label><input id="sq-ds-rel3" type="search" placeholder="Search Project…" aria-invalid="true" /><small class="err">A value is required.</small></div>
+          <div class="sq-field"><label class="sq-field-label" for="sq-ds-rel4">Assigned to</label><span class="sq-chips"><span class="sq-chip">Ada Lovelace <button type="button" aria-label="Clear Ada Lovelace">×</button></span></span><input id="sq-ds-rel4" type="search" placeholder="Search Person…" /><small>One value, not required: it can be cleared.</small></div>
+          <div class="sq-field"><label class="sq-field-label" for="sq-ds-rel5">Belongs to project</label><span class="sq-chips"><span class="sq-chip">Website relaunch</span></span><input id="sq-ds-rel5" type="search" placeholder="Search Project…" disabled /><small>Disabled.</small></div>
         </div>
       </article>
 

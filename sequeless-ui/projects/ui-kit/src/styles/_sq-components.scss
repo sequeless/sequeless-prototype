@@ -130,7 +130,8 @@
   }
 
   // ---- Form fields ------------------------------------------------------------------------------
-  // <label class="sq-field"><span>Label</span><input /><small>Hint</small></label>
+  // <label class="sq-field"><span>Label</span><input /><small>Hint</small></label>, or what <sq-field> renders:
+  // <div class="sq-field"><label class="sq-field-label" for>Label</label><input id /><small>Hint</small></div>
   .sq-field { display: grid; gap: 4px; min-width: 0; margin: 0; }
   .sq-field > span:first-child, .sq-field-label { font-size: var(--sq-text-sm); font-weight: 600; line-height: 1.4; color: var(--sq-ink-900); }
   .sq-field > span:first-child small, .sq-field-label small { font-weight: 400; color: var(--sq-ink-500); }
