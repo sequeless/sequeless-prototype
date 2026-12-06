@@ -531,7 +531,7 @@ const PAGES: readonly { name: string; link: string; query: Record<string, string
       <h2>Pages</h2>
       <p class="lede">Where to see the components in use. These are the chosen variants; each is what its address shows with no <code>?variant=</code>.</p>
       <ul class="sq-list pages">
-        @for (p of pages; track p.link) {
+        @for (p of pages; track p.name) {
           <li><a [routerLink]="p.link" [queryParams]="p.query"><strong>{{ p.name }}</strong> <code class="sq-code bare">{{ p.link }}{{ p.query['variant'] ? '?variant=' + p.query['variant'] : '' }}</code><span>{{ p.shows }}</span></a></li>
         }
       </ul>

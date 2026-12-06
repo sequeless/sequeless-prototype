@@ -82,9 +82,13 @@ function cancelTimer(handle: DebounceTimerHandle | null): void {
         [disabled]="control().disabled"
         [attr.data-field]="property().name"
         (input)="onInput($event)"
+        (focus)="onInput($event)"
       />
     </sq-field>
     <!-- The matches, under the box: tap one to choose it. -->
+    @if (searched() && !searchResults().length) {
+      <p class="sq-hint none" data-no-matches>Nothing matches. Clear the box to see the first few.</p>
+    }
     @if (searchResults().length) {
       <ul class="sq-list results sq-relationship-picker-results" role="listbox" [attr.aria-label]="'Matches for ' + property().label">
         @for (obj of searchResults(); track obj.id) {
@@ -96,6 +100,7 @@ function cancelTimer(handle: DebounceTimerHandle | null): void {
   styles: `
     :host { display: block; min-width: 0; }
     .results { margin-top: 4px; max-height: 264px; overflow-y: auto; }
+    .none { margin-top: 4px; }
   `,
 })
 export class SqRelationshipPicker {
@@ -107,6 +112,8 @@ export class SqRelationshipPicker {
   readonly targetType = signal<TypeDetailResponse | null>(null);
   readonly loadedIri = signal<string | null>(null);
   readonly searchResults = signal<readonly BusinessObjectResponse[]>([]);
+  /** A search has come back since the box was last used, so an empty list means no matches. */
+  protected readonly searched = signal(false);
   private readonly labelCache = new Map<string, string>();
 
   readonly isRepeatable = computed(() => isRepeatable(this.property()));
@@ -208,6 +215,7 @@ export class SqRelationshipPicker {
       this.searchSub = stream.subscribe({
         next: (results) => {
           this.searchResults.set(results);
+          this.searched.set(true);
         },
       });
     });
@@ -227,6 +235,7 @@ export class SqRelationshipPicker {
     }
     this.clearSearchInput();
     this.searchResults.set([]);
+    this.searched.set(false);
   }
 
   private clearSearchInput(): void {

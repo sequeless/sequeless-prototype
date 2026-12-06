@@ -134,7 +134,7 @@
   // <div class="sq-field"><label class="sq-field-label" for>Label</label><input id /><small>Hint</small></div>
   .sq-field { display: grid; gap: 4px; min-width: 0; margin: 0; }
   .sq-field > span:first-child, .sq-field-label { font-size: var(--sq-text-sm); font-weight: 600; line-height: 1.4; color: var(--sq-ink-900); }
-  .sq-field > span:first-child small, .sq-field-label small { font-weight: 400; color: var(--sq-ink-500); }
+  .sq-field > span:first-child small, .sq-field-label small { margin-left: 4px; font-weight: 400; color: var(--sq-ink-500); }
   .sq-field > small { font-size: var(--sq-text-sm); font-weight: 400; line-height: 1.5; color: var(--sq-ink-500); }
   .sq-field input:not([type='checkbox']):not([type='radio']), .sq-field select, .sq-field textarea, input.sq-input, select.sq-input, textarea.sq-input { width: 100%; min-width: 0; min-height: 40px; box-sizing: border-box; padding: 8px 12px; font-size: var(--sq-text-md); }
   .sq-field textarea, textarea.sq-input { font-family: var(--sq-font-mono); }
