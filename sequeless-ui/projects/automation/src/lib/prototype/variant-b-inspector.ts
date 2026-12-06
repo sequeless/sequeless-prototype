@@ -5,7 +5,9 @@
  * may take right now.
  *
  * Below 901px it is master-detail: the list is the page, and choosing a transition opens the inspector as a
- * sheet over it (under the app's top bar). Closing the sheet returns to the same place in the list.
+ * sheet over it (under the app's top bar). Closing the sheet returns to the same place in the list. Nothing
+ * is selected there until a transition is tapped; the wide layout selects the first one, because its
+ * inspector column is always showing.
  */
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, input, signal, viewChild } from '@angular/core';
 import type { BusinessObjectResponse } from '@sequeless/core-api';
@@ -354,6 +356,9 @@ export class ProtoAutomationB {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly back = viewChild<ElementRef<HTMLElement>>('back');
   private readonly phone = matchMedia('(max-width: 900px)');
+  private readonly narrow = signal(this.phone.matches);
+  /** Whether the current selection was made by the user, as opposed to the wide layout choosing the first transition. */
+  private picked = false;
   /** Phones only: the inspector is showing as a sheet over the page. */
   protected readonly sheetOpen = signal(false);
   /** Where the sheet starts: the bottom edge of the app's top bar, measured when it opens. */
@@ -427,14 +432,28 @@ export class ProtoAutomationB {
   });
 
   constructor() {
+    // Wide: the inspector column is always showing, so it gets the first transition when none is chosen.
+    // Phone: nothing is chosen until the user taps one, and a selection the wide layout made by itself is
+    // dropped when the window shrinks into the phone layout; one the user made is kept either way.
     effect(() => {
-      if (!this.selectedKey() && this.edit.rules().length) {
-        this.selectedKey.set(this.edit.rules()[0].key);
+      const rules = this.edit.rules();
+      if (this.narrow()) {
+        if (!this.picked) {
+          this.selectedKey.set('');
+        }
+      } else if (!this.selected() && rules.length) {
+        this.picked = false;
+        this.selectedKey.set(rules[0].key);
       }
     });
     // The browser's Back button closes the sheet; so does growing the window into the wide layout.
     const dismiss = () => this.dismiss();
-    const widened = () => !this.phone.matches && this.close();
+    const widened = () => {
+      this.narrow.set(this.phone.matches);
+      if (!this.phone.matches) {
+        this.close();
+      }
+    };
     addEventListener('popstate', dismiss);
     this.phone.addEventListener('change', widened);
     inject(DestroyRef).onDestroy(() => {
@@ -446,6 +465,7 @@ export class ProtoAutomationB {
 
   /** Chooses a transition. On a phone that also opens the inspector as a sheet, with a history entry so Back closes it. */
   protected open(key: string): void {
+    this.picked = true;
     this.selectedKey.set(key);
     if (!this.phone.matches || this.sheetOpen()) {
       return;
