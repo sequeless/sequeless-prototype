@@ -1,6 +1,9 @@
 /**
  * PROTOTYPE, throwaway. Question: what should searching and filtering business objects look like?
- * Four variants of the browse page (D is the synthesis of A and B asked for after the first round), switchable via `?variant=`, on the existing `/objects/:type` route.
+ * Four variants of the browse page are left, switchable via `?variant=` on the existing `/objects/:type` route:
+ * B (facet rail), C (filter grid), D (basic + advanced) and E (one bar). They keep their letters so links stay valid.
+ * A, the first-round "Command bar", is gone: D and E superseded it, and they use the real sequeless-filter
+ * grammar where A had a grammar of its own. `?variant=A`, like any unknown key, shows the current page.
  * With no `variant` parameter the page is the current SqObjectBrowse, untouched.
  */
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
@@ -9,7 +12,6 @@ import type { PrototypeVariant } from '@sequeless/ui-kit';
 
 import { SqObjectBrowse } from '../object-browse';
 import { ProtoBrowseStore } from './proto-browse.store';
-import { ProtoBrowseA } from './variant-a-command-bar';
 import { ProtoBrowseB } from './variant-b-facet-rail';
 import { ProtoBrowseC } from './variant-c-grid';
 import { ProtoBrowseD } from './variant-d-combined';
@@ -17,7 +19,6 @@ import { ProtoBrowseE } from './variant-e-one-bar';
 
 const VARIANTS: readonly PrototypeVariant[] = [
   { key: '', name: 'Current page' },
-  { key: 'A', name: 'Command bar' },
   { key: 'B', name: 'Facet rail' },
   { key: 'C', name: 'Filter grid' },
   { key: 'D', name: 'Basic + Advanced' },
@@ -27,13 +28,10 @@ const VARIANTS: readonly PrototypeVariant[] = [
 @Component({
   selector: 'sq-object-browse-prototype',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SqObjectBrowse, ProtoBrowseA, ProtoBrowseB, ProtoBrowseC, ProtoBrowseD, ProtoBrowseE, SqPrototypeSwitcher],
+  imports: [SqObjectBrowse, ProtoBrowseB, ProtoBrowseC, ProtoBrowseD, ProtoBrowseE, SqPrototypeSwitcher],
   providers: [ProtoBrowseStore],
   template: `
     @switch (store.variant()) {
-      @case ('A') {
-        <sq-proto-browse-a />
-      }
       @case ('B') {
         <sq-proto-browse-b />
       }
