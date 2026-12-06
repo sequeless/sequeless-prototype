@@ -37,7 +37,7 @@ import { HINTS, typeEditing } from './hints';
           {{ c.abstract ? 'Abstract: no objects of this type can be created, only of its sub-types.' : 'Concrete: objects can be created.' }}
           <em>The name, abstract flag and super-types are not on this page: change them as statements.</em>
         </p>
-        <a class="jump" data-statements [routerLink]="['/ontology/raw']" [queryParams]="{ variant: 'B', thing: c.iri }">See all statements about {{ c.label ?? edit.localName(c.iri) }} ›</a>
+        <a class="jump" data-statements [routerLink]="['/ontology/raw']" [queryParams]="{ thing: c.iri }">See all statements about {{ c.label ?? edit.localName(c.iri) }} ›</a>
       </section>
 
       <div class="columns">
@@ -65,7 +65,7 @@ import { HINTS, typeEditing } from './hints';
                 </summary>
                 <div class="body">
                   <sq-proto-field-settings [row]="row" [edit]="edit" />
-                  <a class="jump" data-statements [routerLink]="['/ontology/raw']" [queryParams]="{ variant: 'B', thing: row.view.iri }">See all statements about {{ row.view.label ?? row.name }} ›</a>
+                  <a class="jump" data-statements [routerLink]="['/ontology/raw']" [queryParams]="{ thing: row.view.iri }">See all statements about {{ row.view.label ?? row.name }} ›</a>
                 </div>
               </details>
             }
@@ -76,7 +76,7 @@ import { HINTS, typeEditing } from './hints';
               <h3>From {{ group.label }} <small>({{ group.rows.length }} inherited, read-only here)</small></h3>
               <p class="facts">
                 Every {{ c.label ?? edit.localName(c.iri) }} also has these fields, because it is a kind of {{ group.label }}. They are on the card above at their own positions.
-                <a [routerLink]="['/ontology', group.name]" queryParamsHandling="preserve">Edit them on {{ group.label }}</a>
+                <a [routerLink]="['/ontology', group.name]">Edit them on {{ group.label }}</a>
               </p>
               <ul>
                 @for (row of group.rows; track row.view.iri) {
@@ -84,7 +84,7 @@ import { HINTS, typeEditing } from './hints';
                     <strong>{{ row.view.label ?? row.name }}</strong>
                     <code>{{ row.name }}</code>
                     <span class="sentence">{{ row.sentence }} · position {{ row.view.order ?? 'not set' }}{{ row.view.hidden ? ' · hidden' : '' }}{{ row.displayLabel ? ' · names the object' : '' }}</span>
-                    <a class="jump" [routerLink]="['/ontology/raw']" [queryParams]="{ variant: 'B', thing: row.view.iri }">See all statements ›</a>
+                    <a class="jump" [routerLink]="['/ontology/raw']" [queryParams]="{ thing: row.view.iri }">See all statements ›</a>
                   </li>
                 }
               </ul>

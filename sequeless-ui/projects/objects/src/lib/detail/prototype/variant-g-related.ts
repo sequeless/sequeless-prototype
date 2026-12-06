@@ -80,7 +80,7 @@ const NODE_R = 7;
                 <ul>
                   @for (o of g.items; track o.id) {
                     <li>
-                      <a [routerLink]="['/objects', o.type, o.id]" [queryParams]="{ variant: variant() }">{{ label(o) }}</a>
+                      <a [routerLink]="['/objects', o.type, o.id]" [queryParams]="linkQuery()">{{ label(o) }}</a>
                       @for (f of facts(o); track f.label) {
                         <span class="fact"><i>{{ f.label }}</i> {{ f.text }}</span>
                       }
@@ -215,6 +215,14 @@ export class ProtoRelated {
   readonly objectId = input.required<string>();
   /** The object page variant that links to other objects keep. */
   readonly variant = input('G');
+  /** Links to another object keep this variant; H is the winner and needs no parameter. */
+  protected readonly linkQuery = computed(() => {
+    const query: Record<string, string> = {};
+    if (this.variant() !== 'H') {
+      query['variant'] = this.variant();
+    }
+    return query;
+  });
   /** True inside variant H: the section is one more panel of that page, not an appendix under a rule. */
   readonly embedded = input(false);
 
@@ -247,7 +255,7 @@ export class ProtoRelated {
   }
 
   protected moreQuery(g: Neighbours): Record<string, string> {
-    return g.filter ? { variant: 'F', [`filter[${g.filter.property}][eq]`]: this.objectId() } : {};
+    return g.filter ? { [`filter[${g.filter.property}][eq]`]: this.objectId() } : {};
   }
 
   protected short(text: string, max: number): string {
@@ -313,7 +321,7 @@ export class ProtoRelated {
   }
 
   private open(o: BusinessObjectResponse): void {
-    void this.router.navigate(['/objects', o.type, o.id], { queryParams: { variant: this.variant() } });
+    void this.router.navigate(['/objects', o.type, o.id], { queryParams: this.linkQuery() });
   }
 
   private more(g: Neighbours): void {

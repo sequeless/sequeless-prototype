@@ -144,9 +144,9 @@ interface Choice {
 
           <div class="jumps">
             @if (c.kind === 'Types') {
-              <a class="btn" data-action="type-editor" [routerLink]="['/ontology', local(c.term.value)]" [queryParams]="{ variant: 'A' }">Open in the type editor ›</a>
+              <a class="btn" data-action="type-editor" [routerLink]="['/ontology', local(c.term.value)]">Open in the type editor ›</a>
             } @else if (fieldRow(); as f) {
-              <a class="btn" data-action="type-editor" [routerLink]="['/ontology', local(contextType())]" [queryParams]="{ variant: 'A', field: f.name }">Open in the type editor ›</a>
+              <a class="btn" data-action="type-editor" [routerLink]="['/ontology', local(contextType())]" [queryParams]="{ field: f.name }">Open in the type editor ›</a>
             }
           </div>
 
@@ -880,7 +880,7 @@ export class ProtoTurtleB {
             note: 'A transition, with its trigger, condition and actions, is edited in the rules editor. That editor reads the imported schema, so import pending changes first.',
             text: `Open “${name ?? 'this transition'}” in the rules editor`,
             link: ['/automation', local(type)],
-            query: name ? { variant: 'B', transition: name } : { variant: 'B' },
+            query: name ? { transition: name } : {},
           }
         : { note: 'A transition of a state machine that is not tied to a type yet. Add “Applies to type” first; then it opens in the rules editor.', text: '', link: [], query: {} };
     } else if (store.match(null, namedNode('http://www.w3.org/ns/shacl#property'), node).length) {

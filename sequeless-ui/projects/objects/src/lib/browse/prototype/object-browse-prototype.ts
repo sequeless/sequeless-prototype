@@ -20,7 +20,7 @@ import { ProtoBrowseE } from './variant-e-one-bar';
 import { ProtoBrowseF } from './variant-f-related';
 
 const VARIANTS: readonly PrototypeVariant[] = [
-  { key: '', name: 'Current page' },
+  { key: '', name: 'Original' },
   { key: 'B', name: 'Facet rail' },
   { key: 'C', name: 'Filter grid' },
   { key: 'D', name: 'Basic + Advanced' },
@@ -58,7 +58,7 @@ const VARIANTS: readonly PrototypeVariant[] = [
       <pre class="request" [class.raised]="pinned()">{{ store.lastRequest() }}@if (store.variant() === 'F') {{{ '\n' }}+ {{ join.requests() }} more GET requests made by the browser to join related objects (the stand-in for issue #287)}</pre>
     }
     <!-- Variants E and F pin their pagination footer to the bottom of the viewport; the bar moves up to clear it. -->
-    <sq-prototype-switcher [variants]="variants" question="Search and filter" [raised]="pinned()" />
+    <sq-prototype-switcher [variants]="variants" winner="F" question="Search and filter" [raised]="pinned()" />
   `,
   styles: `
     .request { margin: 24px 0 72px; padding: 8px 12px; background: var(--sq-code-bg); color: var(--sq-code-fg); border-radius: 6px; font-size: 12px; white-space: pre-wrap; word-break: break-all; }

@@ -14,7 +14,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { isRelationshipProperty } from '@sequeless/core-api';
 import type { BusinessObjectResponse, PropertyResponse } from '@sequeless/core-api';
-import { SqPrototypeCrumbs } from '@sequeless/ui-kit';
+import { resolveVariant, SqPrototypeCrumbs } from '@sequeless/ui-kit';
 
 import { readable } from './proto-browse.store';
 import { filter } from 'rxjs';
@@ -273,7 +273,7 @@ interface RelatedBlock {
                 }
                 @default {
                   <div class="rcard">
-                    <a [routerLink]="['/objects', card.type, card.id]" [queryParams]="{ variant: 'H' }"><strong>{{ card.title }}</strong> <small>{{ card.type }}</small></a>
+                    <a [routerLink]="['/objects', card.type, card.id]"><strong>{{ card.title }}</strong> <small>{{ card.type }}</small></a>
                     @if (card.facts.length) {
                       <p class="facts">
                         @for (f of card.facts; track f.label) {
@@ -286,7 +286,7 @@ interface RelatedBlock {
                       @if (s.items.length) {
                         <ul>
                           @for (o of s.items; track o.id) {
-                            <li><a [routerLink]="['/objects', o.type, o.id]" [queryParams]="{ variant: 'H' }">{{ o.title }}</a></li>
+                            <li><a [routerLink]="['/objects', o.type, o.id]">{{ o.title }}</a></li>
                           }
                           @if (s.count > s.items.length) {
                             <li><a [routerLink]="['/objects', s.type]" [queryParams]="s.query">all {{ s.count + 1 }} →</a></li>
@@ -336,14 +336,14 @@ interface RelatedBlock {
                     }
                     <small class="count">{{ s.rows.length }}</small>
                     @if (g.link; as l) {
-                      <a class="open" [routerLink]="l" [queryParams]="{ variant: 'H' }" (click)="$event.stopPropagation()">open →</a>
+                      <a class="open" [routerLink]="l" (click)="$event.stopPropagation()">open →</a>
                     }
                   </td>
                 </tr>
               }
               @if (!collapsed().has(s.key)) {
                 @for (row of s.rows; track row.id) {
-                  <tr [routerLink]="['/objects', store.typeName(), row.id]" [queryParams]="{ variant: 'H' }">
+                  <tr [routerLink]="['/objects', store.typeName(), row.id]">
                     <td class="x">
                       <button type="button" class="tw" [attr.aria-expanded]="expanded().has(row.id)" aria-label="Show related objects" (click)="$event.stopPropagation(); toggleRow(row.id)">{{ expanded().has(row.id) ? '▾' : '▸' }}</button>
                     </td>
@@ -388,7 +388,7 @@ interface RelatedBlock {
                 <small class="count">{{ s.rows.length }}</small>
               </button>
               @if (g.link; as l) {
-                <a class="open" [routerLink]="l" [queryParams]="{ variant: 'H' }">open →</a>
+                <a class="open" [routerLink]="l">open →</a>
               }
             </div>
           }
@@ -396,7 +396,7 @@ interface RelatedBlock {
             <div class="cards" [class.grouped]="s.group">
               @for (row of s.rows; track row.id) {
                 <div class="card">
-                  <a class="ctitle" [routerLink]="['/objects', store.typeName(), row.id]" [queryParams]="{ variant: 'H' }"><strong>{{ store.cell(row, shown()[0]) || row.id }}</strong></a>
+                  <a class="ctitle" [routerLink]="['/objects', store.typeName(), row.id]"><strong>{{ store.cell(row, shown()[0]) || row.id }}</strong></a>
                   @if (row.state) {
                     <span class="state">{{ row.state }}</span>
                   }
@@ -511,7 +511,7 @@ export class ProtoBrowseF extends ProtoBrowseE {
     const save = () => {
       const [path, query = ''] = router.url.split('?');
       const parts = path.split('/');
-      if (parts.length === 3 && parts[1] === 'objects' && new URLSearchParams(query).get('variant') === 'F') {
+      if (parts.length === 3 && parts[1] === 'objects' && resolveVariant(new URLSearchParams(query).get('variant'), 'F') === 'F') {
         sessionStorage.setItem(RESULTS_KEY + decodeURIComponent(parts[2]), router.url);
       }
     };
@@ -640,7 +640,7 @@ export class ProtoBrowseF extends ProtoBrowseE {
           ...block,
           derived: found.total > 0,
           cards,
-          more: count > 0 && linkable ? { type, query: { variant: 'F', [`filter[${inverse.name}][eq]`]: row.id }, count } : null,
+          more: count > 0 && linkable ? { type, query: { [`filter[${inverse.name}][eq]`]: row.id }, count } : null,
           rest: count > 0 && !linkable ? count : 0,
         };
       }
@@ -669,7 +669,7 @@ export class ProtoBrowseF extends ProtoBrowseE {
       count,
       items,
       type: own,
-      query: { variant: 'F', [`filter[${p.name}][eq]`]: targetId },
+      query: { [`filter[${p.name}][eq]`]: targetId },
     };
   }
 }

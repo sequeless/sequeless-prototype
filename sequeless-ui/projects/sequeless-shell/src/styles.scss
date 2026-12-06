@@ -2,6 +2,7 @@
 // (projects/ui-kit/src/styles/_sequeless-theme.scss) supplies colour, type, shape and the plain-HTML look.
 @use '@angular/material' as mat;
 @use '../../ui-kit/src/styles/sequeless-theme' as sq;
+@use '../../ui-kit/src/styles/sq-components' as kit;
 
 html {
   height: 100%;
@@ -36,3 +37,5 @@ body {
 }
 
 @include sq.primitives('.shell-content');
+// PROTOTYPE: the shared component classes (sq-btn, sq-card, sq-badge, ...), previewed on /design-system.
+@include kit.components;

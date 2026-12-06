@@ -15,17 +15,9 @@ export interface PrototypeCrumb {
   queryParams?: Record<string, string>;
 }
 
-const LANDING_KEY = 'sq-proto-landing:';
-
-/** A landing page says which variant it is showing, so pages under it can link back to the same one. */
-export function rememberLanding(section: string, variant: string): void {
-  sessionStorage.setItem(LANDING_KEY + section, variant);
-}
-
-/** The crumb back to a section's landing page ("Objects" to `/objects`), with the variant it was last seen in. */
+/** The crumb back to a section's landing page ("Objects" to `/objects`). The landing pages' winner needs no parameter. */
 export function landingCrumb(section: 'objects' | 'ontology' | 'automation'): PrototypeCrumb {
-  const variant = sessionStorage.getItem(LANDING_KEY + section) ?? '';
-  return { label: section.charAt(0).toUpperCase() + section.slice(1), link: '/' + section, queryParams: variant ? { variant } : {} };
+  return { label: section.charAt(0).toUpperCase() + section.slice(1), link: '/' + section };
 }
 
 /**

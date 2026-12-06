@@ -11,7 +11,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } 
 import { RouterLink } from '@angular/router';
 import { ObjectsClient } from '@sequeless/core-api';
 import { readClasses, readProperties, readStateMachine } from '@sequeless/rdf';
-import { injectVariant, PROTO_LANDING_STYLES, rememberLanding, SqPrototypeSwitcher } from '@sequeless/ui-kit';
+import { injectVariant, PROTO_LANDING_STYLES, SqPrototypeSwitcher } from '@sequeless/ui-kit';
 import type { PrototypeVariant } from '@sequeless/ui-kit';
 import { firstValueFrom } from 'rxjs';
 
@@ -20,7 +20,7 @@ import { OntologySession } from '../session/ontology-session';
 import { SqOntologyTypeList } from '../type-list/type-list';
 
 const VARIANTS: readonly PrototypeVariant[] = [
-  { key: '', name: 'Current page' },
+  { key: '', name: 'Original' },
   { key: 'A', name: 'Overview' },
 ];
 
@@ -66,7 +66,7 @@ function localName(iri: string): string {
         @for (c of all; track c.iri) {
           <article class="card" [attr.data-type]="c.name" [style.--depth]="c.depth" [class.nested]="c.depth > 0">
             <div class="chead">
-              <h3><a [routerLink]="['/ontology', c.name]" [queryParams]="{ variant: 'A' }">{{ c.label }}</a></h3>
+              <h3><a [routerLink]="['/ontology', c.name]">{{ c.label }}</a></h3>
               <span class="api">{{ c.name }}</span>
               @if (c.abstract) {
                 <span class="badge" title="No objects of this type can be created, only of the types under it.">abstract</span>
@@ -76,7 +76,7 @@ function localName(iri: string): string {
               @if (c.parents.length) {
                 A kind of
                 @for (p of c.parents; track p.name; let last = $last) {
-                  <a [routerLink]="['/ontology', p.name]" [queryParams]="{ variant: 'A' }">{{ p.label }}</a>{{ last ? '.' : ', ' }}
+                  <a [routerLink]="['/ontology', p.name]">{{ p.label }}</a>{{ last ? '.' : ', ' }}
                 }
               } @else {
                 A type of its own.
@@ -103,18 +103,18 @@ function localName(iri: string): string {
             </dl>
             <ul class="ways">
               <li>
-                <a [routerLink]="['/ontology', c.name]" [queryParams]="{ variant: 'A' }" data-way="fields">
+                <a [routerLink]="['/ontology', c.name]" data-way="fields">
                   <strong>Fields and settings</strong><span>Labels, field order, how many values, what is searchable.</span><i aria-hidden="true">›</i>
                 </a>
               </li>
               @if (!c.abstract) {
                 <li>
-                  <a [routerLink]="['/automation', c.name]" [queryParams]="{ variant: 'B' }" data-way="rules">
+                  <a [routerLink]="['/automation', c.name]" data-way="rules">
                     <strong>Rules</strong><span>States and transitions: what may happen to one, and when.</span><i aria-hidden="true">›</i>
                   </a>
                 </li>
                 <li>
-                  <a [routerLink]="['/objects', c.name]" [queryParams]="{ variant: 'F' }" data-way="objects">
+                  <a [routerLink]="['/objects', c.name]" data-way="objects">
                     <strong>Objects</strong><span>Look through the {{ c.label }} objects that exist.</span><i aria-hidden="true">›</i>
                   </a>
                 </li>
@@ -127,7 +127,7 @@ function localName(iri: string): string {
       <h3 class="sub">The whole schema</h3>
       <p class="subnote">For what the pages above do not cover, or to see everything at once.</p>
       <div class="grid">
-        <a class="card way" [routerLink]="['/ontology/raw']" [queryParams]="{ variant: 'B' }" data-way="statements">
+        <a class="card way" [routerLink]="['/ontology/raw']" data-way="statements">
           <strong>All statements <i aria-hidden="true">›</i></strong>
           <span>Every type, field and rule as plain statements you can read and change one at a time. Use it to find a setting the type pages do not show.</span>
         </a>
@@ -261,14 +261,11 @@ export class ProtoOntologyLanding {
     } @else {
       <sq-ontology-type-list />
     }
-    <sq-prototype-switcher [variants]="variants" question="Ontology landing" />
+    <sq-prototype-switcher [variants]="variants" winner="A" question="Ontology landing" />
   `,
 })
 export class SqOntologyLandingPrototype {
   protected readonly variants = VARIANTS;
-  protected readonly variant = injectVariant();
+  protected readonly variant = injectVariant('A');
 
-  constructor() {
-    effect(() => rememberLanding('ontology', this.variant() === 'A' ? 'A' : ''));
-  }
 }

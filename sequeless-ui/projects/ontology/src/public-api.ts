@@ -25,3 +25,4 @@ export * from './lib/type-editor/add-property-dialog';
 export * from './lib/state-machine-editor/state-machine-editor';
 export * from './lib/raw/raw-turtle-tab';
 export * from './lib/raw/raw-turtle-page';
+export * from './lib/prototype/change-card';

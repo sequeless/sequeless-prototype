@@ -19,8 +19,8 @@ import { ProtoAutomationA } from './variant-a-rules';
 import { ProtoAutomationB } from './variant-b-inspector';
 
 const VARIANTS: readonly PrototypeVariant[] = [
-  { key: '', name: 'Current page (read-only)' },
-  { key: 'A', name: 'Rule sentences' },
+  { key: '', name: 'Original' },
+  { key: 'A', name: 'Read all rules' },
   { key: 'B', name: 'Diagram + inspector' },
 ];
 
@@ -69,7 +69,7 @@ const VARIANTS: readonly PrototypeVariant[] = [
       <p>Loading the ontology…</p>
     }
     <div style="height: 72px"></div>
-    <sq-prototype-switcher [variants]="variants" question="Automation editor" />
+    <sq-prototype-switcher [variants]="variants" winner="B" question="Automation editor" />
   `,
   styles: `
     .mock { background: var(--sq-warning-container); color: var(--sq-warning); border-radius: 8px; padding: 8px 12px; font-size: 12px; max-width: 900px; }
@@ -81,7 +81,7 @@ const VARIANTS: readonly PrototypeVariant[] = [
 })
 export class SqAutomationPrototype {
   protected readonly variants = VARIANTS;
-  protected readonly variant = injectVariant();
+  protected readonly variant = injectVariant('B');
   private readonly session = inject(OntologySession);
   protected readonly name = toSignal(inject(ActivatedRoute).paramMap.pipe(map((p) => p.get('type') ?? '')), {
     initialValue: '',

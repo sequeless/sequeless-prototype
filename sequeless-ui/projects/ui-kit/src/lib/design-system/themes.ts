@@ -38,14 +38,14 @@ export const THEMES: readonly SqTheme[] = [
     key: 'iris',
     label: 'Iris',
     swatch: '#4b3fd6',
-    note: 'The default: nothing overridden.',
+    note: 'The base palette: nothing overridden.',
     tokens: {},
   },
   {
     key: 'amber',
     label: 'Amber',
     swatch: '#f2a93b',
-    note: 'Brand in deep amber, the bright amber kept for the mark. Attention moves to Iris.',
+    note: 'The default. Brand in deep amber, the bright amber kept for the mark. Attention moves to Iris.',
     tokens: {
       '--sq-brand-700': '#7a4700',
       '--sq-brand-600': '#9a5a00',
@@ -123,4 +123,5 @@ export const THEMES: readonly SqTheme[] = [
   },
 ];
 
-export const DEFAULT_THEME = THEMES[0];
+/** Amber: what a browser with no stored choice gets. */
+export const DEFAULT_THEME = THEMES.find((t) => t.key === 'amber') ?? THEMES[0];

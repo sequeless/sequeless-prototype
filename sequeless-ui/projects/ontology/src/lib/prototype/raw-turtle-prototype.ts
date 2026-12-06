@@ -12,8 +12,8 @@ import { ProtoTurtleA } from './turtle-variant-a-workbench';
 import { ProtoTurtleB } from './turtle-variant-b-statements';
 
 const VARIANTS: readonly PrototypeVariant[] = [
-  { key: '', name: 'Current page' },
-  { key: 'A', name: 'Workbench' },
+  { key: '', name: 'Original' },
+  { key: 'A', name: 'Edit as Turtle' },
   { key: 'B', name: 'Plain statements' },
 ];
 
@@ -37,11 +37,11 @@ const VARIANTS: readonly PrototypeVariant[] = [
       }
     }
     <div style="height: 72px"></div>
-    <sq-prototype-switcher [variants]="variants" question="Turtle editor" />
+    <sq-prototype-switcher [variants]="variants" winner="B" question="Turtle editor" />
   `,
 })
 export class SqRawTurtlePrototype {
   protected readonly variants = VARIANTS;
-  protected readonly variant = injectVariant();
+  protected readonly variant = injectVariant('B');
   protected readonly crumbs = computed(() => [landingCrumb('ontology'), { label: this.variant() === 'A' ? 'Edit as Turtle' : 'All statements' }]);
 }

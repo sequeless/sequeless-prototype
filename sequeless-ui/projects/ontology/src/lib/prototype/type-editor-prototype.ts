@@ -18,7 +18,7 @@ import { ProtoTypeA } from './type-variant-a-guided';
 import { ProtoTypeB } from './type-variant-b-explain';
 
 const VARIANTS: readonly PrototypeVariant[] = [
-  { key: '', name: 'Current page' },
+  { key: '', name: 'Original' },
   { key: 'A', name: 'Inline guidance' },
   { key: 'B', name: 'Settings table + explain panel' },
 ];
@@ -41,12 +41,12 @@ const VARIANTS: readonly PrototypeVariant[] = [
       <p>Loading the ontology…</p>
     }
     <div style="height: 72px"></div>
-    <sq-prototype-switcher [variants]="variants" question="Admin settings hints" />
+    <sq-prototype-switcher [variants]="variants" winner="A" question="Admin settings hints" />
   `,
 })
 export class SqTypeEditorPrototype {
   protected readonly variants = VARIANTS;
-  protected readonly variant = injectVariant();
+  protected readonly variant = injectVariant('A');
   private readonly session = inject(OntologySession);
   private readonly name = toSignal(inject(ActivatedRoute).paramMap.pipe(map((p) => p.get('type') ?? '')), {
     initialValue: '',

@@ -9,14 +9,14 @@ import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@ang
 import { RouterLink } from '@angular/router';
 import { isRelationshipProperty, ObjectsClient, TypesClient } from '@sequeless/core-api';
 import type { TypeSummaryResponse } from '@sequeless/core-api';
-import { injectVariant, PROTO_LANDING_STYLES, rememberLanding, SqPrototypeSwitcher } from '@sequeless/ui-kit';
+import { injectVariant, PROTO_LANDING_STYLES, SqPrototypeSwitcher } from '@sequeless/ui-kit';
 import type { PrototypeVariant } from '@sequeless/ui-kit';
 import { firstValueFrom } from 'rxjs';
 
 import { SqTypeList } from '../type-list';
 
 const VARIANTS: readonly PrototypeVariant[] = [
-  { key: '', name: 'Current page' },
+  { key: '', name: 'Original' },
   { key: 'A', name: 'Landing cards' },
 ];
 
@@ -43,7 +43,7 @@ interface Card {
         @for (c of all; track c.name) {
           <article class="card">
             <div class="chead">
-              <h3><a [routerLink]="['/objects', c.name]" [queryParams]="{ variant: 'F' }">{{ c.label }}</a></h3>
+              <h3><a [routerLink]="['/objects', c.name]">{{ c.label }}</a></h3>
             </div>
             <dl class="stats">
               <div>
@@ -63,7 +63,7 @@ interface Card {
               </ul>
             }
             <div class="acts">
-              <a class="act primary" [routerLink]="['/objects', c.name]" [queryParams]="{ variant: 'F' }">Browse</a>
+              <a class="act primary" [routerLink]="['/objects', c.name]">Browse</a>
               <a class="act" [routerLink]="['/objects', c.name, 'new']">+ New</a>
             </div>
           </article>
@@ -139,15 +139,11 @@ export class ProtoObjectsLanding {
     } @else {
       <sq-type-list />
     }
-    <sq-prototype-switcher [variants]="variants" question="Objects landing" />
+    <sq-prototype-switcher [variants]="variants" winner="A" question="Objects landing" />
   `,
 })
 export class SqObjectsLandingPrototype {
   protected readonly variants = VARIANTS;
-  protected readonly variant = injectVariant();
+  protected readonly variant = injectVariant('A');
 
-  constructor() {
-    // Pages under this one link back to the variant last seen here.
-    effect(() => rememberLanding('objects', this.variant() === 'A' ? 'A' : ''));
-  }
 }

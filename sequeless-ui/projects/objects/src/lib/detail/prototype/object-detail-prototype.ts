@@ -17,7 +17,7 @@ import { ProtoRelated } from './variant-g-related';
 import { ProtoObjectPage } from './variant-h-page';
 
 const VARIANTS: readonly PrototypeVariant[] = [
-  { key: '', name: 'Current page' },
+  { key: '', name: 'Original' },
   { key: 'G', name: 'Related objects' },
   { key: 'H', name: 'Object page' },
 ];
@@ -39,12 +39,12 @@ const VARIANTS: readonly PrototypeVariant[] = [
         }
       }
     }
-    <sq-prototype-switcher [variants]="variants" question="Object page" />
+    <sq-prototype-switcher [variants]="variants" winner="H" question="Object page" />
   `,
 })
 export class SqObjectDetailPrototype {
   private readonly params = toSignal(inject(ActivatedRoute).paramMap, { requireSync: true });
-  protected readonly variant = injectVariant();
+  protected readonly variant = injectVariant('H');
   protected readonly variants = VARIANTS;
   protected readonly typeName = computed(() => this.params().get('type') ?? '');
   protected readonly objectId = computed(() => this.params().get('id') ?? '');

@@ -10,14 +10,14 @@ import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@ang
 import { RouterLink } from '@angular/router';
 import { TypesClient } from '@sequeless/core-api';
 import type { TypeDetailResponse } from '@sequeless/core-api';
-import { injectVariant, PROTO_LANDING_STYLES, rememberLanding, SqPrototypeSwitcher } from '@sequeless/ui-kit';
+import { injectVariant, PROTO_LANDING_STYLES, SqPrototypeSwitcher } from '@sequeless/ui-kit';
 import type { PrototypeVariant } from '@sequeless/ui-kit';
 import { firstValueFrom } from 'rxjs';
 
 import { SqAutomationTypeList } from '../state-machine-view/type-list';
 
 const VARIANTS: readonly PrototypeVariant[] = [
-  { key: '', name: 'Current page' },
+  { key: '', name: 'Original' },
   { key: 'A', name: 'Landing cards' },
 ];
 /** The type the automation editor variants give a made-up state machine, in the browser only. */
@@ -50,7 +50,7 @@ interface Machine {
         @for (m of machines(); track m.name) {
           <article class="card">
             <div class="chead">
-              <h3><a [routerLink]="['/automation', m.name]" [queryParams]="{ variant: 'B' }">{{ m.label }}</a></h3>
+              <h3><a [routerLink]="['/automation', m.name]">{{ m.label }}</a></h3>
               <span class="badge accent">state machine</span>
             </div>
             <dl class="stats">
@@ -72,7 +72,7 @@ interface Machine {
               {{ m.guarded ? m.guarded + ' of the ' + m.transitions + ' transitions ' + (m.guarded === 1 ? 'has' : 'have') + ' a condition.' : 'No transition has a condition.' }}
             </p>
             <div class="acts">
-              <a class="act primary" [routerLink]="['/automation', m.name]" [queryParams]="{ variant: 'B' }">Open rules</a>
+              <a class="act primary" [routerLink]="['/automation', m.name]">Open rules</a>
             </div>
           </article>
         } @empty {
@@ -102,7 +102,7 @@ interface Machine {
                   as an unsaved edit, so there is a richer example to judge. Nothing about it is counted here.
                 </p>
                 <div class="acts">
-                  <a class="act" [routerLink]="['/automation', t.name]" [queryParams]="{ variant: 'B' }">Open the demo rules</a>
+                  <a class="act" [routerLink]="['/automation', t.name]">Open the demo rules</a>
                 </div>
               } @else {
                 <p class="line dim">No state machine.</p>
@@ -182,14 +182,11 @@ export class ProtoAutomationLanding {
     } @else {
       <sq-automation-type-list />
     }
-    <sq-prototype-switcher [variants]="variants" question="Automation landing" />
+    <sq-prototype-switcher [variants]="variants" winner="A" question="Automation landing" />
   `,
 })
 export class SqAutomationLandingPrototype {
   protected readonly variants = VARIANTS;
-  protected readonly variant = injectVariant();
+  protected readonly variant = injectVariant('A');
 
-  constructor() {
-    effect(() => rememberLanding('automation', this.variant() === 'A' ? 'A' : ''));
-  }
 }

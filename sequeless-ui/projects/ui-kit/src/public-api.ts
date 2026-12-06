@@ -37,3 +37,6 @@ export * from './lib/design-system/design-system-page';
 export * from './lib/design-system/logo-mark';
 export * from './lib/design-system/themes';
 export * from './lib/design-system/theme.service';
+export * from './lib/components/notice';
+export * from './lib/components/page-header';
+export * from './lib/components/change-card-frame';

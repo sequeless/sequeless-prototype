@@ -4,6 +4,7 @@
  * per variant. Read-only: it calls GET /api/types/{type} and GET /api/objects/{type} and nothing else.
  */
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
+import { resolveVariant } from '@sequeless/ui-kit';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
@@ -40,9 +41,10 @@ export class ProtoBrowseStore {
   private readonly join = inject(ProtoJoin);
 
   readonly typeName = toSignal(this.route.paramMap.pipe(map((p) => p.get('type') ?? '')), { initialValue: '' });
-  readonly variant = toSignal(this.route.queryParamMap.pipe(map((p) => p.get('variant') ?? '')), {
-    initialValue: '',
-  });
+  /** The `?variant=` value as written; kept in the URL as it is while the filters change. */
+  private readonly variantParam = toSignal(this.route.queryParamMap.pipe(map((p) => p.get('variant'))), { initialValue: null });
+  /** The variant showing: F, the winner, when the URL names none; '' for the original page. */
+  readonly variant = computed(() => resolveVariant(this.variantParam(), 'F'));
   readonly state = toSignal(
     this.route.queryParamMap.pipe(
       map((params) => {
@@ -145,7 +147,8 @@ export class ProtoBrowseStore {
       next.page = 0;
     }
     const http = toHttpParams({ ...next, facets: [] });
-    const params: Record<string, string | string[]> = { variant: this.variant() };
+    const raw = this.variantParam();
+    const params: Record<string, string | string[]> = raw ? { variant: raw } : {};
     for (const key of http.keys()) {
       const values = http.getAll(key) ?? [];
       params[key] = values.length === 1 ? values[0] : values;

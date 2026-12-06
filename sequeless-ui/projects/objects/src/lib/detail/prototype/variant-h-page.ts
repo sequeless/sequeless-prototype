@@ -153,7 +153,7 @@ export class ProtoTransitionsH extends SqTransitionsPanel {
                           <span class="chips">
                             @for (chip of c.chips; track chip.id) {
                               @if (chip.state === 'ok') {
-                                <a class="chip" [routerLink]="['/objects', chip.type, chip.id]" [queryParams]="{ variant: 'H' }">{{ chip.text }}<i aria-hidden="true">›</i></a>
+                                <a class="chip" [routerLink]="['/objects', chip.type, chip.id]">{{ chip.text }}<i aria-hidden="true">›</i></a>
                               } @else {
                                 <span class="chip quiet">{{ chip.text }}</span>
                               }
@@ -322,7 +322,7 @@ export class ProtoObjectPage extends SqObjectDetail {
   /** Back to browse variant F with the query it had, when F was where the visit started. */
   protected readonly results = computed<UrlTree>(() => {
     const saved = sessionStorage.getItem(RESULTS_KEY + this.typeName());
-    return this.pageRouter.parseUrl(saved ?? `/objects/${encodeURIComponent(this.typeName())}?variant=F`);
+    return this.pageRouter.parseUrl(saved ?? `/objects/${encodeURIComponent(this.typeName())}`);
   });
 
   protected readonly crumbs = computed(() => [landingCrumb('objects'), { label: this.store.type()?.label ?? this.typeName(), link: this.results() }, { label: this.title() }]);
