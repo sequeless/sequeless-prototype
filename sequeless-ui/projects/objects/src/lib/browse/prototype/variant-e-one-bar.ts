@@ -10,6 +10,49 @@ import { RouterLink } from '@angular/router';
 
 import { BROWSE_D_STYLES, ProtoBrowseD } from './variant-d-combined';
 
+/** Shared with variant F, which keeps E's bar and changes the results. */
+export const BROWSE_E_STYLES = `
+    /* Phone first: the two halves of the field stack, the buttons share one row. */
+    .onebar { position: relative; display: grid; gap: 8px; margin: 12px 0 8px; }
+    .combo { display: grid; border: 2px solid var(--sq-brand-600); border-radius: var(--sq-radius-md); background: var(--sq-paper-0); overflow: hidden; }
+    .combo.bad { border-color: var(--sq-danger); }
+    .combo label { display: flex; align-items: center; gap: 8px; padding: 0 12px; min-width: 0; }
+    .combo .cond { border-top: 1px solid var(--sq-line); }
+    .combo span { font-weight: 600; font-size: 12px; color: var(--sq-brand-700); }
+    .combo input { flex: 1; min-width: 0; border: 0 !important; box-shadow: none !important; background: transparent; padding: 10px 0; }
+    .combo .cond input { font-family: var(--sq-font-mono); }
+    /* On phones the popovers hang from the whole row, not from one narrow button, so none is cut off at the screen edge. */
+    .acts { position: relative; display: flex; gap: 8px; align-items: center; }
+    .acts .menu { position: static; flex: 1; }
+    .acts .menu summary { text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .acts .seg button { padding: 7px 11px; font-size: 15px; }
+    .pop { left: 0; right: auto; max-height: 60vh; overflow: auto; }
+    .pop.rail { width: min(320px, 88vw); padding: 4px 12px; display: block; }
+    .acts .menu:nth-of-type(n + 2) .pop { left: auto; right: 0; }
+    .suggest { top: 100%; }
+    .strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; margin-bottom: 8px; }
+    .strip .tabs { padding: 4px 0; flex: 1 1 100%; }
+    .found { font-size: 14px; white-space: nowrap; }
+    /* Pinned: sticks to the bottom of the scrolling mat-sidenav-content while the results pass under it, and
+       comes to rest in its own place after the last row. Below the popovers (30) and the suggestions (25). */
+    .pager { position: sticky; bottom: 0; z-index: 20; flex-wrap: nowrap; margin-top: 12px; padding: 8px 0; background: var(--sq-paper-50); border-top: 1px solid var(--sq-line); box-shadow: 0 -6px 12px -8px rgb(from var(--sq-ink-900) r g b / 0.25); }
+    .pager .wide { display: none; }
+    .pager select { margin-left: 0; }
+    @media (min-width: 901px) {
+      .onebar { grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; }
+      .combo { grid-template-columns: minmax(180px, 1fr) minmax(0, 2.4fr); }
+      .combo .cond { border-top: 0; border-left: 1px solid var(--sq-line); }
+      .acts .menu { position: relative; flex: none; }
+      .acts .menu summary { padding: 10px 14px; }
+      .acts .seg button { padding: 10px 12px; }
+      .strip .tabs { flex: 1 1 auto; }
+      .suggest { left: 0; right: auto; min-width: 440px; }
+      .pager { padding: 10px 0; }
+      .pager .wide { display: revert; }
+      .pager select { margin-left: 6px; }
+    }
+`;
+
 @Component({
   selector: 'sq-proto-browse-e',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -233,49 +276,6 @@ import { BROWSE_D_STYLES, ProtoBrowseD } from './variant-d-combined';
       </span>
     </footer>
   `,
-  styles: [
-    BROWSE_D_STYLES,
-    `
-    /* Phone first: the two halves of the field stack, the buttons share one row. */
-    .onebar { position: relative; display: grid; gap: 8px; margin: 12px 0 8px; }
-    .combo { display: grid; border: 2px solid var(--sq-brand-600); border-radius: var(--sq-radius-md); background: var(--sq-paper-0); overflow: hidden; }
-    .combo.bad { border-color: var(--sq-danger); }
-    .combo label { display: flex; align-items: center; gap: 8px; padding: 0 12px; min-width: 0; }
-    .combo .cond { border-top: 1px solid var(--sq-line); }
-    .combo span { font-weight: 600; font-size: 12px; color: var(--sq-brand-700); }
-    .combo input { flex: 1; min-width: 0; border: 0 !important; box-shadow: none !important; background: transparent; padding: 10px 0; }
-    .combo .cond input { font-family: var(--sq-font-mono); }
-    /* On phones the popovers hang from the whole row, not from one narrow button, so none is cut off at the screen edge. */
-    .acts { position: relative; display: flex; gap: 8px; align-items: center; }
-    .acts .menu { position: static; flex: 1; }
-    .acts .menu summary { text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .acts .seg button { padding: 7px 11px; font-size: 15px; }
-    .pop { left: 0; right: auto; max-height: 60vh; overflow: auto; }
-    .pop.rail { width: min(320px, 88vw); padding: 4px 12px; display: block; }
-    .acts .menu:nth-of-type(n + 2) .pop { left: auto; right: 0; }
-    .suggest { top: 100%; }
-    .strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; margin-bottom: 8px; }
-    .strip .tabs { padding: 4px 0; flex: 1 1 100%; }
-    .found { font-size: 14px; white-space: nowrap; }
-    /* Pinned: sticks to the bottom of the scrolling mat-sidenav-content while the results pass under it, and
-       comes to rest in its own place after the last row. Below the popovers (30) and the suggestions (25). */
-    .pager { position: sticky; bottom: 0; z-index: 20; flex-wrap: nowrap; margin-top: 12px; padding: 8px 0; background: var(--sq-paper-50); border-top: 1px solid var(--sq-line); box-shadow: 0 -6px 12px -8px rgb(from var(--sq-ink-900) r g b / 0.25); }
-    .pager .wide { display: none; }
-    .pager select { margin-left: 0; }
-    @media (min-width: 901px) {
-      .onebar { grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; }
-      .combo { grid-template-columns: minmax(180px, 1fr) minmax(0, 2.4fr); }
-      .combo .cond { border-top: 0; border-left: 1px solid var(--sq-line); }
-      .acts .menu { position: relative; flex: none; }
-      .acts .menu summary { padding: 10px 14px; }
-      .acts .seg button { padding: 10px 12px; }
-      .strip .tabs { flex: 1 1 auto; }
-      .suggest { left: 0; right: auto; min-width: 440px; }
-      .pager { padding: 10px 0; }
-      .pager .wide { display: revert; }
-      .pager select { margin-left: 6px; }
-    }
-    `,
-  ],
+  styles: [BROWSE_D_STYLES, BROWSE_E_STYLES],
 })
 export class ProtoBrowseE extends ProtoBrowseD {}

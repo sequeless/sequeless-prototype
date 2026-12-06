@@ -27,6 +27,7 @@ import type {
 import { firstValueFrom, map } from 'rxjs';
 
 import { facetableProperties, visibleColumns } from '../browse-columns';
+import { displayLabel, ProtoJoin, targetName } from './proto-join';
 
 export type Lookup = ReadonlyMap<string, string>;
 
@@ -36,6 +37,7 @@ export class ProtoBrowseStore {
   private readonly router = inject(Router);
   private readonly objects = inject(ObjectsClient);
   private readonly types = inject(TypesClient);
+  private readonly join = inject(ProtoJoin);
 
   readonly typeName = toSignal(this.route.paramMap.pipe(map((p) => p.get('type') ?? '')), { initialValue: '' });
   readonly variant = toSignal(this.route.queryParamMap.pipe(map((p) => p.get('variant') ?? '')), {
@@ -159,20 +161,15 @@ export class ProtoBrowseStore {
 
   private async loadType(name: string): Promise<void> {
     const type = await firstValueFrom(this.types.describe(name));
+    this.join.seed(type);
     // The API returns relationship values as bare ids and facet buckets as bare labels, so the prototype
     // reads up to 200 objects of each target type to translate between the two.
     const lookups: Record<string, Lookup> = {};
     await Promise.all(
       type.properties.filter(isRelationshipProperty).map(async (p) => {
-        const target = p.targetTypeIri.slice(Math.max(p.targetTypeIri.lastIndexOf('#'), p.targetTypeIri.lastIndexOf('/')) + 1);
-        try {
-          const page = await firstValueFrom(
-            this.objects.browse(target, { page: 0, size: 200, sort: [], facets: [], filters: [] }),
-          );
-          lookups[p.name] = new Map(page.items.map((o) => [o.id, displayLabel(o)]));
-        } catch {
-          lookups[p.name] = new Map();
-        }
+        // The objects come through the join helper, so the related-objects variant reuses the same request.
+        const set = await this.join.loadAll(targetName(p.targetTypeIri));
+        lookups[p.name] = new Map([...set.byId.values()].map((o) => [o.id, displayLabel(o)]));
       }),
     );
     this.lookups.set(lookups);
@@ -205,17 +202,6 @@ export function readable(value: string): string {
   }
   const words = value.replace(/[-_]/g, ' ');
   return words[0].toUpperCase() + words.slice(1);
-}
-
-function displayLabel(object: BusinessObjectResponse): string {
-  for (const key of ['name', 'title', 'label']) {
-    const value = object.properties[key];
-    const first = Array.isArray(value) ? value[0] : value;
-    if (typeof first === 'string' && first !== '') {
-      return first;
-    }
-  }
-  return object.id;
 }
 
 const SYMBOLS: Partial<Record<FilterOperator, string>> = {

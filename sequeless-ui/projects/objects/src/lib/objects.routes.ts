@@ -21,8 +21,9 @@ export const objectsRoutes: Routes = [
       },
       {
         path: ':type/:id',
+        // PROTOTYPE: the host renders SqObjectDetail, and adds a Related section when `?variant=G`.
         loadComponent: () =>
-          import('./detail/object-detail.component').then((m) => m.SqObjectDetail),
+          import('./detail/prototype/object-detail-prototype').then((m) => m.SqObjectDetailPrototype),
       },
       {
         path: ':type',
