@@ -40,7 +40,7 @@ export function variantParam(key: string, winner: string): string | null {
   template: `
     @if (dev) {
       @if (folded()) {
-        <button type="button" class="handle" [class.raised]="raised()" [attr.aria-label]="'Show the variant switcher: ' + question()" title="Prototype variants" (click)="fold(false)">◐</button>
+        <button type="button" class="handle" [class.raised]="raised()" [attr.aria-label]="'Show the variant switcher: ' + question()" title="Prototype variants" (click)="fold(false)">‹›</button>
       } @else {
         <div class="bar" [class.raised]="raised()" role="group" [attr.aria-label]="'Prototype variant: ' + question()">
           <button type="button" aria-label="Previous variant" (click)="step(-1)">‹</button>
@@ -60,7 +60,7 @@ export function variantParam(key: string, winner: string): string | null {
     button { flex: none; width: 28px; height: 28px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: #333; color: #fff; font: 15px/1 system-ui, sans-serif; cursor: pointer; }
     button:hover { background: #ffd54a; color: #111; }
     .fold { background: none; color: #bbb; }
-    .handle { width: 28px; height: 28px; border-radius: 50%; background: #111; opacity: 0.55; }
+    .handle { width: 28px; height: 28px; border-radius: 50%; background: #111; color: #fff; font-size: 12px; letter-spacing: -1px; opacity: 0.6; }
     .handle:hover { opacity: 1; }
   `,
 })
