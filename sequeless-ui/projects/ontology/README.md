@@ -1,10 +1,10 @@
 # ontology
 
-An Angular library for editing a Sequeless ontology. It provides the type list, type and property editors, a state machine editor and a raw Turtle page. It also provides an import flow with a diff preview, and extension points for editor panels.
+An Angular library for editing a Sequeless ontology. It provides the type list, type and property editors, a state machine editor and a raw Turtle page. It also provides an import flow with a diff preview.
 
 ## Use it
 
-The shell mounts `ontologyRoutes` under `/ontology`. The automation library adds its trigger and guard editors through the editor panel extension point.
+The shell mounts `ontologyRoutes` under `/ontology`. The ontology library has no extension point.
 
 ```ts
 import { ontologyRoutes } from '@sequeless/ontology';

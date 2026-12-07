@@ -1,115 +1,327 @@
 /**
- * Contract [AUT-VIEW]: SqStateMachineView (`sq-state-machine-view`) shows one type's whole state machine. The
- * type comes from the optional `type` input or else the route's `:type` parameter. It calls
- * TypesClient.describe(type) and never ObjectsClient.transitions (that endpoint lists callable actions only).
- * It hosts the component bound to STATE_MACHINE_DIAGRAM, passing `stateMachine` and `selectedTransition`:
- * - a type without a state machine shows "no state machine" and no diagram;
- * - a diagram `transitionSelect(name)` opens `[data-transition-panel]` with the transition's description and
- *   an "Edit in ontology" link to `/ontology/{type}`;
- * - a diagram `stateSelect(iri)` navigates to browse filtered by that state (`stateBrowseLink`);
- * - an ApiError shows a problem banner; `sq-automation-gaps-note` is always shown.
+ * The route host of the automation editor (`sq-state-machine-view`, on `/automation/:type`). It reads the type with
+ * TypesClient.describe and never with ObjectsClient.transitions. It shows a problem banner when the type cannot be
+ * read, a message and a Turtle link when the type has no state machine, the reading view for `?view=rules` (keeping
+ * `transition`), the transition named by `?transition=`, the automation notice from the settings, a reload of the type
+ * after an import, and a warning before leaving with unsaved edits.
  */
-import { Component, input, output } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter, Router } from '@angular/router';
-import { ObjectsClient, TypesClient } from '@sequeless/core-api';
-import type { StateMachineResponse, TypeDetailResponse } from '@sequeless/core-api';
+import { RouterTestingHarness } from '@angular/router/testing';
+import {
+  ObjectsClient,
+  OntologyClient,
+  SettingsClient,
+  TypesClient,
+  VocabularyClient,
+} from '@sequeless/core-api';
+import type {
+  OntologyImportResponse,
+  SettingsResponse,
+  StateMachineResponse,
+  TypeDetailResponse,
+  VocabularyResponse,
+} from '@sequeless/core-api';
+import { OntologySession } from '@sequeless/ontology';
+import type { Observable } from 'rxjs';
 import { of, throwError } from 'rxjs';
 
-import { STATE_MACHINE_DIAGRAM, provideStateMachineDiagram } from './state-machine-diagram';
+import { EX, RULES_TURTLE, SUBTASK, TASK } from '../testing/rules-fixture';
 import { SqStateMachineView } from './state-machine-view';
 
-@Component({
-  selector: 'sq-stub-diagram',
-  template: `<span data-stub [attr.data-selected]="selectedTransition()">{{ stateMachine().transitions.length }}</span>`,
-})
-class StubDiagram {
-  readonly stateMachine = input.required<StateMachineResponse>();
-  readonly selectedTransition = input<string | null>(null);
-  readonly transitionSelect = output<string>();
-  readonly stateSelect = output<string>();
-}
-
-const MACHINE: StateMachineResponse = {
-  iri: 'ex:SM',
-  initialState: 'ex:A',
+const TASK_MACHINE: StateMachineResponse = {
+  iri: `${EX}TaskLifecycle`,
+  initialState: 'Draft',
   states: [
-    { iri: 'ex:A', name: 'Draft', label: 'Draft', displayOrder: 1 },
-    { iri: 'ex:B', name: 'Done', label: 'Done', displayOrder: 2 },
+    { iri: `${EX}Draft`, name: 'Draft', label: 'Draft', displayOrder: 1 },
+    { iri: `${EX}Review`, name: 'Review', label: 'Review', displayOrder: 2 },
+    { iri: `${EX}Done`, name: 'Done', label: 'Done', displayOrder: 3 },
   ],
   transitions: [
-    { name: 'expire', from: 'ex:A', to: 'ex:B', hasGuard: false, trigger: 'TIMER', after: 'PT72H', signalName: null, watch: [] },
+    {
+      name: 'activate',
+      from: `${EX}Draft`,
+      to: `${EX}Review`,
+      hasGuard: true,
+      trigger: 'USER_ACTION',
+      after: null,
+      signalName: null,
+      watch: [],
+      label: 'Start the task',
+    },
+    {
+      name: 'autoClose',
+      from: `${EX}Review`,
+      to: `${EX}Done`,
+      hasGuard: false,
+      trigger: 'ON_CHANGE',
+      after: null,
+      signalName: null,
+      watch: ['parent'],
+    },
+    {
+      name: 'expire_hold',
+      from: `${EX}Review`,
+      to: `${EX}Done`,
+      hasGuard: false,
+      trigger: 'TIMER',
+      after: 'PT72H',
+      signalName: null,
+      watch: [],
+    },
+    {
+      name: 'reopen',
+      from: `${EX}Done`,
+      to: `${EX}Draft`,
+      hasGuard: false,
+      trigger: 'EXTERNAL_SIGNAL',
+      after: null,
+      signalName: 'reopen',
+      watch: [],
+    },
   ],
 };
 
-function detail(stateMachine: StateMachineResponse | null): TypeDetailResponse {
-  return { iri: 'ex:Order', name: 'Order', label: 'Order', abstract: false, superTypes: [], group: null, hidden: false, properties: [], stateMachine };
+const VOCABULARY: VocabularyResponse = {
+  datatypes: [],
+  propertyFlags: [],
+  triggerKinds: [],
+  actionKinds: [],
+  derivations: [],
+  criterionOperators: [],
+};
+
+function detail(
+  iri: string,
+  name: string,
+  stateMachine: StateMachineResponse | null,
+): TypeDetailResponse {
+  return {
+    iri,
+    name,
+    label: name,
+    abstract: false,
+    superTypes: [],
+    group: null,
+    hidden: false,
+    properties: [],
+    stateMachine,
+  };
 }
 
-async function setup(describe: () => ReturnType<TypesClient['describe']>) {
-  const objects = { transitions: vi.fn() };
+function settings(running: boolean): SettingsResponse {
+  return {
+    apiBasePath: '/api',
+    authorization: { adapter: null },
+    ontology: { reasoner: 'none' },
+    validation: { adapter: null },
+    expression: { adapter: null },
+    persistence: { adapter: null },
+    automation: { adapter: running ? 'inprocess' : 'none', running },
+    jsonLd: { enabled: false },
+  };
+}
+
+interface Stubs {
+  describe: () => Observable<TypeDetailResponse>;
+  settings: () => Observable<SettingsResponse>;
+}
+
+const DEFAULTS: Stubs = {
+  describe: () => of(detail(TASK, 'Task', TASK_MACHINE)),
+  settings: () => of(settings(false)),
+};
+
+async function settle(harness: RouterTestingHarness): Promise<void> {
+  await harness.fixture.whenStable();
+  harness.fixture.detectChanges();
+  await harness.fixture.whenStable();
+  harness.fixture.detectChanges();
+}
+
+async function setup(url: string, stubs: Partial<Stubs> = {}) {
+  const describeType = vi.fn(stubs.describe ?? DEFAULTS.describe);
+  const transitions = vi.fn();
   TestBed.configureTestingModule({
     providers: [
-      provideRouter([]),
       provideNoopAnimations(),
-      provideStateMachineDiagram(StubDiagram),
-      { provide: TypesClient, useValue: { describe: vi.fn(describe) } },
-      { provide: ObjectsClient, useValue: objects },
+      provideRouter([{ path: ':type', component: SqStateMachineView }]),
+      { provide: TypesClient, useValue: { list: () => of([]), describe: describeType } },
+      { provide: ObjectsClient, useValue: { transitions } },
+      {
+        provide: OntologyClient,
+        useValue: {
+          load: () => of(RULES_TURTLE),
+          getWithEtag: () => of({ turtle: RULES_TURTLE, etag: '"1"' }),
+        },
+      },
+      { provide: VocabularyClient, useValue: { get: () => of(VOCABULARY) } },
+      { provide: SettingsClient, useValue: { get: stubs.settings ?? DEFAULTS.settings } },
+      { provide: MatDialog, useValue: { open: vi.fn() } },
     ],
   });
-  const fixture = TestBed.createComponent(SqStateMachineView);
-  fixture.componentRef.setInput('type', 'Order');
-  fixture.detectChanges();
-  await fixture.whenStable();
-  fixture.detectChanges();
-  const diagram = fixture.debugElement.query((d) => d.componentInstance instanceof StubDiagram)
-    ?.componentInstance as StubDiagram | undefined;
-  return { fixture, host: fixture.nativeElement as HTMLElement, diagram, objects, router: TestBed.inject(Router) };
+  const harness = await RouterTestingHarness.create();
+  await harness.navigateByUrl(url, SqStateMachineView);
+  await settle(harness);
+  return {
+    harness,
+    host: harness.fixture.nativeElement as HTMLElement,
+    describe: describeType,
+    transitions,
+    router: TestBed.inject(Router),
+  };
+}
+
+function byText<T extends HTMLElement>(host: HTMLElement, selector: string, text: string): T {
+  const found = [...host.querySelectorAll<T>(selector)].find(
+    (el) => el.textContent?.trim() === text,
+  );
+  if (!found) {
+    throw new Error(`No ${selector} reads "${text}"`);
+  }
+  return found;
+}
+
+/** The names of the chosen rows in the transitions table. */
+function selectedTransitions(host: HTMLElement): string[] {
+  return [...host.querySelectorAll('tr[aria-current="true"] strong')].map(
+    (name) => name.textContent?.trim() ?? '',
+  );
+}
+
+/** The Changed or New badge in the row of the transition with this label, or null when it has none. */
+function markOf(host: HTMLElement, label: string): string | null {
+  const row = byText<HTMLElement>(host, 'strong', label).closest('tr');
+  return row?.querySelector('.sq-badge')?.textContent?.trim() ?? null;
 }
 
 describe('SqStateMachineView', () => {
   afterEach(() => TestBed.resetTestingModule());
 
-  it('defaults the diagram to the ui-kit adapter', () => {
-    TestBed.configureTestingModule({});
-    expect(TestBed.inject(STATE_MACHINE_DIAGRAM)).toBeDefined();
+  it('calls describe and never ObjectsClient.transitions', async () => {
+    const { describe: describeType, transitions, host } = await setup('/Task');
+    expect(describeType).toHaveBeenCalledWith('Task');
+    expect(transitions).not.toHaveBeenCalled();
+    expect(host.querySelector('sq-rule-diagram')).not.toBeNull();
   });
 
-  it('renders the bound diagram with the type machine and never asks for per-object transitions', async () => {
-    const { host, diagram, objects } = await setup(() => of(detail(MACHINE)));
-    expect(host.querySelector('[data-stub]')?.textContent).toBe('1');
-    expect(diagram).toBeDefined();
-    expect(objects.transitions).not.toHaveBeenCalled();
-  });
-
-  it('says so when the type has no state machine', async () => {
-    const { host, diagram } = await setup(() => of(detail(null)));
-    expect(host.textContent).toContain('no state machine');
-    expect(diagram).toBeUndefined();
-  });
-
-  it('opens a panel for the selected transition with a link to the ontology editor', async () => {
-    const { fixture, host, diagram } = await setup(() => of(detail(MACHINE)));
-    diagram!.transitionSelect.emit('expire');
-    fixture.detectChanges();
-    const panel = host.querySelector('[data-transition-panel]');
-    expect(panel?.textContent).toContain('expire');
-    expect(panel?.textContent).toContain('fires 72h after entering Draft');
-    expect(panel?.querySelector('a')?.getAttribute('href')).toBe('/ontology/Order');
-    expect(host.querySelector('[data-stub]')?.getAttribute('data-selected')).toBe('expire');
-  });
-
-  it('navigates to browse filtered by the selected state', async () => {
-    const { diagram, router } = await setup(() => of(detail(MACHINE)));
-    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
-    diagram!.stateSelect.emit('ex:B');
-    expect(navigate).toHaveBeenCalledWith(['/objects', 'Order'], { queryParams: { 'filter[state][eq]': 'Done' } });
-  });
-
-  it('shows a problem banner on failure and always the gaps note', async () => {
-    const { host } = await setup(() => throwError(() => ({ status: 500, title: 'boom', violations: [], issues: [] })));
+  it('shows a problem banner when the type cannot be read', async () => {
+    const { host } = await setup('/Task', {
+      describe: () => throwError(() => ({ status: 500, title: 'boom', violations: [], issues: [] })),
+    });
     expect(host.querySelector('sq-problem-banner')).not.toBeNull();
-    expect(host.querySelector('sq-automation-gaps-note')).not.toBeNull();
+    expect(host.querySelector('sq-rule-diagram')).toBeNull();
+  });
+
+  it('says the type has no state machine yet, with a link to edit it as Turtle', async () => {
+    const { host } = await setup('/Subtask', {
+      describe: () => of(detail(SUBTASK, 'Subtask', null)),
+    });
+    expect(host.textContent).toContain('This type has no state machine yet.');
+    expect(host.querySelector('a[href="/ontology/raw?view=code"]')?.textContent).toContain(
+      'Edit as Turtle',
+    );
+    expect(host.querySelector('sq-rule-diagram')).toBeNull();
+  });
+
+  it('?view=rules shows the reading view and keeps the chosen transition', async () => {
+    const { harness, host, router } = await setup('/Task?transition=autoClose');
+    expect(host.querySelector('sq-rule-sentences')).toBeNull();
+
+    byText<HTMLAnchorElement>(host, 'a', 'Read all rules').click();
+    await settle(harness);
+    expect(host.querySelector('sq-rule-sentences')).not.toBeNull();
+    expect(host.querySelector('sq-rule-diagram')).toBeNull();
+    expect(router.url).toContain('view=rules');
+    expect(router.url).toContain('transition=autoClose');
+
+    byText<HTMLAnchorElement>(host, 'a', 'Editor').click();
+    await settle(harness);
+    expect(host.querySelector('sq-rule-diagram')).not.toBeNull();
+    expect(router.url).not.toContain('view=');
+    expect(router.url).toContain('transition=autoClose');
+  });
+
+  it('?transition= chooses that transition; otherwise the first one is chosen', async () => {
+    const first = await setup('/Task');
+    expect(selectedTransitions(first.host)).toEqual(['Start the task']);
+
+    TestBed.resetTestingModule();
+    const named = await setup('/Task?transition=autoClose');
+    expect(selectedTransitions(named.host)).toEqual(['Auto Close']);
+  });
+
+  it('a pick is written to the transition parameter, so a later link to another one still selects it', async () => {
+    const { harness, host, router } = await setup('/Task?transition=activate');
+    byText<HTMLElement>(host, 'strong', 'Reopen').click();
+    await settle(harness);
+    expect(router.url).toContain('transition=reopen');
+    expect(selectedTransitions(host)).toEqual(['Reopen']);
+
+    byText<HTMLAnchorElement>(host, 'a', 'Read all rules').click();
+    await settle(harness);
+    host.querySelector<HTMLAnchorElement>('a[aria-label="Edit Start the task"]')?.click();
+    await settle(harness);
+    expect(router.url).toContain('transition=activate');
+    expect(selectedTransitions(host)).toEqual(['Start the task']);
+  });
+
+  it('marks the rows the descriptor changed or does not have', async () => {
+    const machine: StateMachineResponse = {
+      ...TASK_MACHINE,
+      transitions: TASK_MACHINE.transitions
+        .filter((t) => t.name !== 'reopen')
+        .map((t) => (t.name === 'expire_hold' ? { ...t, after: 'PT1H' } : t)),
+    };
+    const { host } = await setup('/Task', { describe: () => of(detail(TASK, 'Task', machine)) });
+    expect(markOf(host, 'Expire Hold')).toBe('Changed');
+    expect(markOf(host, 'Reopen')).toBe('New');
+    expect(markOf(host, 'Auto Close')).toBeNull();
+    expect(markOf(host, 'Start the task')).toBeNull();
+  });
+
+  it('shows the automation notice when the server runs no automation', async () => {
+    const { host } = await setup('/Task', { settings: () => of(settings(false)) });
+    expect(host.textContent).toContain('Automatic transitions do not run on this server.');
+  });
+
+  it('names the adapter, and shows no notice, when automation runs', async () => {
+    const { host } = await setup('/Task', { settings: () => of(settings(true)) });
+    expect(host.textContent).toContain('inprocess adapter');
+    expect(host.textContent).not.toContain('do not run');
+  });
+
+  it('shows no automation notice when the settings cannot be read', async () => {
+    const { host } = await setup('/Task', {
+      settings: () => throwError(() => ({ status: 500, title: 'boom', violations: [], issues: [] })),
+    });
+    expect(host.textContent).not.toContain('do not run');
+    expect(host.textContent).not.toContain('adapter');
+  });
+
+  it('reloads the type after an import', async () => {
+    const { harness, describe: describeType } = await setup('/Task');
+    expect(describeType).toHaveBeenCalledTimes(1);
+
+    const session = harness.routeDebugElement!.injector.get(OntologySession);
+    session.importSucceeded({} as OntologyImportResponse);
+    await settle(harness);
+    expect(describeType).toHaveBeenCalledTimes(2);
+  });
+
+  it('warns before leaving only while there are unsaved edits', async () => {
+    const { harness, host } = await setup('/Task');
+    const clean = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(clean);
+    expect(clean.defaultPrevented).toBe(false);
+
+    byText<HTMLButtonElement>(host, 'button', '+ New transition').click();
+    await settle(harness);
+
+    const dirty = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(dirty);
+    expect(dirty.defaultPrevented).toBe(true);
   });
 });

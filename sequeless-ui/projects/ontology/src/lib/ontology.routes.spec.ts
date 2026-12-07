@@ -8,7 +8,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { OntologyClient, TypesClient, TURTLE_EDITOR } from '@sequeless/core-api';
+import { OntologyClient, TypesClient } from '@sequeless/core-api';
 import { of } from 'rxjs';
 
 import { ControlRegistry } from './issues/control-registry';
@@ -18,14 +18,6 @@ import { OntologySession } from './session/ontology-session';
 import { FIXTURE_TTL, TASK } from './testing/fixture';
 import { SqTypeEditor } from './type-editor/type-editor';
 import { SqOntologyTypeList } from './type-list/type-list';
-
-const noopEditor = () => ({
-  mount: () => Promise.resolve(),
-  getValue: () => '',
-  setValue: () => undefined,
-  setDiagnostics: () => undefined,
-  dispose: () => undefined,
-});
 
 function configure() {
   TestBed.configureTestingModule({
@@ -40,7 +32,6 @@ function configure() {
         provide: TypesClient,
         useValue: { list: () => of([{ iri: TASK, name: 'Task', label: 'Task', abstract: false, superTypes: [] }]) },
       },
-      { provide: TURTLE_EDITOR, useValue: noopEditor },
       { provide: MatDialog, useValue: { open: vi.fn() } },
     ],
   });

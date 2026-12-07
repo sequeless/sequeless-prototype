@@ -1,8 +1,8 @@
 import { Routes } from '@angular/router';
 
 /**
- * Automation extends the ontology editor and the object detail view. It is composed in lazily, on the routes
- * that host those extension points, so none of it is in the initial bundle.
+ * Automation extends the object detail view with its signals panel. It is composed in lazily, on the route
+ * that hosts that extension point, so none of it is in the initial bundle.
  */
 export const routes: Routes = [
   { path: "", redirectTo: "objects", pathMatch: "full" },
@@ -18,13 +18,7 @@ export const routes: Routes = [
   },
   {
     path: "ontology",
-    loadChildren: async () => {
-      const [{ ontologyRoutes }, { provideAutomationEditors }] = await Promise.all([
-        import("@sequeless/ontology"),
-        import("@sequeless/automation"),
-      ]);
-      return [{ path: "", providers: [provideAutomationEditors()], children: ontologyRoutes }];
-    },
+    loadChildren: () => import("@sequeless/ontology").then((m) => m.ontologyRoutes),
   },
   {
     path: "design-system",

@@ -9,7 +9,6 @@ export * from './lib/import-result/import-flow';
 export * from './lib/import-result/import-bar';
 export * from './lib/import-result/import-result';
 export * from './lib/issues/control-registry';
-export * from './lib/extension/editor-panels';
 export * from './lib/diff-preview/ontology-diff';
 export * from './lib/diff-preview/text-diff';
 export * from './lib/diff-preview/text-diff-view';
