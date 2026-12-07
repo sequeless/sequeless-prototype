@@ -1,0 +1,210 @@
+// The Sequeless design system as CSS custom properties.
+//
+// Two layers:
+//   1. `--sq-*` brand tokens: colour, type, space, radius, elevation. Components should read these.
+//   2. Angular Material's `--mat-sys-*` system variables, pointed at the brand tokens, so every Material
+//      component and every existing `var(--mat-sys-…)` reference picks the brand up without edits.
+//
+// Brand idea: a triple (subject, predicate, object) drawn as three linked nodes in the shape of an S.
+// Amber is the default brand and action colour. Iris marks attention, Mint marks things that run on
+// their own (automation, success), Rose marks errors, and the neutrals are warm paper, not grey.
+//
+// Components read roles (`--sq-brand-*`, `--sq-accent-*`, `--sq-success`, `--sq-warning`, `--sq-danger`),
+// never a hue by name. A theme is a set of overrides for those roles. Amber is the default theme.
+// The other themes are data in projects/ui-kit/src/lib/theme/themes.ts, applied by SqThemeService.
+// There is no theme SCSS.
+
+@mixin tokens {
+  // Colour: brand
+  --sq-iris-700: #3a2fb8;
+  --sq-iris-600: #4b3fd6;
+  --sq-iris-200: #cfcbf7;
+  --sq-iris-100: #e9e7fc;
+  --sq-iris-50: #f4f3fe;
+  --sq-mint-700: #0b7d68;
+  --sq-mint-600: #0fa68a;
+  --sq-mint-100: #d3f3ec;
+  --sq-amber-700: #9a5b00;
+  --sq-amber-500: #f2a93b;
+  --sq-amber-100: #fdeccb;
+  --sq-rose-700: #b3261e;
+  --sq-rose-100: #fbe1df;
+
+  // Colour: the brand role. Components read these, never a hue by name, so a theme can swap the hue.
+  --sq-brand-700: #7a4700;
+  --sq-brand-600: #9a5a00;
+  --sq-brand-200: #f6cf85;
+  --sq-brand-100: #fdeccb;
+  --sq-brand-50: #fef7e8;
+  --sq-brand-mark: var(--sq-amber-500);
+  --sq-brand-mark-ink: var(--sq-ink-900);
+  --sq-brand-mark-dot: #ffffff;
+
+  // Colour: the accent role, for things that run by themselves (automation) and for success.
+  --sq-accent-700: var(--sq-mint-700);
+  --sq-accent-600: var(--sq-mint-600);
+  --sq-accent-100: var(--sq-mint-100);
+
+  // Colour: neutrals (warm paper)
+  --sq-ink-900: #14162b;
+  --sq-ink-700: #3a3d57;
+  --sq-ink-500: #6b6e85;
+  --sq-ink-300: #b9b7b0;
+  --sq-line: #e2d9c6;
+  --sq-paper-0: #ffffff;
+  --sq-paper-50: #fcfaf5;
+  --sq-paper-100: #f6f1e6;
+  --sq-paper-200: #eee7d8;
+  --sq-paper-300: #e4dbc8;
+
+  // Colour: roles
+  --sq-success: var(--sq-accent-700);
+  --sq-success-container: var(--sq-accent-100);
+  --sq-warning: var(--sq-iris-700);
+  --sq-warning-container: var(--sq-iris-100);
+  --sq-danger: var(--sq-rose-700);
+  --sq-danger-container: var(--sq-rose-100);
+  --sq-code-bg: var(--sq-ink-900);
+  --sq-code-fg: #b8f2e6;
+
+  // Type
+  --sq-font-brand: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+  --sq-font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --sq-font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --sq-text-xs: 11px;
+  --sq-text-sm: 13px;
+  --sq-text-md: 14px;
+  --sq-text-h3: 15px;
+  --sq-text-lg: 17px;
+  --sq-text-xl: 22px;
+  --sq-text-2xl: 30px;
+
+  // Space (4px grid), radius, elevation, focus
+  --sq-space-1: 4px;
+  --sq-space-2: 8px;
+  --sq-space-3: 12px;
+  --sq-space-4: 16px;
+  --sq-space-6: 24px;
+  --sq-space-8: 32px;
+  --sq-radius-sm: 6px;
+  --sq-radius-md: 10px;
+  --sq-radius-lg: 16px;
+  --sq-radius-pill: 999px;
+  --sq-shadow-1: 0 1px 2px rgb(20 22 43 / 0.06), 0 1px 3px rgb(20 22 43 / 0.08);
+  --sq-shadow-2: 0 4px 16px rgb(20 22 43 / 0.12);
+  --sq-focus-ring: 0 0 0 3px var(--sq-brand-200);
+}
+
+// Point Material's system variables at the brand. Include after `mat.theme()`.
+@mixin material-bridge {
+  --mat-sys-primary: var(--sq-brand-600);
+  --mat-sys-on-primary: var(--sq-paper-0);
+  --mat-sys-primary-container: var(--sq-brand-100);
+  --mat-sys-on-primary-container: var(--sq-brand-700);
+  --mat-sys-secondary: var(--sq-ink-700);
+  --mat-sys-on-secondary: var(--sq-paper-0);
+  --mat-sys-secondary-container: var(--sq-brand-100);
+  --mat-sys-on-secondary-container: var(--sq-ink-900);
+  --mat-sys-tertiary: var(--sq-accent-600);
+  --mat-sys-on-tertiary: var(--sq-paper-0);
+  --mat-sys-tertiary-container: var(--sq-accent-100);
+  --mat-sys-on-tertiary-container: var(--sq-accent-700);
+  --mat-sys-error: var(--sq-danger);
+  --mat-sys-on-error: var(--sq-paper-0);
+  --mat-sys-error-container: var(--sq-danger-container);
+  --mat-sys-on-error-container: var(--sq-danger);
+  --mat-sys-background: var(--sq-paper-50);
+  --mat-sys-on-background: var(--sq-ink-900);
+  --mat-sys-surface: var(--sq-paper-50);
+  --mat-sys-surface-bright: var(--sq-paper-0);
+  --mat-sys-surface-dim: var(--sq-paper-200);
+  --mat-sys-surface-container-lowest: var(--sq-paper-0);
+  --mat-sys-surface-container-low: var(--sq-paper-100);
+  --mat-sys-surface-container: var(--sq-paper-100);
+  --mat-sys-surface-container-high: var(--sq-paper-200);
+  --mat-sys-surface-container-highest: var(--sq-paper-300);
+  --mat-sys-surface-variant: var(--sq-paper-200);
+  --mat-sys-on-surface: var(--sq-ink-900);
+  --mat-sys-on-surface-variant: var(--sq-ink-500);
+  --mat-sys-outline: var(--sq-ink-300);
+  --mat-sys-outline-variant: var(--sq-line);
+  --mat-sys-corner-extra-small: var(--sq-radius-sm);
+  --mat-sys-corner-small: var(--sq-radius-sm);
+  --mat-sys-corner-medium: var(--sq-radius-md);
+  --mat-sys-corner-large: var(--sq-radius-lg);
+}
+
+// Plain HTML controls and text inside the app content get the brand look by element, at zero specificity,
+// so a component's own styles always win. Material's own elements are left alone.
+@mixin primitives($scope) {
+  #{$scope} {
+    font-family: var(--sq-font-body);
+    font-size: var(--sq-text-md);
+    color: var(--sq-ink-900);
+    // Code is read character by character: never merge != or == into one glyph.
+    font-variant-ligatures: none;
+
+    :where(h1, h2, h3, h4) {
+      font-family: var(--sq-font-brand);
+      letter-spacing: -0.01em;
+      color: var(--sq-ink-900);
+    }
+    :where(h2) { font-size: var(--sq-text-xl); font-weight: 600; margin: 0 0 var(--sq-space-3); }
+    :where(h3) { font-size: var(--sq-text-lg); font-weight: 600; }
+    :where(a:not([class*='mat-']):not([class*='mdc-'])) { color: var(--sq-brand-700); }
+    :where(code, pre, kbd) { font-family: var(--sq-font-mono); }
+
+    :where(input:not([class*='mat-']):not([type='checkbox']):not([type='radio']), select:not([class*='mat-']), textarea:not([class*='mat-'])) {
+      font-family: inherit;
+      font-variant-ligatures: none;
+      color: var(--sq-ink-900);
+      background: var(--sq-paper-0);
+      border: 1px solid var(--sq-ink-300);
+      border-radius: var(--sq-radius-sm);
+      transition: border-color 120ms, box-shadow 120ms;
+    }
+    :where(input:not([class*='mat-']), select:not([class*='mat-']), textarea:not([class*='mat-'])):focus-visible {
+      outline: 0;
+      border-color: var(--sq-brand-600);
+      box-shadow: var(--sq-focus-ring);
+    }
+    :where(input[type='checkbox'], input[type='radio']) { accent-color: var(--sq-brand-600); }
+
+    :where(button:not([class*='mat-']):not([class*='mdc-'])) {
+      font-family: inherit;
+      font-variant-ligatures: none;
+      font-size: var(--sq-text-sm);
+      font-weight: 500;
+      color: var(--sq-ink-900);
+      background: var(--sq-paper-0);
+      border: 1px solid var(--sq-ink-300);
+      border-radius: var(--sq-radius-sm);
+      padding: 5px 12px;
+      cursor: pointer;
+      transition: background 120ms, border-color 120ms;
+    }
+    :where(button:not([class*='mat-']):not([class*='mdc-'])):hover:not(:disabled) { border-color: var(--sq-brand-600); background: var(--sq-brand-50); }
+    :where(button:not([class*='mat-']):not([class*='mdc-'])):focus-visible { outline: 0; box-shadow: var(--sq-focus-ring); }
+    :where(button:not([class*='mat-']):not([class*='mdc-'])):disabled { opacity: 0.45; cursor: default; }
+    :where(button[type='submit']:not([class*='mat-']):not([class*='mdc-'])) {
+      background: var(--sq-brand-600);
+      border-color: var(--sq-brand-600);
+      color: var(--sq-paper-0);
+    }
+  }
+
+  // Phones: 16px controls stop iOS zooming the page on focus, and targets grow to a thumb's width.
+  @media (max-width: 900px) {
+    #{$scope} :where(input:not([type='checkbox']):not([type='radio']), select, textarea) {
+      font-size: 16px !important;
+      min-height: 36px;
+    }
+    #{$scope} :where(input[type='checkbox'], input[type='radio']) {
+      width: 20px;
+      height: 20px;
+    }
+    #{$scope} :where(button:not([class*='mat-']):not([class*='mdc-'])) {
+      min-height: 36px;
+    }
+  }
+}
