@@ -65,6 +65,12 @@ describe('public-api', () => {
       'TypesClient',
       'ObjectsClient',
       'SEQUELESS_API_BASE_URL',
+      'VocabularyClient',
+      'SettingsClient',
+      'AutomationRunsClient',
+      'referenceId',
+      'referenceLabel',
+      'problemErrors',
     ] as const;
 
     for (const name of expectedNames) {

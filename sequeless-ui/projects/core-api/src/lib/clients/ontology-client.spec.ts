@@ -3,6 +3,8 @@
  * OntologyClient.import(turtle) POSTs the text to {base}/ontology with Content-Type text/turtle.
  * A 422 report is returned as `{status: 'rejected', report}`; every other failure is rethrown through
  * rethrowAsApiError using SEQUELESS_ERROR_MAPPER, per [CORE-ERR].
+ * getWithEtag() returns the text and the raw ETag header. import(turtle, options) sends If-Match
+ * when given, and a dry run sends mode=dryRun with no If-Match.
  */
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -86,5 +88,114 @@ describe('OntologyClient', () => {
     const result = firstValueFrom(client.load());
     controller.expectOne('/api/ontology').flush('x', { status: 503, statusText: 'Down' });
     await expect(result).rejects.toHaveProperty('mapped');
+  });
+
+  it('load is unchanged and resolves with the text body only', async () => {
+    setup();
+    const result = firstValueFrom(client.load());
+    controller.expectOne('/api/ontology').flush(TURTLE, { headers: { ETag: '"8"' } });
+    expect(await result).toBe(TURTLE);
+  });
+
+  it('import returns the ETag of an accepted import', async () => {
+    setup();
+    const result = firstValueFrom(client.import(TURTLE));
+    const response = { accepted: true, typeCount: 2, consistent: true, issues: [] };
+    controller
+      .expectOne('/api/ontology')
+      .flush(response, { headers: { ETag: '"8"' } });
+    expect(await result).toEqual({ status: 'accepted', response, etag: '"8"' });
+  });
+
+  it('import omits etag when the header is absent', async () => {
+    setup();
+    const result = firstValueFrom(client.import(TURTLE));
+    const response = { accepted: true, typeCount: 2, consistent: true, issues: [] };
+    controller.expectOne('/api/ontology').flush(response);
+
+    const outcome = await result;
+    expect(outcome).toEqual({ status: 'accepted', response });
+    expect(outcome).not.toHaveProperty('etag');
+  });
+
+  it('getWithEtag returns turtle and the raw ETag', async () => {
+    setup();
+    const result = firstValueFrom(client.getWithEtag());
+    const req = controller.expectOne('/api/ontology');
+    expect(req.request.method).toBe('GET');
+    expect(req.request.responseType).toBe('text');
+    expect(req.request.headers.get('Accept')).toBe('text/turtle');
+    req.flush(TURTLE, { headers: { ETag: '"8"' } });
+    expect(await result).toEqual({ turtle: TURTLE, etag: '"8"' });
+  });
+
+  it('getWithEtag returns null etag when absent', async () => {
+    setup();
+    const result = firstValueFrom(client.getWithEtag());
+    controller.expectOne('/api/ontology').flush(TURTLE);
+    expect(await result).toEqual({ turtle: TURTLE, etag: null });
+  });
+
+  it("import without options sends today's request", async () => {
+    setup();
+    const result = firstValueFrom(client.import(TURTLE));
+    const req = controller.expectOne('/api/ontology');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toBe(TURTLE);
+    expect(req.request.headers.get('Content-Type')).toBe('text/turtle');
+    expect(req.request.headers.has('If-Match')).toBe(false);
+    expect(req.request.params.keys()).toEqual([]);
+    req.flush({ accepted: true, typeCount: 2, consistent: true, issues: [] });
+    await result;
+  });
+
+  it('import with ifMatch quotes the value', async () => {
+    setup();
+    const result = firstValueFrom(client.import(TURTLE, { ifMatch: '7' }));
+    const req = controller.expectOne('/api/ontology');
+    expect(req.request.headers.get('If-Match')).toBe('"7"');
+    req.flush({ accepted: true, typeCount: 2, consistent: true, issues: [] });
+    await result;
+  });
+
+  it('import with ifMatch given quoted keeps it', async () => {
+    setup();
+    const result = firstValueFrom(client.import(TURTLE, { ifMatch: '"7"' }));
+    const req = controller.expectOne('/api/ontology');
+    expect(req.request.headers.get('If-Match')).toBe('"7"');
+    req.flush({ accepted: true, typeCount: 2, consistent: true, issues: [] });
+    await result;
+  });
+
+  it('import with dryRun adds mode=dryRun and sends no If-Match even when ifMatch is given', async () => {
+    setup();
+    const result = firstValueFrom(client.import(TURTLE, { dryRun: true, ifMatch: '7' }));
+    const req = controller.expectOne('/api/ontology?mode=dryRun');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.headers.has('If-Match')).toBe(false);
+    req.flush({ accepted: true, typeCount: 2, consistent: true, issues: [], dryRun: true });
+    expect(await result).toEqual({
+      status: 'accepted',
+      response: { accepted: true, typeCount: 2, consistent: true, issues: [], dryRun: true },
+    });
+  });
+
+  it('a 409 problem is rethrown as ApiError with slug stale-ontology', async () => {
+    setup();
+    const result = firstValueFrom(client.import(TURTLE, { ifMatch: '6' }));
+    controller.expectOne('/api/ontology').flush(
+      {
+        type: 'https://sequeless.dev/problems/stale-ontology',
+        title: 'Stale ontology',
+        detail: 'The ontology changed.',
+        currentVersion: 7,
+      },
+      { status: 409, statusText: 'Conflict' },
+    );
+    await expect(result).rejects.toMatchObject({
+      kind: 'problem',
+      status: 409,
+      slug: 'stale-ontology',
+    });
   });
 });

@@ -33,6 +33,10 @@ export interface BrowseQueryState {
   sort: readonly SortKey[];
   facets: readonly string[];
   filters: readonly FilterClause[];
+  /** Filter expression text, sent as the `filter` parameter. Omitted when blank. */
+  filter?: string;
+  /** Relationship names to expand, sent as one comma list. Not read back from a URL. */
+  expand?: readonly string[];
 }
 
 const FILTER_OPERATORS: readonly string[] = [
@@ -99,6 +103,14 @@ export function toHttpParams(state: BrowseQueryState): HttpParams {
 
   for (const clause of state.filters) {
     params = params.append(`filter[${clause.property}][${clause.op}]`, clauseValue(clause));
+  }
+
+  if (state.filter !== undefined && state.filter.trim().length > 0) {
+    params = params.set('filter', state.filter);
+  }
+
+  if (state.expand !== undefined && state.expand.length > 0) {
+    params = params.set('expand', state.expand.join(','));
   }
 
   return params;
@@ -194,6 +206,11 @@ export function fromQueryParamMap(params: Record<string, string | readonly strin
   const q = params["q"];
   if (typeof q === 'string' && q.length > 0) {
     state.q = q;
+  }
+
+  const filter = params["filter"];
+  if (typeof filter === 'string' && filter.length > 0) {
+    state.filter = filter;
   }
 
   return state;
