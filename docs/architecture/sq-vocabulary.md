@@ -24,7 +24,7 @@ is a direct transcription of it. The class lives in `sequeless-ontology`, module
 
 | IRI | RDF type | Domain | Range | Default | Snapshot field |
 |---|---|---|---|---|---|
-| `sq:label` | `owl:AnnotationProperty` | `owl:Class` ∪ `rdf:Property` | `rdfs:Literal` | falls back to `rdfs:label`, then the IRI's local name | `TypeDefinition.label()` / `PropertyDefinition.label()` |
+| `sq:label` | `owl:AnnotationProperty` | `owl:Class` ∪ `rdf:Property` | `rdfs:Literal` | falls back to `rdfs:label`, then the IRI's local name. On a `sq:Transition` node, `sq:label`, then `rdfs:label`, fills `Transition.label()`. No local-name fallback applies: the app humanises the transition name when the label is empty. | `TypeDefinition.label()` / `PropertyDefinition.label()` |
 | `sq:displayOrder` | `owl:AnnotationProperty` | `owl:Class` ∪ `rdf:Property` | `xsd:integer` | `Integer.MAX_VALUE` (unordered properties sort last) | `DisplayHints.order()` |
 | `sq:displayGroup` | `owl:AnnotationProperty` | `owl:Class` ∪ `rdf:Property` | `xsd:string` | absent (`Optional.empty()`) | `DisplayHints.group()` |
 | `sq:hidden` | `owl:AnnotationProperty` | `owl:Class` ∪ `rdf:Property` | `xsd:boolean` | `false` | `DisplayHints.hidden()` |
@@ -283,7 +283,7 @@ construct on the left, the snapshot field it produces on the right.
 | Presence of `sq:derivedBy` on a property | forces `PropertyDefinition.readOnly()` to `true`, regardless of `sq:readOnly` |
 | `sq:appliesTo` (on a `sq:StateMachine` node) | attaches `StateMachineDefinition` to that type's `Behaviour.stateMachine(typeIri)` |
 | `sq:initialState` / `sq:state` / `sq:transition` (on a `sq:StateMachine` node) | the matching `StateMachineDefinition.initialState()` / `states()` / `transitions()` |
-| `sq:name` / `sq:from` / `sq:to` / `sq:guard` / `sq:guardMessage` / `sq:action` (on a `sq:Transition` node) | the matching `Transition.name()` / `fromStateIri()` / `toStateIri()` / `guard()` / `guardMessage()` / `Automation.actions(TransitionRef)` |
+| `sq:name` / `sq:from` / `sq:to` / `sq:guard` / `sq:guardMessage` / `sq:action` / `sq:label` (on a `sq:Transition` node) | the matching `Transition.name()` / `fromStateIri()` / `toStateIri()` / `guard()` / `guardMessage()` / `Automation.actions(TransitionRef)`. `sq:label`, then `rdfs:label`, fills `Transition.label()`. No local-name fallback applies: the app humanises the transition name when the label is empty. |
 | `sq:trigger` (on a `sq:Transition` node) | `Transition.trigger()`, one of `UserActionTrigger`/`OnChangeTrigger`/`TimerTrigger`/`ExternalSignalTrigger` per which of `sq:UserAction`/`sq:OnChange`/`sq:Timer`/`sq:ExternalSignal` it names |
 | `sq:watch` (on a `sq:OnChange`-triggered `sq:Transition` node) | `OnChangeTrigger.watchIris()` |
 | `sq:after` (on a `sq:Timer`-triggered `sq:Transition` node) | `TimerTrigger.after()`, parsed as an ISO-8601 `java.time.Duration` |

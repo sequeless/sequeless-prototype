@@ -1,35 +1,46 @@
 # REST API contract
 
-Status: the Hydra rows and lines on this page were checked against origin/main at 05610c2.
+Status: the rows and sections this PR writes were checked against origin/main at 682242f.
 
-Five controllers serve the REST API. Four are in `sequeless-app/src/main/java/org/sequeless/app/rest/`: `ObjectsController`, `TypesController`, `OntologyController` and `WhoAmIController`. The `rest/hydra` subpackage holds the fifth, `DiscoveryController`. Each carries `@RestController` (`ObjectsController.java:89`, `OntologyController.java:39`, `TypesController.java:28`, `WhoAmIController.java:20`, `rest/hydra/DiscoveryController.java:29`). Every path has the prefix `/api` by default. `ApiPathPrefixConfiguration` applies the prefix to the controllers in `org.sequeless.app.rest` (`sequeless-app/src/main/java/org/sequeless/app/config/ApiPathPrefixConfiguration.java:52`, `:81`). The prefix comes from `sequeless.api.base-path` (`sequeless-app/src/main/resources/application.yaml:9`), and it defaults to `/api` (`ApiPathPrefixConfiguration.java:61`).
+Fourteen controllers serve the REST API. Five of them were in place at 05610c2. Four are in `sequeless-app/src/main/java/org/sequeless/app/rest/`: `ObjectsController`, `TypesController`, `OntologyController` and `WhoAmIController`. The `rest/hydra` subpackage holds the fifth, `DiscoveryController`. Each carries `@RestController` (`ObjectsController.java:89`, `OntologyController.java:39`, `TypesController.java:28`, `WhoAmIController.java:20`, `rest/hydra/DiscoveryController.java:29`). Every path has the prefix `/api` by default. `ApiPathPrefixConfiguration` applies the prefix to the controllers in `org.sequeless.app.rest` (`sequeless-app/src/main/java/org/sequeless/app/config/ApiPathPrefixConfiguration.java:52`, `:81`). The prefix comes from `sequeless.api.base-path` (`sequeless-app/src/main/resources/application.yaml:9`), and it defaults to `/api` (`ApiPathPrefixConfiguration.java:61`). Nine newer controllers are in the same package, so the prefix applies to them too: `FilterCompletionController`, `ObjectSuggestionsController`, `ObjectNeighbourhoodController`, `VocabularyController`, `SettingsController`, `AutomationRunsController`, `TransitionDryRunController`, `ExpressionValidationController` and `TypeContextController`. Each carries `@RestController`.
 
-The line numbers in the endpoint table point at the controller method's mapping annotation.
+The line numbers in the endpoint table point at the controller method's mapping annotation. The rows that this PR writes carry line numbers from 682242f. Other rows keep the numbers from 05610c2. The class citations in the introduction also keep the numbers from 05610c2.
 
 ## Endpoints
 
-The rows follow the controller method order: `ObjectsController`, `TypesController`, `OntologyController`, `WhoAmIController` and `DiscoveryController`. The status codes come only from each method's `@ApiResponse` annotations and the codes that its body returns directly. The global codes are in the next section.
+The original rows follow the controller method order: `ObjectsController`, `TypesController`, `OntologyController`, `WhoAmIController` and `DiscoveryController`. New rows sit among the existing rows of their area. The status codes come from each method's `@ApiResponse` annotations and the codes that its body returns directly. The browse and read rows also list 406. The global codes are in the next section.
 
 | Method | Path | Controller method | Request | Response | Status codes |
 |---|---|---|---|---|---|
-| GET | `/api/objects/{type}` | `ObjectsController.browse` (line 152) | Query parameters `page`, `size`, `q`, `sort`, `facets` and `filter[<property>][<op>]` | `QueryResultResponse` | 200, 400, 404 |
-| GET | `/api/objects/{type}/{id}` | `ObjectsController.read` (line 272) | None | `BusinessObjectResponse`, with `ETag` | 200, 404 |
+| GET | `/api/objects/{type}` | `ObjectsController.browse` (line 170) | Query parameters `page`, `size`, `q`, `sort`, `facets`, `filter`, `expand` and `filter[<property>][<op>]`. `sort` and `facets` accept `state`. | `QueryResultResponse` | 200, 400, 404, 406 |
+| GET | `/api/objects/{type}/filter-completion` | `FilterCompletionController.complete` | Query parameters `expression`, `cursor` and `limit` | `FilterCompletionResponse` | 200, 400, 404 |
+| GET | `/api/objects/{type}/properties/{property}/suggestions` | `ObjectSuggestionsController.suggestions` | Query parameters `q` and `limit` | `SuggestionsResponse` | 200, 400, 404 |
+| GET | `/api/objects/{type}/properties/{property}/range` | `ObjectSuggestionsController.range` | None | `RangeResponse` | 200, 400, 404 |
+| GET | `/api/objects/{type}/{id}` | `ObjectsController.read` (line 383) | Optional query parameter `expand` | `BusinessObjectResponse`, with `ETag` | 200, 400, 404, 406 |
+| GET | `/api/objects/{type}/{id}/neighbourhood` | `ObjectNeighbourhoodController.neighbourhood` | Query parameters `limit` and `depth` | `NeighbourhoodResponse` | 200, 400, 404 |
 | POST | `/api/objects/{type}` | `ObjectsController.add` (line 298) | `CreateObjectRequest` | `BusinessObjectResponse`, with `Location` and `ETag` | 201, 400, 404 |
 | PUT | `/api/objects/{type}/{id}` | `ObjectsController.edit` (line 340) | `UpdateObjectRequest`, and optional `If-Match` | `BusinessObjectResponse`, with `ETag` | 200, 400, 404, 409, 428 |
 | DELETE | `/api/objects/{type}/{id}` | `ObjectsController.delete` (line 375) | Optional `If-Match` | None | 204, 404, 409 |
-| GET | `/api/objects/{type}/{id}/transitions` | `ObjectsController.transitions` (line 408) | None | `List<TransitionResponse>` | 200, 404 |
+| GET | `/api/objects/{type}/{id}/transitions` | `ObjectsController.transitions` (line 529) | None | `List<TransitionResponse>`. Each element carries `name`, `label`, `available` and `reason`. | 200, 404 |
 | POST | `/api/objects/{type}/{id}/transitions/{name}` | `ObjectsController.fireTransition` (line 476) | Optional `TransitionRequest`, and optional `If-Match` | `BusinessObjectResponse`, with `ETag` | 200, 404, 409, 428 |
 | POST | `/api/objects/{type}/{id}/signals/{name}` | `ObjectsController.signal` (line 525) | Optional JSON object. The controller passes it to `TransitionService.signal` as a `Map` (line 532). Its Javadoc says the body is not recorded or used (lines 499-500). | None | 202, 400, 404, 409 |
 | GET | `/api/types` | `TypesController.listTypes` (line 44) | None | `List<TypeSummaryResponse>` | 200 (return value, no annotation) |
-| GET | `/api/types/{nameOrIri:.+}` | `TypesController.describeType` (line 60) | None | `TypeDetailResponse` | 200 (return value, no annotation) |
+| GET | `/api/types/{nameOrIri:.+}` | `TypesController.describeType` (line 72) | None | `TypeDetailResponse`. Properties carry `filterable`, `sortable` and `operators`. Transitions carry `label`, `guard`, `guardMessage` and `actions`. | 200 (return value, no annotation) |
+| GET | `/api/types/{type}/context` | `TypeContextController.context` | None | JSON-LD context document (`application/ld+json`), with `ETag` | 200, 404 |
+| POST | `/api/types/{type}/transitions/{name}/dry-run` | `TransitionDryRunController.dryRun` | Optional `DryRunRequest` | `DryRunResponse` | 200, 400, 404 |
+| POST | `/api/types/{type}/expressions/validate` | `ExpressionValidationController.validate` | `ExpressionValidationRequest` | `ExpressionValidationResponse` | 200, 400, 404 |
 | POST | `/api/types/reload` | `TypesController.reload` (line 71) | None | `OntologyReportResponse` | 200 (return value, no annotation) |
-| POST | `/api/ontology` | `OntologyController.importOntology` (line 64) | `text/turtle` body | `OntologyImportResponse` | 200, 422 |
-| GET | `/api/ontology` | `OntologyController.exportOntology` (line 78) | None | `text/turtle` | 200 |
+| GET | `/api/vocabulary` | `VocabularyController.vocabulary` | None | `VocabularyResponse` | 200 |
+| GET | `/api/settings` | `SettingsController.settings` | None | `SettingsResponse` | 200 |
+| GET | `/api/automation/{type}/runs` | `AutomationRunsController.runs` | Query parameters `page`, `size`, `outcome`, `transition` and `objectId` | `RunPageResponse` | 200, 400, 404 |
+| GET | `/api/automation/{type}/summary` | `AutomationRunsController.summary` | Query parameter `days` | `AutomationSummaryResponse` | 200, 400, 404 |
+| POST | `/api/ontology` | `OntologyController.importOntology` (line 97) | `text/turtle` body. Optional query `mode=dryRun` and optional header `If-Match`. | `OntologyImportResponse`, with `ETag` on an accepted import | 200, 400, 409, 422, 428 |
+| GET | `/api/ontology` | `OntologyController.exportOntology` (line 132) | None | `text/turtle`, with `ETag` | 200 |
 | GET | `/api/whoami` | `WhoAmIController.whoAmi` (line 37) | None | `WhoAmIResponse` | 200 (return value, no annotation) |
 | GET | `/api/entrypoint` | `DiscoveryController.entryPoint` (line 53) | None | Map of the entry point. Media types: application/ld+json, application/json. | 200 (return value, no annotation) |
 | GET | `/api/doc` | `DiscoveryController.apiDocumentation` (line 64) | None | Map of the ApiDocumentation. Media types: application/ld+json, application/json. | 200 (return value, no annotation) |
 
-The `fireTransition` row omits 400, because its annotations do not list it. A version mismatch still gives 400 (rule 3 below).
+The `fireTransition` row omits 400, because its annotations do not list it. A version mismatch still gives 400 (rule 3 below). A 406 can come from any endpoint whose body cannot satisfy the `Accept` header. The JSON-LD and Turtle section explains it.
 
 ## Global errors
 
@@ -39,7 +50,7 @@ Each `ProblemDetail` row names its problem type as a suffix of `https://sequeles
 
 | Exception | Status | Body | Handler |
 |---|---|---|---|
-| `OntologyException` | 422 | `OntologyReportResponse`, built from the exception report | `ApiExceptionAdvice.java:75` |
+| `OntologyException` | 422 | `OntologyReportResponse`, built from the exception report. Each issue carries `code`, `line` and `column`. | `ApiExceptionAdvice.java:77` |
 | `TypeNotFoundException` | 404 | `ErrorResponse` with the exception message | `ApiExceptionAdvice.java:84` |
 | `AuthorizationException` | 403 | `ErrorResponse` with the decision reason | `ApiExceptionAdvice.java:94` |
 | `ValidationException` | 400 | `ProblemDetail`, type `validation`, with `source` (`structural` or `shacl`) and a `violations` array | `ApiExceptionAdvice.java:107` |
@@ -51,8 +62,19 @@ Each `ProblemDetail` row names its problem type as a suffix of `https://sequeles
 | `PreconditionMismatchException` | 400 | `ProblemDetail`, type `bad-request` | `ApiExceptionAdvice.java:208` |
 | `TransitionNotAvailableException` | 409 | `ProblemDetail`, type `transition-not-available`, with `transitionName` | `ApiExceptionAdvice.java:225` |
 | `UnknownSignalException` | 400 | `ProblemDetail`, type `unknown-signal`, with `typeIri` and `signalName` | `ApiExceptionAdvice.java:240` |
+| `InvalidFilterException` | 400 | `ProblemDetail`, type `invalid-filter`, with an `errors` array. Each entry has `message`, `offset`, `line`, `column` and `length`. | `ApiExceptionAdvice` |
+| `ExpressionException` | 422 | `ProblemDetail`, type `invalid-expression`, with an `errors` array whose positions are `null`. A guard raises it at run time on the transition endpoint of `ObjectsController`. A dry run reports the same failure inside `guard.error`, not as 422. | `ExpressionErrorAdvice` |
+| `TransitionNotFoundException` | 404 | `ProblemDetail`, type `transition-not-found`. Same controllers as the row above. | `ExpressionErrorAdvice` |
+| `StaleOntologyException` | 409 | `ProblemDetail`, type `stale-ontology`, with `currentVersion`. Raised on `OntologyController` only. | `OntologyApiExceptionAdvice` |
+| `OntologyPreconditionRequiredException` | 428 | `ProblemDetail`, type `precondition-required`. Raised on `OntologyController` only. | `OntologyApiExceptionAdvice` |
+| `InvalidQueryException` (store core API), from the runs endpoints | 400 | `ProblemDetail`, type `invalid-query`, with a `violations` array, for `outcome`, `objectId` and `days` | `ApiExceptionAdvice` |
+| `BadRequestException` | 400 | `ProblemDetail`, type `bad-request`. Raised on `TransitionDryRunController` and `ExpressionValidationController`. | `ExpressionErrorAdvice` |
+| `InvalidOntologyRequestException` | 400 | `ProblemDetail`, type `bad-request`. Raised on `OntologyController` only. | `OntologyApiExceptionAdvice` |
+| `HttpMediaTypeNotAcceptableException` | 406 | `ProblemDetail`, type `not-acceptable`, served as `application/problem+json`. Applies to every REST controller. | `JsonLdNotAcceptableAdvice` |
 
-`PreconditionRequiredException` and `PreconditionMismatchException` are host classes in `sequeless-app/src/main/java/org/sequeless/app/rest/`. The other exception classes are not in this snapshot.
+`PreconditionRequiredException`, `PreconditionMismatchException`, `OntologyPreconditionRequiredException`, `InvalidFilterException`, `StaleOntologyException`, `TransitionNotFoundException`, `BadRequestException` and `InvalidOntologyRequestException` are host classes in `sequeless-app/src/main/java/org/sequeless/app/`. The other exception classes come from released artifacts and are not in this snapshot.
+
+An expression that fails while a guard runs answers 422, not 500. This is the one change in error behaviour.
 
 ## ETag and If-Match
 
@@ -66,6 +88,286 @@ These rules describe the controllers as they are implemented on origin/main.
 6. A stored version that differs from the expected version gives 409 with the problem type `stale-object`, when the released service raises `StaleObjectException`. The advice maps that exception to 409 (`ApiExceptionAdvice.java:180-186`). Its Javadoc says the exception escapes from `BusinessObjectService#edit` and `#delete` (`ApiExceptionAdvice.java:174-177`). The exception class and the service code are not in this snapshot.
 7. POST returns the `ETag` of the created version (`ObjectsController.java:309-310`). The method Javadoc says that this version is always 1 (`ObjectsController.java:285`).
 8. The signal POST neither reads nor returns a version. It has no `If-Match` parameter (`ObjectsController.java:526-531`). It returns 202 with no `ETag` (`ObjectsController.java:533`).
+9. Ontology. `GET /api/ontology` sets `ETag` to the Ontology version. `POST /api/ontology` reads `If-Match`, with or without quotes, and `*` skips the check. An `If-Match` value that differs from the current version gives 409 `stale-ontology`. A missing header is allowed unless `sequeless.ontology.require-if-match` is `true`, which gives 428. A dry run ignores the header. Two application instances can still race, because the lock is in-process (`OntologyController.expectedVersion`, `OntologyImports`).
+
+## Filter language and completion
+
+Request: `GET /api/objects/{type}?filter=<text>`. The text holds at most 2000 characters. It combines with `filter[<property>][<op>]` and `q` by AND.
+
+A name is a property short name. A dotted path such as `assignedTo.name` has two segments: a single-valued relationship of the browsed type, then a property of its target type. Multi-valued relationships are unknown fields.
+
+The operators are grouped as follows. A field refuses an operator that it does not permit.
+
+- Comparison: `is`, `is not`, `is greater than`, `is greater than or equal to`, `is less than` and `is less than or equal to`.
+- Text and membership: `contains`, `starts with` and `is in`.
+- Presence: `exists` and `does not exist`.
+
+A path matches at most 1000 target objects. A path that matches more gives 400 `invalid-query`, and the violation names the path.
+
+Status codes: 200, 400 and 404. A problem in the `filter` text gives 400 with type `invalid-filter`. Its `errors` array has one entry for each problem, with `message`, `offset`, `line`, `column` and `length`. A parse error has positions, and a semantic error without a position has `null` in all four numbers.
+
+Completion: `GET /api/objects/{type}/filter-completion?expression=<text>&cursor=<int>&limit=<int>`. `expression` defaults to the empty text and holds at most 2000 characters. `cursor` defaults to the text length. `limit` defaults to 20 and is clamped to 1 to 50.
+
+The response is 200 for a known type, with these members:
+
+- `complete`: true when the whole text parses as a filter.
+- `replaceFrom` and `replaceTo`: character offsets into `expression`. A chosen suggestion replaces the text between them.
+- `suggestions`: each one has `kind` (`field`, `path`, `operator`, `keyword` or `value`), `text`, `insert` and `detail`.
+- `error`: null while the text parses or is a valid prefix. Otherwise it has `message`, `offset`, `line`, `column` and `length`.
+
+A client sends `filter=` only when `error` is null and `complete` is true. An `expression` longer than 2000 characters gives 400 `invalid-filter`. An unknown type gives 404.
+
+For `expression=sta` and `cursor=3`, the response is:
+
+```json
+{"complete":false,"replaceFrom":0,"replaceTo":3,
+ "suggestions":[{"kind":"field","text":"status","insert":"status","detail":"string"}],"error":null}
+```
+
+## State as a field
+
+Request: `state` is a field of every type that has a state machine. Use `filter[state][eq]=Draft`, with `eq`, `ne`, `in`, `isnull` or `notnull`. In the `filter` text, write `state is 'Draft'`, `state is in ['Draft','Active']`, `state is not 'Closed'` or `state does not exist`. Use `sort=state` or `sort=-state`, and `facets=state`.
+
+Sorting follows the stored state IRI, not the display order. A real property named `state` takes precedence over the state field. A type without a state machine keeps the answer `Unknown property 'state'`.
+
+Response: each `state` facet bucket has `value` (the state short name), `label` and `count`. It has no `id`. The `state` member of each object is unchanged.
+
+Status codes: 400 for a problem in `filter[state][op]`, with type `invalid-query`. An unknown state gives the message `Unknown state 'X'`. An operator outside `eq`, `ne`, `in`, `isnull` and `notnull` is refused. In the `filter` text, the same problems give `invalid-filter` without positions.
+
+Example facet, for `GET /api/objects/Project?facets=state`:
+
+```json
+"facets":{"state":[{"value":"OnHold","label":"On Hold","count":4}]}
+```
+
+## Operators per property
+
+Response: each property in the type descriptor carries `filterable`, `sortable` and `operators`. A multi-valued property has both flags false and no operators.
+
+`filterable` is true when three things hold. The property is single-valued. It is not an unmaterialised derived property. The Ontology flag `filterable` is true. `sortable` follows the same rule with the flag `sortable`.
+
+`operators` lists the accepted operators in this order: `eq`, `ne`, `in`, `lt`, `lte`, `gt`, `gte`, `contains`, `startswith`, `isnull` and `notnull`. A relationship accepts `eq`, `ne`, `in`, `isnull` and `notnull` only. The range operators apply to INTEGER, LONG, DECIMAL, DOUBLE, DATE and DATE_TIME attributes. `contains` and `startswith` apply to STRING attributes.
+
+Status codes: unchanged. No new endpoint is added.
+
+Example, with other members omitted:
+
+```json
+{"kind":"attribute","name":"status","datatype":"STRING","filterable":true,"sortable":true,
+ "operators":["eq","ne","in","contains","startswith","isnull","notnull"]}
+```
+
+## Relationship references and facet buckets
+
+Response: single objects, browse items, and the create, edit and transition responses carry `references`. The member is always present, and it can be empty.
+
+Each key is a relationship short name. A single-valued relationship gives one reference, and a repeatable one gives an array in stored order. A relationship without a value has no key. Each reference has `id`, `type` and `label`. The `label` is null when the target type has no display label or the value is absent.
+
+If the target cannot be read, `id` stays, `type` is the declared range of the relationship, and `label` is null. The request still succeeds. The `properties` member is unchanged, so relationship values remain id strings.
+
+An attribute facet bucket has `value` and `count`. A relationship facet bucket also has `id` and `label`. Its `id` is the target UUID, and `label` is omitted when null. Its `value` is the label, or the id text when the target has no label. Two targets with one label give two buckets with the same `value`, and only `id` tells them apart.
+
+Status codes: unchanged.
+
+Example reference, from the `Project` response:
+
+```json
+"references":{"owner":{"id":"9a0d7c34-1b2e-4f6a-8c55-02e4b7d1a933","type":"Person","label":"Ann"}}
+```
+
+## Related objects and neighbourhood
+
+Request: `expand` takes a comma-separated list of relationship short names, at most three. It applies to `GET /api/objects/{type}?expand=a,b` and to `GET /api/objects/{type}/{id}?expand=a`.
+
+Response: each object gains `related`, which maps each name to an array of object views. The array is present even for a single-valued relationship. Without `expand`, the member is absent. A related object has `references` and no `related`. A deleted target is skipped.
+
+The limit is 200 distinct related objects over all names and rows. A violation gives 400 `invalid-query`. Its message is one of these:
+
+- `Unknown relationship 'x'`
+- `expand accepts at most 3 relationships`
+- `expand reaches more than 200 related objects`
+
+Neighbourhood: `GET /api/objects/{type}/{id}/neighbourhood?limit=12&depth=1`. `limit` defaults to 12 and is clamped to 1 to 50. `depth` must be 1. Any other value gives 400 `invalid-query` on `depth`.
+
+The response has three members. `object` has `id`, `type`, `label` and `state`. `outgoing` has one entry per relationship of the type. `incoming` has one entry per relationship whose range is the type or a supertype of it. Each entry has `relationship`, `relationshipIri`, `label`, `total` and `items`. An outgoing entry adds `targetType` and `maxCardinality`. An incoming entry adds `sourceType` and `complete`. An incoming entry is omitted when `total` is 0 and `complete` is true.
+
+Status codes: 200, 400 and 404 for both. An unknown type or object gives 404.
+
+Example, for the Person `Ann` with one incoming `owner` relationship, abridged:
+
+```json
+{"object":{"id":"9a0d7c34-1b2e-4f6a-8c55-02e4b7d1a933","type":"Person","label":"Ann","state":null},
+ "outgoing":[],
+ "incoming":[{"relationship":"owner","relationshipIri":"https://sequeless.dev/ns/ref#owner","label":"Owner",
+   "sourceType":"Project","total":1,"complete":true,
+   "items":[{"id":"3f6b2c1e-5a47-4e0b-9c52-8d1f0e7a6b11","type":"Project","label":"Alpha","state":"Active"}]}]}
+```
+
+## Suggestions and ranges
+
+Request: `GET /api/objects/{type}/properties/{property}/suggestions?q=<prefix>&limit=10`. `q` is a prefix. It matches the text form of each value without regard to case. `limit` defaults to 10 and is clamped to 1 to 50. `GET /api/objects/{type}/properties/{property}/range` takes no parameter.
+
+Suggestions response: `property`, `approximate` and `items`. Each item has `value`, and a facet property adds `count`. A facet property gives exact counts in bucket order, and `approximate` is false. Other queryable properties give distinct values from a scan of 200 objects, with no `count`, and `approximate` is true. `label` appears only when it differs from `value`.
+
+Range response: `property`, `min`, `max` and `approximate`. `min` and `max` are null when no object has a value. `approximate` is always false.
+
+Both endpoints are read-only and send no `ETag`.
+
+Status codes: 200, 400 and 404. A 400 means that the property is unknown, is a relationship, is multi-valued, or is an unmaterialised derived property. The range endpoint also refuses a property that is not a filterable and sortable INTEGER, LONG, DECIMAL, DOUBLE, DATE or DATE_TIME attribute.
+
+Example, for a facet property:
+
+```json
+{"property":"status","approximate":false,"items":[{"value":"OPEN","count":3}]}
+```
+
+## Type descriptor
+
+Request: `GET /api/types/{type}`, unchanged.
+
+Response: each entry of `stateMachine.transitions` keeps its members and gains these:
+
+- `label`: the display label, never blank. It is `sq:label`, then `rdfs:label`, then the humanised name, so `autoClose` gives `Auto Close`.
+- `guard`: the Expression text, or null. `hasGuard` equals `guard != null`.
+- `guardMessage`: the message text, or null. It is never a generic fallback.
+- `actions`: always an array, in the order of the Ontology.
+
+Each Side effect in `actions` has a `kind` member first: `SET_PROPERTY`, `CREATE_OBJECT`, `WEBHOOK` or `LOG`. Absent values are `null`, never omitted. Templates in webhook URLs, webhook bodies and log messages are returned unrendered. Property and type names are short names.
+
+Exposure: any caller of this public descriptor can read the guard text, webhook URLs and webhook bodies. The UX implementation index accepts this exposure as decision 22.
+
+Status codes: 200, 403 and 404.
+
+Example, abridged, for the `activate` transition of the reference Ontology:
+
+```json
+{"name":"activate","from":"Draft","to":"Active","hasGuard":true,"trigger":"USER_ACTION","after":null,
+ "signalName":null,"watch":[],"guard":"self.owner != null",
+ "guardMessage":"Project must have an owner before it can be activated",
+ "actions":[{"kind":"CREATE_OBJECT","type":"Task","properties":[{"property":"title","value":null,"expression":"'Kickoff: ' + self.title"}]}],
+ "label":"Activate"}
+```
+
+## Vocabulary and settings
+
+Vocabulary: `GET /api/vocabulary` returns `datatypes`, `propertyFlags`, `triggerKinds`, `actionKinds`, `derivations` and `criterionOperators`. Each parameter has `name`, `iri`, `label`, `description`, `valueType`, `required` and `choices`. A free value has `choices` set to null. A closed set lists `value` and `label` pairs, as the webhook `method` and the rollup `function` do. A client may ignore a `valueType` that it does not know.
+
+Settings: `GET /api/settings` returns a fixed subset of the configuration. It holds `apiBasePath`, the adapter names, `ontology.reasoner`, `automation.running` and `jsonLd.enabled`. It never returns a URL, a user name, a password or a connection string.
+
+Status codes: 200 for both endpoints.
+
+Example settings response, for the default configuration:
+
+```json
+{"apiBasePath":"/api","authorization":{"adapter":"permit-all"},"ontology":{"reasoner":"owl"},
+ "validation":{"adapter":"shacl"},"expression":{"adapter":"jexl"},"persistence":{"adapter":"postgres"},
+ "automation":{"adapter":"none","running":false},"jsonLd":{"enabled":true}}
+```
+
+## Automation runs
+
+Request: `GET /api/automation/{type}/runs` takes `page` (default 0), `size` (default 20, capped at 100), `outcome` (`FIRED` or `FAILED`), `transition` (a transition name) and `objectId` (a UUID). `GET /api/automation/{type}/summary` takes `days` (1 to 365, default 30).
+
+Runs response: a page with `items`, `page`, `size`, `totalItems`, `totalPages` and `facets`. `facets` is always `{}`. Items are ordered newest first. Each run has `id`, `occurredAt`, `outcome`, `transition`, `transitionLabel`, `trigger`, `objectId`, `objectLabel`, `fromState`, `toState`, `principal` and `cause`. The `id` is `fired:` or `failed:` followed by the record id. `cause` is set only for FAILED.
+
+`trigger` and `transitionLabel` come from the current definition. Both are null for a transition name that the Ontology no longer has. A run exists only for what the Store already records. A pending timer on an object, a guard refusal and a stale timer leave no run.
+
+Summary response: `running`, `states`, `transitions` and `waitingDerived`. `states` lists every state in machine order, with an exact `objects` count. `transitions` lists each transition with `name`, `trigger`, `fired`, `failed`, `waiting` and `nextDueAt`. `fired` and `failed` count the last `days` days. `waiting` and `nextDueAt` are non-zero only for TIMER transitions. At most 500 objects per state are scanned for `nextDueAt`. `waitingDerived` is always true.
+
+Status codes: 200, 400 and 404. A 400 gives type `invalid-query` for an unknown `outcome`, a malformed `objectId`, or `days` outside 1 to 365. A type without a state machine gives an empty page or an empty summary.
+
+Example runs page, abridged:
+
+```json
+{"items":[{"id":"fired:42","occurredAt":"2026-12-01T10:15:30Z","outcome":"FIRED","transition":"activate",
+  "transitionLabel":"Activate","trigger":"USER_ACTION","objectId":"3f6b2c1e-5a47-4e0b-9c52-8d1f0e7a6b11",
+  "objectLabel":"Alpha","fromState":"Draft","toState":"Active","principal":"anonymous","cause":null}],
+ "page":0,"size":20,"totalItems":1,"totalPages":1,"facets":{}}
+```
+
+## Dry run and validation
+
+Dry run request: `POST /api/types/{type}/transitions/{name}/dry-run`. The body is optional. It may hold these members:
+
+- `state`: the state to test. The default is the transition's from state.
+- `properties`: values by short name. Derived properties are allowed.
+- `guard`: replaces the stored guard for this call. At most 2000 characters.
+
+Dry run response: `transition`, `label`, `trigger`, `fromState`, `toState`, `available`, `reason`, `guard` and `actions`. `available` is true when the state matches the transition's from state and the guard passes or is absent. `guard` is null when neither the transition nor the request has a guard. A guard error appears in `guard.error`, with `message`, `line` and `column`. Nothing is stored, fired, rendered or sent. When the request gives a guard, `reason` uses the default text, even if the stored transition has a guard message.
+
+Validation request: `POST /api/types/{type}/expressions/validate` with `{"expression":"..."}`. The response has `valid`, `diagnostics` and `unknownProperties`. Each diagnostic has `severity`, `message`, `line`, `column` and `length`. A position is null when the library reports none. `valid` is false only when a diagnostic has severity `ERROR`. `unknownProperties` lists each `self.<name>` that is neither a property short name nor `state`, once, in order of first use. An unknown property does not make `valid` false.
+
+Status codes: the dry run gives 200, 400 and 404. A 400 gives type `bad-request`. Its causes are an unknown state or property, and a value that does not fit its property. A guard that is blank or longer than 2000 characters also gives 400. A 404 gives `ErrorResponse` for an unknown type, and type `transition-not-found` for an unknown transition or a type without a state machine. A guard error is never a 422.
+
+Validation gives 200, 400 and 404. A 400 gives type `bad-request` for a blank expression or one longer than 2000 characters.
+
+Example validation response, for `{"expression":"self.foo > 5"}` on a type without a `foo` property:
+
+```json
+{"valid":true,"diagnostics":[],"unknownProperties":["foo"]}
+```
+
+## Ontology import
+
+Export: `GET /api/ontology` returns the Turtle with an `ETag` that holds the Ontology version.
+
+Import: `POST /api/ontology` takes a `text/turtle` body. The optional header `If-Match` holds the version that the caller last read. The optional query `mode=dryRun` checks the document without adopting it. No other `mode` value is accepted.
+
+| Case | Status | Body |
+|---|---|---|
+| Accepted import | 200, with an `ETag` of the new version | `OntologyImportResponse` with `dryRun` false |
+| Accepted dry run | 200, with no `ETag` | `OntologyImportResponse` with `dryRun` true and `accepted` true |
+| Malformed Turtle, or inconsistent ontology | 422 | `OntologyReportResponse`, for a dry run too |
+| `If-Match` differs from the current version | 409 | problem `stale-ontology` with `currentVersion` |
+| No `If-Match`, and the require flag is set | 428 | problem `precondition-required` |
+| `If-Match` is not a number, or `mode` is unknown | 400 | problem `bad-request` |
+| Denied | 403 | `ErrorResponse` |
+
+A dry run ignores `If-Match` and the require flag. It takes no lock and writes nothing.
+
+Each issue has `severity`, `subjectIri`, `message`, `code`, `line` and `column`. The `code` is a string or null. `line` and `column` are 1-based numbers or null. A syntax error sets `code`, `line` and `column`. The example values below are illustrative:
+
+```json
+{"consistent":false,"issues":[{"severity":"ERROR","subjectIri":null,"message":"<parser message>","code":"SYNTAX_ERROR","line":2,"column":10}]}
+```
+
+The compare and the import run under one in-process lock per tenant. Two application instances can still race.
+
+## JSON-LD and Turtle
+
+Keys: `sequeless.api.json-ld.enabled` (default `true`) adds `@context`, `@id` and `@type` to object, page and type detail bodies. It also serves the context document and accepts `Accept: text/turtle`. With `false`, all three features are removed. `sequeless.api.base-iri` (unset by default) makes the `@id` and `@context` values absolute and sets the Turtle base.
+
+Bodies: for an object, `@context` is the URL of the context document, `@id` is the object's IRI and `@type` is its type IRI. Each `references` entry gains the `@id` of its target. For a page, `@context` is inline, `@id` is the type's collection IRI and `@type` is `hydra:Collection`. For a type detail, `@context` is inline, `@type` is `api:Type`, and `iri` is an alias of `@id`. Other bodies, such as arrays, problem documents, the discovery documents, the ontology export and the transitions list, stay unchanged.
+
+IRIs: an IRI is the base IRI without its trailing slash, then the servlet context path, the API base path and the resource path. With no base IRI, IRIs are relative and start with the context path. IRIs never come from the `Host` header, except in the Turtle base.
+
+Context document: `GET /api/types/{type}/context` takes the short name only. It answers 200 with `application/ld+json`, an `ETag` that holds the Ontology version, and `Cache-Control: no-cache`. It answers 404 for an unknown type, for an IRI, and when the flag is `false`. Envelope terms map to `api:` terms, and `properties` and `references` are `@nest`. A property named like an envelope term is omitted, except `label`, where the property wins.
+
+Accept handling:
+
+| `Accept` | Object, page and type detail | Other bodies |
+|---|---|---|
+| absent, `*/*` or `application/json` | JSON with `@` keys | unchanged |
+| `application/ld+json` | same body, `Content-Type: application/ld+json` | unchanged |
+| `text/turtle` | Turtle of the decorated body | 406, except `GET /api/ontology` |
+| any other type | 406, problem type `not-acceptable` | same |
+
+Turtle base: the base is `sequeless.api.base-iri` when it is set. Otherwise the base is the request URL, and the response carries `Cache-Control: no-store`. A deployment that serves RDF to other parties sets `sequeless.api.base-iri`.
+
+Security note: a request URL carries the request's `Host` header. Without a base IRI, a Turtle response therefore takes its base from that header. JSON `@id` values never use the header. Set `base-iri` in production.
+
+Example, a Project object in JSON, abridged, with no base IRI and base path `/api`:
+
+```json
+{"@context":"/api/types/Project/context",
+ "@id":"/api/objects/Project/3f6b2c1e-5a47-4e0b-9c52-8d1f0e7a6b11",
+ "@type":"https://sequeless.dev/ns/ref#Project",
+ "id":"3f6b2c1e-5a47-4e0b-9c52-8d1f0e7a6b11","type":"Project",
+ "typeIri":"https://sequeless.dev/ns/ref#Project","version":3,"state":"Active",
+ "properties":{"title":"Alpha","status":"open"},
+ "references":{"owner":{"@id":"/api/objects/Person/9a0d7c34-1b2e-4f6a-8c55-02e4b7d1a933",
+   "id":"9a0d7c34-1b2e-4f6a-8c55-02e4b7d1a933","type":"Person","label":"Ann"}}}
+```
 
 ## Sequence diagrams
 
@@ -222,7 +524,7 @@ stateDiagram-v2
 
 ## OpenAPI
 
-The OpenAPI document is generated at runtime by springdoc. It reads the registered handler mappings (`ApiPathPrefixConfiguration.java:29-31`). Its path is `/v3/api-docs` (`ApiPathPrefixConfiguration.java:22`; `sequeless-app/src/test/java/org/sequeless/app/ApiPathPrefixTest.java:152` requests it).
+The OpenAPI document is generated at runtime by springdoc. It reads the registered handler mappings (`ApiPathPrefixConfiguration.java:29-31`). Its path is `/v3/api-docs` (`ApiPathPrefixConfiguration.java:22`; `sequeless-app/src/test/java/org/sequeless/app/ApiPathPrefixTest.java:152` requests it). Every new endpoint appears in the generated document without further work.
 
 The starter is declared at `sequeless-app/pom.xml:188-191`. Its version comes from the root `pom.xml:136-140`, through `${springdoc.version}`.
 
@@ -234,7 +536,7 @@ The discovery routes are `/api/entrypoint` and `/api/doc` when the base path is 
 
 Both routes produce `application/ld+json` first and then `application/json` (produces order, JSON-LD first).
 
-Not built: collections and paging, Hydra operations, object-level JSON-LD (an object resource served as `application/ld+json`), Accept negotiation for object resources, and the property `sequeless.api.base-iri`. Object resources are not served as JSON-LD.
+Object-level JSON-LD, Accept negotiation for object resources and `sequeless.api.base-iri` are built. See the JSON-LD and Turtle section. Still not built: collections with `hydra:search`, Hydra operations, and links from the entry point to the resources.
 
 The keys below are the ones `ApiDocumentationMapper.java` emits. Each row cites the first mapper line that emits the key. A key that the mapper emits on more than one line has one row.
 
@@ -260,4 +562,4 @@ Two keys are conditional, so they have no row. `rdfs:subClassOf` sits in a suppo
 
 ## Link header
 
-Handlers in `org.sequeless.app.rest` and its subpackages add a `Link` header whose rel is `http://www.w3.org/ns/hydra/core#apiDocumentation`. The target is the ApiDocumentation path. `ApiDocumentationLinkInterceptor` sets it when the handler is a `HandlerMethod` whose bean type is in that package or a child package (`sequeless-app/src/main/java/org/sequeless/app/rest/hydra/ApiDocumentationLinkInterceptor.java:44-53`). Actuator and springdoc handlers are not in that package, so they do not carry the header. `HydraLinkConfiguration` (config package) registers the interceptor (`sequeless-app/src/main/java/org/sequeless/app/config/HydraLinkConfiguration.java:27`).
+Handlers in `org.sequeless.app.rest` and its subpackages add a `Link` header whose rel is `http://www.w3.org/ns/hydra/core#apiDocumentation`. The target is the ApiDocumentation path. `ApiDocumentationLinkInterceptor` sets it when the handler is a `HandlerMethod` whose bean type is in that package or a child package (`sequeless-app/src/main/java/org/sequeless/app/rest/hydra/ApiDocumentationLinkInterceptor.java:44-53`). Actuator and springdoc handlers are not in that package, so they do not carry the header. `HydraLinkConfiguration` (config package) registers the interceptor (`sequeless-app/src/main/java/org/sequeless/app/config/HydraLinkConfiguration.java:27`). The new controllers are in `org.sequeless.app.rest`, so their responses carry the header too.
