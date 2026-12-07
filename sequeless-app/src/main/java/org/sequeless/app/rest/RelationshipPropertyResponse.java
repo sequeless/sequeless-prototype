@@ -1,5 +1,7 @@
 package org.sequeless.app.rest;
 
+import java.util.List;
+
 /**
  * JSON response shape for an object-valued property, mapped from {@code
  * org.sequeless.ontology.schema.api.RelationshipDefinition} by {@link TypeResponseMapper}.
@@ -30,6 +32,10 @@ package org.sequeless.app.rest;
  * @param transitive whether this relationship is declared {@code owl:TransitiveProperty}
  * @param derivation how this property's value is computed, or {@code null} if it is an ordinary
  *     stored property
+ * @param filterable whether a filter may name this property
+ * @param sortable whether a sort may name this property
+ * @param operators the filter operator tokens this property accepts, in a fixed order; empty when
+ *     the property is not filterable
  */
 public record RelationshipPropertyResponse(
         String kind,
@@ -48,5 +54,8 @@ public record RelationshipPropertyResponse(
         String targetTypeIri,
         String inverseIri,
         boolean transitive,
-        DerivationResponse derivation)
+        DerivationResponse derivation,
+        boolean filterable,
+        boolean sortable,
+        List<String> operators)
         implements PropertyResponse {}

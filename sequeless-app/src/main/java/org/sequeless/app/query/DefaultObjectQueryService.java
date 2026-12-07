@@ -18,7 +18,6 @@ import org.sequeless.ontology.behaviour.api.Behaviour;
 import org.sequeless.ontology.behaviour.api.DerivationRule;
 import org.sequeless.ontology.behaviour.spi.BehaviourSource;
 import org.sequeless.ontology.schema.api.AttributeDefinition;
-import org.sequeless.ontology.schema.api.Datatype;
 import org.sequeless.ontology.schema.api.PropertyDefinition;
 import org.sequeless.ontology.schema.api.Schema;
 import org.sequeless.ontology.schema.api.TypeDefinition;
@@ -366,17 +365,7 @@ public final class DefaultObjectQueryService implements ObjectQueryService {
     }
 
     private static boolean operatorApplicable(Operator operator, PropertyDefinition property) {
-        return switch (operator) {
-            case EQ, NE, IN, IS_NULL, NOT_NULL -> true;
-            case LT, LTE, GT, GTE ->
-                property instanceof AttributeDefinition attribute
-                        && switch (attribute.datatype()) {
-                            case INTEGER, LONG, DECIMAL, DOUBLE, DATE, DATE_TIME -> true;
-                            default -> false;
-                        };
-            case CONTAINS, STARTS_WITH ->
-                property instanceof AttributeDefinition attribute && attribute.datatype() == Datatype.STRING;
-        };
+        return PropertyOperators.applicable(operator, property);
     }
 
     private static Optional<Operator> parseOperatorToken(String token) {
