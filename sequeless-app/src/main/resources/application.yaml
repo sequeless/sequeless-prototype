@@ -7,6 +7,13 @@ sequeless:
     # ApiPathPrefixConfiguration via a package-scoped prefix predicate. Blank restores the
     # pre-prefix unprefixed routing; springdoc and Actuator are never affected by this value.
     base-path: /api
+    # JSON-LD bodies and the Turtle response (A-JSONLD). false removes the @ keys, the Turtle converter and the
+    # type context endpoint; text/turtle is then refused with 406.
+    json-ld:
+      enabled: true
+    # Absolute base for the @id values and the Turtle base, e.g. https://api.example.org. Unset keeps the IRIs
+    # relative and resolves the Turtle against the request URL.
+    # base-iri: https://api.example.org
   authz:
     adapter: permit-all
   expression:
