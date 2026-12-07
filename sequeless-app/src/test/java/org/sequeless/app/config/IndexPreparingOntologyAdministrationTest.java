@@ -97,6 +97,21 @@ class IndexPreparingOntologyAdministrationTest {
     }
 
     @Test
+    void validateDocumentDelegatesAndDoesNotPrepareIndexes() {
+        ActivatingAdministration delegate = new ActivatingAdministration();
+        RecordingIndexPreparationPort port = new RecordingIndexPreparationPort();
+        IndexPreparingOntologyAdministration admin = newAdministration(delegate, port);
+        OntologyDocument document = new OntologyDocument("ignored", OntologyFormat.TURTLE);
+
+        ImportReport report = admin.validate(SCOPE, document);
+
+        assertThat(report).isSameAs(delegate.importReport);
+        assertThat(delegate.validateCalls).isEqualTo(1);
+        assertThat(port.calls).isEmpty();
+        assertThat(delegate.active.get()).isNotSameAs(ACTIVATED_SCHEMA);
+    }
+
+    @Test
     void failedReloadPropagatesAndDoesNotPrepareIndexes() {
         ActivatingAdministration delegate = new ActivatingAdministration();
         delegate.failReloadsWith = new OntologyException(inconsistentReport());
@@ -138,6 +153,7 @@ class IndexPreparingOntologyAdministrationTest {
         private int reloadCalls;
         private int importCalls;
         private int exportCalls;
+        private int validateCalls;
         private OntologyException failReloadsWith;
         private OntologyException failImportsWith;
 
@@ -168,6 +184,12 @@ class IndexPreparingOntologyAdministrationTest {
                 throw failImportsWith;
             }
             active.set(ACTIVATED_SCHEMA);
+            return importReport;
+        }
+
+        @Override
+        public ImportReport validate(Scope scope, OntologyDocument document) {
+            validateCalls++;
             return importReport;
         }
     }

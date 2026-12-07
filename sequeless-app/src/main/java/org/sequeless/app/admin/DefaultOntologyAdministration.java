@@ -57,6 +57,15 @@ public final class DefaultOntologyAdministration implements OntologyAdministrati
         return ontologyAdministration.importDocument(scope, document, ImportMode.REPLACE);
     }
 
+    @Override
+    public ImportReport validateTurtle(Scope scope, String content) {
+        Objects.requireNonNull(scope, "scope must not be null");
+        Objects.requireNonNull(content, "content must not be null");
+        authorize(scope);
+        OntologyDocument document = new OntologyDocument(content, OntologyFormat.TURTLE);
+        return ontologyAdministration.validate(scope, document);
+    }
+
     private void authorize(Scope scope) {
         AccessDecision decision = authorizationPort.decide(scope, Operation.ADMIN, AuthorizationPort.EVERYTHING);
         if (!decision.allowed()) {

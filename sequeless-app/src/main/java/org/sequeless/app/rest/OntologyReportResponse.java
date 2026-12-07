@@ -20,8 +20,23 @@ public record OntologyReportResponse(boolean consistent, List<Issue> issues) {
      * @param severity the issue's severity, e.g. {@code "ERROR"} or {@code "WARNING"}
      * @param subjectIri the IRI of the resource the issue concerns, or {@code null} if none
      * @param message a human-readable description of the issue
+     * @param code a machine-readable code such as {@code "SYNTAX_ERROR"}, or {@code null} if the issue has none
+     * @param line the 1-based line of a syntax error, or {@code null} if the issue has no position
+     * @param column the 1-based column of a syntax error, or {@code null} if the issue has no position
      */
-    public record Issue(String severity, String subjectIri, String message) {}
+    public record Issue(String severity, String subjectIri, String message, String code, Integer line, Integer column) {
+
+        /**
+         * An issue without a code or a position, as the first three members alone describe it.
+         *
+         * @param severity the issue's severity
+         * @param subjectIri the IRI of the resource the issue concerns, or {@code null} if none
+         * @param message a human-readable description of the issue
+         */
+        public Issue(String severity, String subjectIri, String message) {
+            this(severity, subjectIri, message, null, null, null);
+        }
+    }
 
     /**
      * Maps a core {@link OntologyReport} onto its wire representation.
@@ -31,8 +46,13 @@ public record OntologyReportResponse(boolean consistent, List<Issue> issues) {
      */
     public static OntologyReportResponse from(OntologyReport report) {
         List<Issue> issues = report.issues().stream()
-                .map(issue ->
-                        new Issue(issue.severity().name(), issue.subjectIri().orElse(null), issue.message()))
+                .map(issue -> new Issue(
+                        issue.severity().name(),
+                        issue.subjectIri().orElse(null),
+                        issue.message(),
+                        issue.code().orElse(null),
+                        issue.line().isPresent() ? issue.line().getAsInt() : null,
+                        issue.column().isPresent() ? issue.column().getAsInt() : null))
                 .toList();
         return new OntologyReportResponse(report.consistent(), issues);
     }

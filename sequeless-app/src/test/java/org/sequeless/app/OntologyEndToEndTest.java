@@ -66,6 +66,12 @@ class OntologyEndToEndTest extends PostgresTestcontainersSupport {
                 a ex:Cyborg .
             """;
 
+    /** A triple with no object and no terminating dot: a syntax error on its last line. */
+    private static final String MALFORMED_TURTLE = """
+            @prefix ex: <https://sequeless.dev/ns/ref#> .
+            ex:a ex:b
+            """;
+
     @LocalServerPort
     private int port;
 
@@ -162,6 +168,267 @@ class OntologyEndToEndTest extends PostgresTestcontainersSupport {
                 .isEqualTo(false)
                 .jsonPath("$.issues[0].message")
                 .value(message -> assertThat((String) message).contains("Cyborg"));
+    }
+
+    @Test
+    void importOfMalformedTurtleIs422WithLineAndColumn() {
+        restTestClient
+                .post()
+                .uri("/api/ontology")
+                .contentType(MediaType.valueOf("text/turtle"))
+                .body(MALFORMED_TURTLE)
+                .exchange()
+                .expectStatus()
+                .isEqualTo(422)
+                .expectBody()
+                .jsonPath("$.issues[0].code")
+                .isEqualTo("SYNTAX_ERROR")
+                .jsonPath("$.issues[0].line")
+                .value(line -> assertThat(((Number) line).intValue()).isPositive())
+                .jsonPath("$.issues[0].column")
+                .value(column -> assertThat(((Number) column).intValue()).isPositive());
+    }
+
+    @Test
+    void getOntologyCarriesAnEtag() {
+        assertThat(currentEtag()).matches("\"\\d+\"");
+    }
+
+    @Test
+    void ifMatchStarMeansNoCheck() {
+        String modified =
+                exportOntology() + "\nex:" + uniqueClass("Star") + " a owl:Class ; rdfs:subClassOf ex:Deliverable .\n";
+
+        restTestClient
+                .post()
+                .uri("/api/ontology")
+                .contentType(MediaType.valueOf("text/turtle"))
+                .header("If-Match", "*")
+                .body(modified)
+                .exchange()
+                .expectStatus()
+                .isOk()
+                .expectBody()
+                .jsonPath("$.accepted")
+                .isEqualTo(true);
+    }
+
+    @Test
+    void ifMatchWithoutQuotesIsHonoured() {
+        long current = versionOf(currentEtag());
+        String modified =
+                exportOntology() + "\nex:" + uniqueClass("Bare") + " a owl:Class ; rdfs:subClassOf ex:Deliverable .\n";
+
+        restTestClient
+                .post()
+                .uri("/api/ontology")
+                .contentType(MediaType.valueOf("text/turtle"))
+                .header("If-Match", Long.toString(current))
+                .body(modified)
+                .exchange()
+                .expectStatus()
+                .isOk()
+                .expectBody()
+                .jsonPath("$.accepted")
+                .isEqualTo(true);
+    }
+
+    @Test
+    void modeIsCaseInsensitive() {
+        restTestClient
+                .post()
+                .uri("/api/ontology?mode={mode}", "DRYRUN")
+                .contentType(MediaType.valueOf("text/turtle"))
+                .body(exportOntology())
+                .exchange()
+                .expectStatus()
+                .isOk()
+                .expectBody()
+                .jsonPath("$.dryRun")
+                .isEqualTo(true);
+    }
+
+    @Test
+    void importWithCurrentIfMatchIsAcceptedAndReturnsANewEtag() {
+        long before = versionOf(currentEtag());
+        String modified = exportOntology() + "\nex:" + uniqueClass("IfMatch")
+                + " a owl:Class ; rdfs:subClassOf ex:Deliverable .\n";
+
+        var result = restTestClient
+                .post()
+                .uri("/api/ontology")
+                .contentType(MediaType.valueOf("text/turtle"))
+                .header("If-Match", "\"" + before + "\"")
+                .body(modified)
+                .exchange()
+                .expectStatus()
+                .isOk()
+                .expectBody()
+                .jsonPath("$.accepted")
+                .isEqualTo(true)
+                .jsonPath("$.dryRun")
+                .isEqualTo(false)
+                .returnResult();
+
+        assertThat(versionOf(result.getResponseHeaders().getETag())).isGreaterThan(before);
+    }
+
+    @Test
+    void importWithStaleIfMatchIs409WithCurrentVersion() {
+        long current = versionOf(currentEtag());
+
+        restTestClient
+                .post()
+                .uri("/api/ontology")
+                .contentType(MediaType.valueOf("text/turtle"))
+                .header("If-Match", "\"" + (current + 1000) + "\"")
+                .body(exportOntology())
+                .exchange()
+                .expectStatus()
+                .isEqualTo(409)
+                .expectBody()
+                .jsonPath("$.type")
+                .isEqualTo("https://sequeless.dev/problems/stale-ontology")
+                .jsonPath("$.currentVersion")
+                .value(version -> assertThat(((Number) version).longValue()).isEqualTo(current));
+    }
+
+    @Test
+    void importWithoutIfMatchStillWorks() {
+        String modified = exportOntology() + "\nex:" + uniqueClass("NoMatch")
+                + " a owl:Class ; rdfs:subClassOf ex:Deliverable .\n";
+
+        restTestClient
+                .post()
+                .uri("/api/ontology")
+                .contentType(MediaType.valueOf("text/turtle"))
+                .body(modified)
+                .exchange()
+                .expectStatus()
+                .isOk()
+                .expectBody()
+                .jsonPath("$.accepted")
+                .isEqualTo(true)
+                .jsonPath("$.dryRun")
+                .isEqualTo(false);
+    }
+
+    @Test
+    void importWithMalformedIfMatchIs400() {
+        restTestClient
+                .post()
+                .uri("/api/ontology")
+                .contentType(MediaType.valueOf("text/turtle"))
+                .header("If-Match", "\"seven\"")
+                .body(exportOntology())
+                .exchange()
+                .expectStatus()
+                .isBadRequest()
+                .expectBody()
+                .jsonPath("$.type")
+                .isEqualTo("https://sequeless.dev/problems/bad-request");
+    }
+
+    @Test
+    void unknownModeIs400() {
+        restTestClient
+                .post()
+                .uri("/api/ontology?mode={mode}", "preview")
+                .contentType(MediaType.valueOf("text/turtle"))
+                .body(exportOntology())
+                .exchange()
+                .expectStatus()
+                .isBadRequest()
+                .expectBody()
+                .jsonPath("$.type")
+                .isEqualTo("https://sequeless.dev/problems/bad-request");
+    }
+
+    @Test
+    void dryRunOfAModifiedOntologyIsAcceptedAndChangesNothing() {
+        JdbcClient jdbcClient = JdbcClient.create(sequelessPersistenceDataSource);
+        long rowsBefore = countOntologyDocuments(jdbcClient);
+        String before = exportOntology();
+        String modified =
+                before + "\nex:" + uniqueClass("DryRun") + " a owl:Class ; rdfs:subClassOf ex:Deliverable .\n";
+
+        restTestClient
+                .post()
+                .uri("/api/ontology?mode=dryRun")
+                .contentType(MediaType.valueOf("text/turtle"))
+                .body(modified)
+                .exchange()
+                .expectStatus()
+                .isOk()
+                .expectHeader()
+                .doesNotExist("ETag")
+                .expectBody()
+                .jsonPath("$.accepted")
+                .isEqualTo(true)
+                .jsonPath("$.dryRun")
+                .isEqualTo(true);
+
+        assertThat(countOntologyDocuments(jdbcClient)).isEqualTo(rowsBefore);
+        assertThat(exportOntology()).isEqualTo(before);
+    }
+
+    @Test
+    void dryRunOfAnInconsistentDocumentIs422() {
+        restTestClient
+                .post()
+                .uri("/api/ontology?mode=dryRun")
+                .contentType(MediaType.valueOf("text/turtle"))
+                .body(INCONSISTENT_TURTLE)
+                .exchange()
+                .expectStatus()
+                .isEqualTo(422)
+                .expectBody()
+                .jsonPath("$.consistent")
+                .isEqualTo(false);
+    }
+
+    @Test
+    void dryRunOfMalformedTurtleIs422WithLine() {
+        restTestClient
+                .post()
+                .uri("/api/ontology?mode=dryRun")
+                .contentType(MediaType.valueOf("text/turtle"))
+                .body(MALFORMED_TURTLE)
+                .exchange()
+                .expectStatus()
+                .isEqualTo(422)
+                .expectBody()
+                .jsonPath("$.issues[0].code")
+                .isEqualTo("SYNTAX_ERROR")
+                .jsonPath("$.issues[0].line")
+                .value(line -> assertThat(((Number) line).intValue()).isPositive());
+    }
+
+    private String currentEtag() {
+        var result = restTestClient
+                .get()
+                .uri("/api/ontology")
+                .exchange()
+                .expectStatus()
+                .isOk()
+                .expectBody()
+                .returnResult();
+        return result.getResponseHeaders().getETag();
+    }
+
+    private static long versionOf(String etag) {
+        return Long.parseLong(etag.replace("\"", ""));
+    }
+
+    private static String uniqueClass(String prefix) {
+        return prefix + Long.toString(System.nanoTime(), 36);
+    }
+
+    private static long countOntologyDocuments(JdbcClient jdbcClient) {
+        return jdbcClient
+                .sql("SELECT COUNT(*) FROM sq_ontology_document WHERE tenant_id = 'default'")
+                .query(Long.class)
+                .single();
     }
 
     private String exportOntology() {

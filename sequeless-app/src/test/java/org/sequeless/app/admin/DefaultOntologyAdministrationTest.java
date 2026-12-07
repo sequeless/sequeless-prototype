@@ -98,6 +98,58 @@ class DefaultOntologyAdministrationTest {
         assertThatNullPointerException().isThrownBy(() -> service.export(null));
     }
 
+    // --- validateTurtle ---
+
+    @Test
+    void validateTurtleDelegatesOnPermit() {
+        FakeOntologyAdministration administration = new FakeOntologyAdministration();
+        DefaultOntologyAdministration service = new DefaultOntologyAdministration(administration, permitAll());
+
+        ImportReport result = service.validateTurtle(SCOPE, "@prefix sq: <urn:x> .");
+
+        assertThat(result).isEqualTo(IMPORT_REPORT);
+        assertThat(administration.validatedDocuments)
+                .containsExactly(new OntologyDocument("@prefix sq: <urn:x> .", OntologyFormat.TURTLE));
+        assertThat(administration.importedDocuments).isEmpty();
+    }
+
+    @Test
+    void validateTurtleConsultsPortWithAdminOperation() {
+        List<Operation> capturedOperations = new ArrayList<>();
+        List<String> capturedResources = new ArrayList<>();
+        AuthorizationPort authorizationPort = (scope, operation, resource) -> {
+            capturedOperations.add(operation);
+            capturedResources.add(resource);
+            return AccessDecision.permit("ok");
+        };
+        DefaultOntologyAdministration service =
+                new DefaultOntologyAdministration(new FakeOntologyAdministration(), authorizationPort);
+
+        service.validateTurtle(SCOPE, "@prefix sq: <urn:x> .");
+
+        assertThat(capturedOperations).containsExactly(Operation.ADMIN);
+        assertThat(capturedResources).containsExactly(AuthorizationPort.EVERYTHING);
+    }
+
+    @Test
+    void validateTurtleThrowsOnDenyAndNeverCallsTheLibrary() {
+        FakeOntologyAdministration administration = new FakeOntologyAdministration();
+        DefaultOntologyAdministration service = new DefaultOntologyAdministration(administration, denyAll());
+
+        assertThatExceptionOfType(AuthorizationException.class)
+                .isThrownBy(() -> service.validateTurtle(SCOPE, "@prefix sq: <urn:x> ."));
+        assertThat(administration.validatedDocuments).isEmpty();
+    }
+
+    @Test
+    void validateTurtleRejectsNullArguments() {
+        DefaultOntologyAdministration service =
+                new DefaultOntologyAdministration(new FakeOntologyAdministration(), permitAll());
+
+        assertThatNullPointerException().isThrownBy(() -> service.validateTurtle(null, "x"));
+        assertThatNullPointerException().isThrownBy(() -> service.validateTurtle(SCOPE, null));
+    }
+
     // --- importTurtle ---
 
     @Test
@@ -175,10 +227,19 @@ class DefaultOntologyAdministrationTest {
         private final List<OntologyFormat> exportFormats = new ArrayList<>();
         private final List<OntologyDocument> importedDocuments = new ArrayList<>();
         private final List<ImportMode> importedModes = new ArrayList<>();
+        private final List<OntologyDocument> validatedDocuments = new ArrayList<>();
 
         @Override
         public OntologyReport reload(Scope scope) {
             throw new UnsupportedOperationException("not exercised by these tests");
+        }
+
+        @Override
+        public ImportReport validate(Scope scope, OntologyDocument document) {
+            Objects.requireNonNull(scope, "scope must not be null");
+            Objects.requireNonNull(document, "document must not be null");
+            validatedDocuments.add(document);
+            return IMPORT_REPORT;
         }
 
         @Override

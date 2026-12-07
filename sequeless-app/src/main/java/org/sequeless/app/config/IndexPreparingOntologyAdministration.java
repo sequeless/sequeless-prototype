@@ -79,6 +79,18 @@ public final class IndexPreparingOntologyAdministration implements OntologyAdmin
         return report;
     }
 
+    /**
+     * A validation activates nothing, so it prepares no indexes: it only delegates.
+     *
+     * @param scope the tenant and principal the request is made on behalf of
+     * @param document the ontology document to check
+     * @return the delegate's report; no indexes are touched
+     */
+    @Override
+    public ImportReport validate(Scope scope, OntologyDocument document) {
+        return delegate.validate(scope, document);
+    }
+
     private void prepareIndexes(Scope scope) {
         Schema schema = schemaSource.schema(scope.tenantId());
         indexPreparation.prepare(scope.tenantId(), schema.ontologyVersion());
