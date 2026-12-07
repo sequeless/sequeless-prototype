@@ -109,6 +109,20 @@
       <artifactId>ontology-jena-adapter</artifactId>
     </dependency>
 
+    <!--
+      A-JSONLD: the Turtle response converter (org.sequeless.app.config.JsonLdTurtleConverter) parses the JSON-LD
+      body with Jena's JSON-LD 1.1 reader and writes Turtle. It is the only class that imports Jena. No version
+      here: the root dependencyManagement pins both at ${jena.version}.
+    -->
+    <dependency>
+      <groupId>org.apache.jena</groupId>
+      <artifactId>jena-core</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.jena</groupId>
+      <artifactId>jena-arq</artifactId>
+    </dependency>
+
     <dependency>
       <groupId>org.sequeless</groupId>
       <artifactId>expression-spring-boot-autoconfig</artifactId>

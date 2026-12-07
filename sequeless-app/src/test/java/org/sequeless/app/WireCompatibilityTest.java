@@ -67,7 +67,8 @@ class WireCompatibilityTest extends PostgresTestcontainersSupport {
                 .getResponseBody();
 
         assertThat(keysOf(parse(json)))
-                .containsExactlyInAnyOrder("items", "page", "size", "totalItems", "totalPages", "facets");
+                .containsExactlyInAnyOrder(
+                        "@context", "@id", "@type", "items", "page", "size", "totalItems", "totalPages", "facets");
     }
 
     @Test
@@ -99,7 +100,17 @@ class WireCompatibilityTest extends PostgresTestcontainersSupport {
 
         assertThat(keysOf(parse(readJson)))
                 .containsExactlyInAnyOrder(
-                        "id", "type", "typeIri", "version", "state", "properties", "audit", "references");
+                        "@context",
+                        "@id",
+                        "@type",
+                        "id",
+                        "type",
+                        "typeIri",
+                        "version",
+                        "state",
+                        "properties",
+                        "audit",
+                        "references");
     }
 
     @Test
@@ -116,6 +127,8 @@ class WireCompatibilityTest extends PostgresTestcontainersSupport {
 
         assertThat(keysOf(parse(json)))
                 .containsExactlyInAnyOrder(
+                        "@context",
+                        "@type",
                         "iri",
                         "name",
                         "label",
