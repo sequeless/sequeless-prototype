@@ -4,7 +4,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
+import org.sequeless.app.query.PropertyOperators;
 import org.sequeless.kernel.values.BoolValue;
 import org.sequeless.kernel.values.DateTimeValue;
 import org.sequeless.kernel.values.DateValue;
@@ -228,6 +230,7 @@ final class TypeResponseMapper {
      */
     private static PropertyResponse toProperty(
             PropertyDefinition property, Map<String, DerivationRule> derivations, Schema schema) {
+        Optional<DerivationRule> rule = Optional.ofNullable(derivations.get(property.iri()));
         return switch (property) {
             case AttributeDefinition attribute ->
                 new AttributePropertyResponse(
@@ -247,7 +250,12 @@ final class TypeResponseMapper {
                                 ? attribute.cardinality().max().getAsInt()
                                 : null,
                         attribute.datatype().name(),
-                        derivationOf(attribute.iri(), derivations, schema));
+                        derivationOf(attribute.iri(), derivations, schema),
+                        PropertyOperators.filterable(property, rule),
+                        PropertyOperators.sortable(property, rule),
+                        PropertyOperators.operators(property, rule).stream()
+                                .map(PropertyOperators::token)
+                                .toList());
             case RelationshipDefinition relationship ->
                 new RelationshipPropertyResponse(
                         "relationship",
@@ -268,7 +276,12 @@ final class TypeResponseMapper {
                         relationship.targetTypeIri(),
                         relationship.inverseIri().orElse(null),
                         relationship.transitive(),
-                        derivationOf(relationship.iri(), derivations, schema));
+                        derivationOf(relationship.iri(), derivations, schema),
+                        PropertyOperators.filterable(property, rule),
+                        PropertyOperators.sortable(property, rule),
+                        PropertyOperators.operators(property, rule).stream()
+                                .map(PropertyOperators::token)
+                                .toList());
         };
     }
 

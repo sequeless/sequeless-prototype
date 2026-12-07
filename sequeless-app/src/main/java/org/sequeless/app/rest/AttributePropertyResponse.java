@@ -1,5 +1,7 @@
 package org.sequeless.app.rest;
 
+import java.util.List;
+
 /**
  * JSON response shape for a scalar-valued property, mapped from {@code
  * org.sequeless.ontology.schema.api.AttributeDefinition} by {@link TypeResponseMapper}.
@@ -27,6 +29,10 @@ package org.sequeless.app.rest;
  * @param datatype the scalar type this property's values hold, e.g. {@code "STRING"}
  * @param derivation how this property's value is computed, or {@code null} if it is an ordinary
  *     stored property
+ * @param filterable whether a filter may name this property
+ * @param sortable whether a sort may name this property
+ * @param operators the filter operator tokens this property accepts, in a fixed order; empty when
+ *     the property is not filterable
  */
 public record AttributePropertyResponse(
         String kind,
@@ -43,5 +49,8 @@ public record AttributePropertyResponse(
         int cardinalityMin,
         Integer cardinalityMax,
         String datatype,
-        DerivationResponse derivation)
+        DerivationResponse derivation,
+        boolean filterable,
+        boolean sortable,
+        List<String> operators)
         implements PropertyResponse {}
