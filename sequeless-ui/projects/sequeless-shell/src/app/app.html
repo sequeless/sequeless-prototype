@@ -1,18 +1,51 @@
 <mat-sidenav-container class="shell">
-  <mat-sidenav mode="side" opened class="shell-sidenav">
+  <mat-sidenav
+    class="shell-sidenav"
+    [mode]="mobile() ? 'over' : 'side'"
+    [opened]="open()"
+    (closedStart)="open.set(false)"
+  >
+    <div class="brand-row">
+      <a class="brand" routerLink="/" (click)="navigated()">
+        <sq-logo-mark />
+        <span>sequeless</span>
+      </a>
+      <button mat-icon-button aria-label="Collapse the menu" (click)="open.set(false)">
+        <mat-icon>menu_open</mat-icon>
+      </button>
+    </div>
     <mat-nav-list>
       @for (link of navLinks; track link.path) {
-        <a mat-list-item [routerLink]="link.path" routerLinkActive="active-link">
+        <a mat-list-item [routerLink]="link.path" routerLinkActive="active-link" (click)="navigated()">
           <mat-icon matListItemIcon>{{ link.icon }}</mat-icon>
           <span matListItemTitle>{{ link.label }}</span>
         </a>
       }
     </mat-nav-list>
+    <div class="themes" role="group" aria-label="Colour theme">
+      <span>Theme</span>
+      @for (theme of theming.themes; track theme.id) {
+        <button
+          type="button"
+          [class.on]="theming.current().id === theme.id"
+          [style.--dot]="theme.swatch"
+          [attr.aria-pressed]="theming.current().id === theme.id"
+          (click)="theming.select(theme.id)"
+        >
+          {{ theme.label }}
+        </button>
+      }
+    </div>
   </mat-sidenav>
   <mat-sidenav-content>
-    <mat-toolbar color="primary" class="shell-toolbar">
-      Sequeless
-    </mat-toolbar>
+    @if (!open()) {
+      <header class="topbar">
+        <button mat-icon-button aria-label="Open the menu" (click)="open.set(true)">
+          <mat-icon>menu</mat-icon>
+        </button>
+        <a class="brand" routerLink="/"><sq-logo-mark /><span>sequeless</span></a>
+      </header>
+    }
     <div class="shell-content">
       <router-outlet />
     </div>

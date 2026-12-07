@@ -1,17 +1,128 @@
+// Mobile first: the base rules are the phone layout; the wide-screen rules are added at 901px.
 :host {
   display: block;
-  height: 100vh;
+  height: 100dvh;
 }
 
 .shell {
   height: 100%;
+  background: var(--sq-paper-50);
 }
 
 .shell-sidenav {
-  width: 220px;
-  min-width: 220px;
+  width: min(280px, 84vw);
+  background: var(--sq-paper-100);
+  border-right: 1px solid var(--sq-line);
+  border-radius: 0;
+  padding: var(--sq-space-3);
+  box-sizing: border-box;
+}
+
+.brand-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: var(--sq-space-3);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--sq-space-2);
+  padding: var(--sq-space-1) var(--sq-space-2);
+  text-decoration: none;
+  color: var(--sq-ink-900);
+  font: 700 21px/1 var(--sq-font-brand);
+  letter-spacing: -0.03em;
+}
+
+a[mat-list-item] {
+  border-radius: var(--sq-radius-md);
+  margin-bottom: 2px;
+  --mat-list-list-item-label-text-color: var(--sq-ink-700);
+  --mat-list-list-item-leading-icon-color: var(--sq-ink-500);
+}
+
+a[mat-list-item].active-link {
+  background: var(--sq-brand-100);
+  --mat-list-list-item-label-text-color: var(--sq-brand-700);
+  --mat-list-list-item-leading-icon-color: var(--sq-brand-600);
+  --mat-list-list-item-label-text-weight: 600;
+}
+
+.themes {
+  position: absolute;
+  bottom: var(--sq-space-4);
+  left: var(--sq-space-4);
+  right: var(--sq-space-4);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sq-space-2);
+  font-size: var(--sq-text-xs);
+  color: var(--sq-ink-500);
+
+  button {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid var(--sq-line);
+    background: var(--sq-paper-0);
+    border-radius: var(--sq-radius-pill);
+    padding: 6px 10px;
+    font: 500 var(--sq-text-sm) var(--sq-font-body);
+    color: var(--sq-ink-700);
+    cursor: pointer;
+
+    &::before {
+      content: '';
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--dot);
+    }
+
+    &.on {
+      border-color: var(--sq-brand-600);
+      color: var(--sq-ink-900);
+      box-shadow: var(--sq-focus-ring);
+    }
+  }
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: var(--sq-space-1);
+  padding: var(--sq-space-1) var(--sq-space-2);
+  background: color-mix(in srgb, var(--sq-paper-50) 88%, transparent);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--sq-line);
+
+  .brand {
+    font-size: 18px;
+  }
 }
 
 .shell-content {
-  padding: 1rem;
+  padding: var(--sq-space-4) var(--sq-space-3) 96px;
+  max-width: 1480px;
+  // Wide content (tables, code) scrolls inside its own box, never the page.
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 901px) {
+  .shell-sidenav {
+    width: 232px;
+    padding: var(--sq-space-4) var(--sq-space-3);
+  }
+
+  .shell-content {
+    padding: var(--sq-space-6) var(--sq-space-8) 96px;
+    overflow-wrap: normal;
+  }
 }

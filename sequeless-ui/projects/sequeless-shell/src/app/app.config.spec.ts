@@ -3,14 +3,14 @@
  * Guards that the shell registers the etag interceptor (via provideSequelessHttp) so
  * PUT/DELETE/transition requests carry `If-Match` after an object's ETag was seen, and that
  * the default API base URL is '/api'.
- * provideUiKit() is deliberately NOT applied at the root: SqDynamicField spreads
- * DEFAULT_FIELD_RENDERERS itself and treats FIELD_RENDERERS as optional overrides, and
- * providing the kit here would add ~418 kB to the eager bundle.
+ * The shell imports only SqLogoMark and SqThemeService from the ui-kit barrel. provideUiKit() is deliberately
+ * NOT applied at the root: SqDynamicField spreads DEFAULT_FIELD_RENDERERS itself and treats FIELD_RENDERERS as
+ * optional overrides, and providing the kit here would add ~418 kB to the eager bundle.
  */
 import { HttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { SEQUELESS_API_BASE_URL } from '@sequeless/core-api';
+import { GRAPH_LAYOUT, SEQUELESS_API_BASE_URL, TURTLE_EDITOR } from '@sequeless/core-api';
 
 import { appConfig } from './app.config';
 
@@ -52,5 +52,10 @@ describe('appConfig [SHELL-CONFIG]', () => {
 
   it('uses /api as the default API base URL', () => {
     expect(TestBed.inject(SEQUELESS_API_BASE_URL)).toBe('/api');
+  });
+
+  it('does not apply provideUiKit at the root', () => {
+    expect(TestBed.inject(TURTLE_EDITOR)).toBeNull();
+    expect(TestBed.inject(GRAPH_LAYOUT)).toBeNull();
   });
 });
