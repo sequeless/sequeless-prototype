@@ -12,7 +12,7 @@
  * per `GraphEdge`: a `<path [attr.d]="pointsToPath(points)" [attr.stroke-dasharray]="edgeStyle(trigger).dash">`,
  * a second `<path class="sq-edge-double">` only when `edgeStyle(trigger).double` (EXTERNAL_SIGNAL),
  * a `<text data-glyph="clock"|"antenna">` for the trigger's glyph, an additional
- * `<text data-glyph="lock">` when `hasGuard`, and a `<text class="sq-edge-label">{{label}}</text>`.
+ * `<text data-glyph="lock">` when `hasGuard`, and a `<text class="sq-edge-label">{{label}}</text>`. The glyphs and the label render only when the edge has points.
  * `pointsToPath`/`edgeStyle` come from `../util/edge-style` and are pinned by its own spec.
  *
  * This spec pins the component's rendering against a fake `GRAPH_LAYOUT` provider — never the real
@@ -287,5 +287,177 @@ describe('SqStateMachineGraph', () => {
     expect(svg?.getAttribute('viewBox')).toBe('0 0 100 80');
     expect(fixture.nativeElement.querySelectorAll('g[data-state]')).toHaveLength(1);
     expect(fixture.nativeElement.querySelectorAll('g[data-edge]')).toHaveLength(0);
+  });
+
+  it('places each rect by its centre', async () => {
+    const fixture = createFixture(layout);
+    await fixture.whenStable();
+
+    const draft = stateGroup(fixture, 'n-draft').querySelector('rect');
+    const active = stateGroup(fixture, 'n-active').querySelector('rect');
+    expect(draft?.getAttribute('x')).toBe('0');
+    expect(draft?.getAttribute('y')).toBe('0');
+    expect(active?.getAttribute('x')).toBe('0');
+    expect(active?.getAttribute('y')).toBe('100');
+    expect(draft?.getAttribute('width')).toBe('140');
+    expect(draft?.getAttribute('height')).toBe('40');
+  });
+
+  it('keeps every rect inside the viewBox', async () => {
+    const fixture = createFixture(layout);
+    await fixture.whenStable();
+
+    const rects = fixture.nativeElement.querySelectorAll('g[data-state] rect');
+    expect(rects).toHaveLength(2);
+    rects.forEach((rect: Element) => {
+      const x = Number(rect.getAttribute('x'));
+      const y = Number(rect.getAttribute('y'));
+      const width = Number(rect.getAttribute('width'));
+      const height = Number(rect.getAttribute('height'));
+      expect(x).toBeGreaterThanOrEqual(0);
+      expect(y).toBeGreaterThanOrEqual(0);
+      expect(x + width).toBeLessThanOrEqual(400);
+      expect(y + height).toBeLessThanOrEqual(300);
+    });
+  });
+
+  it('gives every rect a fill and a stroke', async () => {
+    const fixture = createFixture(layout);
+    await fixture.whenStable();
+
+    const rects = fixture.nativeElement.querySelectorAll('g[data-state] rect');
+    expect(rects).toHaveLength(2);
+    rects.forEach((rect: Element) => {
+      expect(rect.getAttribute('fill')).toBe('var(--mat-sys-primary-container)');
+      const stroke = rect.getAttribute('stroke');
+      expect(stroke).toBeTruthy();
+      expect(['none', 'black', '#000']).not.toContain(stroke);
+    });
+  });
+
+  it('draws the initial rect with the thicker outline', async () => {
+    const fixture = createFixture(layout);
+    await fixture.whenStable();
+
+    expect(stateGroup(fixture, 'n-draft').querySelector('rect')?.getAttribute('stroke-width')).toBe(
+      '3',
+    );
+    expect(stateGroup(fixture, 'n-active').querySelector('rect')?.getAttribute('stroke-width')).toBe(
+      '1.5',
+    );
+  });
+
+  it('centres each node label in its rect', async () => {
+    const fixture = createFixture(layout);
+    await fixture.whenStable();
+
+    const label = stateGroup(fixture, 'n-draft').querySelector('text');
+    expect(label?.getAttribute('x')).toBe('70');
+    expect(label?.getAttribute('y')).toBe('20');
+    expect(label?.getAttribute('text-anchor')).toBe('middle');
+    expect(label?.getAttribute('fill')).toBeTruthy();
+  });
+
+  it('ends every edge path in an arrowhead', async () => {
+    const fixture = createFixture(layout);
+    await fixture.whenStable();
+
+    for (const id of ['e-user', 'e-onchange', 'e-timer', 'e-signal', 'e-guarded']) {
+      expect(edgeGroup(fixture, id).querySelector('path')?.getAttribute('marker-end')).toBe(
+        'url(#sq-state-machine-arrow)',
+      );
+    }
+  });
+
+  it('adds no arrowhead to the double path', async () => {
+    const fixture = createFixture(layout);
+    await fixture.whenStable();
+
+    const double = edgeGroup(fixture, 'e-signal').querySelector('path.sq-edge-double');
+    expect(double).not.toBeNull();
+    expect(double?.hasAttribute('marker-end')).toBe(false);
+  });
+
+  it('defines the arrow marker once', async () => {
+    const fixture = createFixture(layout);
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.querySelectorAll('svg marker#sq-state-machine-arrow')).toHaveLength(1);
+  });
+
+  it('puts the edge label at the midpoint', async () => {
+    const fixture = createFixture(layout);
+    await fixture.whenStable();
+
+    const userLabel = edgeGroup(fixture, 'e-user').querySelector('text.sq-edge-label');
+    expect(userLabel?.getAttribute('x')).toBe('70');
+    expect(userLabel?.getAttribute('y')).toBe('64');
+    expect(userLabel?.getAttribute('text-anchor')).toBe('middle');
+
+    const onChangeLabel = edgeGroup(fixture, 'e-onchange').querySelector('text.sq-edge-label');
+    expect(onChangeLabel?.getAttribute('x')).toBe('60');
+    expect(onChangeLabel?.getAttribute('y')).toBe('64');
+  });
+
+  it('puts the glyphs under the label', async () => {
+    const fixture = createFixture(layout);
+    await fixture.whenStable();
+
+    const clock = edgeGroup(fixture, 'e-timer').querySelector('text[data-glyph="clock"]');
+    expect(clock?.getAttribute('x')).toBe('50');
+    expect(clock?.getAttribute('y')).toBe('84');
+
+    const lock = edgeGroup(fixture, 'e-guarded').querySelector('text[data-glyph="lock"]');
+    expect(lock?.getAttribute('x')).toBe('90');
+    expect(lock?.getAttribute('y')).toBe('84');
+  });
+
+  it('separates the glyph and the lock on one edge', async () => {
+    const timerResult: GraphLayoutResult = {
+      width: 200,
+      height: 200,
+      nodes: [],
+      edges: [
+        {
+          id: 'e-timer-guarded',
+          from: 'n-a',
+          to: 'n-b',
+          trigger: 'TIMER',
+          hasGuard: true,
+          label: 'expire',
+          points: [{ x: 100, y: 0 }, { x: 100, y: 100 }],
+        },
+      ],
+    };
+    const fixture = createFixture({ layout: () => Promise.resolve(timerResult) });
+    await fixture.whenStable();
+
+    const group = edgeGroup(fixture, 'e-timer-guarded');
+    expect(group.querySelector('text[data-glyph="clock"]')?.getAttribute('x')).toBe('90');
+    expect(group.querySelector('text[data-glyph="lock"]')?.getAttribute('x')).toBe('110');
+  });
+
+  it('draws no label for an edge without points', async () => {
+    const pointlessResult: GraphLayoutResult = {
+      width: 200,
+      height: 200,
+      nodes: [],
+      edges: [
+        {
+          id: 'e-pointless',
+          from: 'n-a',
+          to: 'n-a',
+          trigger: 'USER_ACTION',
+          hasGuard: false,
+          label: 'noop',
+          points: [],
+        },
+      ],
+    };
+    const fixture = createFixture({ layout: () => Promise.resolve(pointlessResult) });
+    await fixture.whenStable();
+
+    expect(edgeGroup(fixture, 'e-pointless')).not.toBeNull();
+    expect(edgeGroup(fixture, 'e-pointless').querySelector('text.sq-edge-label')).toBeNull();
   });
 });
