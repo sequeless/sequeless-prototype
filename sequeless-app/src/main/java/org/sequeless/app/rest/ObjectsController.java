@@ -8,6 +8,9 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -20,6 +23,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.sequeless.app.admin.MetaModelService;
 import org.sequeless.app.query.ObjectQueryService;
+import org.sequeless.app.query.related.RelatedObjects;
 import org.sequeless.expression.api.ExpressionPort;
 import org.sequeless.kernel.identity.Principal;
 import org.sequeless.kernel.identity.Scope;
@@ -37,6 +41,7 @@ import org.sequeless.store.api.ObjectState;
 import org.sequeless.store.core.api.BrowseQuery;
 import org.sequeless.store.core.api.BusinessObjectService;
 import org.sequeless.store.core.api.TransitionService;
+import org.sequeless.store.core.api.TypeNotFoundException;
 import org.sequeless.store.core.statemachine.StateMachineInterpreter;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
@@ -94,6 +99,8 @@ public class ObjectsController {
     private final MetaModelService metaModelService;
     private final TransitionService transitionService;
     private final ExpressionPort expressionPort;
+    private final RelatedObjects relatedObjects;
+    private final ReferenceAnnotator referenceAnnotator;
 
     /**
      * @param businessObjectService the command use case this controller delegates add, edit and delete to; must not be
@@ -109,6 +116,9 @@ public class ObjectsController {
      *     a fresh {@link StateMachineInterpreter} built per request, exactly as {@link
      *     org.sequeless.store.core.usecase.DefaultTransitionService} does internally on the write path;
      *     must not be {@code null}
+     * @param relatedObjects the use case that reads the objects named by {@code expand}; must not be {@code null}
+     * @param referenceAnnotator the annotator that fills the references of the related objects in one call; must not
+     *     be {@code null}
      * @throws NullPointerException if any argument is {@code null}
      */
     public ObjectsController(
@@ -116,13 +126,17 @@ public class ObjectsController {
             ObjectQueryService objectQueryService,
             MetaModelService metaModelService,
             TransitionService transitionService,
-            ExpressionPort expressionPort) {
+            ExpressionPort expressionPort,
+            RelatedObjects relatedObjects,
+            ReferenceAnnotator referenceAnnotator) {
         this.businessObjectService =
                 Objects.requireNonNull(businessObjectService, "businessObjectService must not be null");
         this.objectQueryService = Objects.requireNonNull(objectQueryService, "objectQueryService must not be null");
         this.metaModelService = Objects.requireNonNull(metaModelService, "metaModelService must not be null");
         this.transitionService = Objects.requireNonNull(transitionService, "transitionService must not be null");
         this.expressionPort = Objects.requireNonNull(expressionPort, "expressionPort must not be null");
+        this.relatedObjects = Objects.requireNonNull(relatedObjects, "relatedObjects must not be null");
+        this.referenceAnnotator = Objects.requireNonNull(referenceAnnotator, "referenceAnnotator must not be null");
     }
 
     /**
@@ -137,6 +151,8 @@ public class ObjectsController {
      *     for; {@code null}/blank for no facets
      * @param filter a filter-language expression, or {@code null}/blank for none; combines with the {@code
      *     filter[<property>][<op>]} clauses and {@code q} by AND
+     * @param expand comma-separated relationship short names whose related objects each item carries, at most three;
+     *     {@code null}/blank for none
      * @param allParams every query parameter on the request, used only to pick out {@code
      *     filter[<property>][<op>]=<value>} clauses (see {@link #parseFilters})
      * @return the matching page, rendered as {@link QueryResultResponse}
@@ -173,6 +189,11 @@ public class ObjectsController {
                     @RequestParam(name = "filter", required = false)
                     String filter,
             @Parameter(
+                            description = "Comma-separated relationship short names; each item carries its related"
+                                    + " objects under related, at most three names")
+                    @RequestParam(name = "expand", required = false)
+                    String expand,
+            @Parameter(
                             description = "Filter clauses as filter[<property>][<op>]=<value>, repeatable; <op> is"
                                     + " one of eq, ne, in, lt, lte, gt, gte, contains, startswith, isnull,"
                                     + " notnull (case-insensitive); multiple filters AND together, including"
@@ -196,7 +217,23 @@ public class ObjectsController {
         QueryResult result = objectQueryService.browse(
                 scope, type, browseQuery, Optional.ofNullable(filter).filter(text -> !text.isBlank()));
         TypeDefinition requestType = metaModelService.describeType(scope, type).type();
-        return QueryResultResponse.from(result, requestType, page, effectiveSize);
+        QueryResultResponse response = QueryResultResponse.from(result, requestType, page, effectiveSize);
+        List<String> names = parseExpand(expand);
+        if (names.isEmpty()) {
+            return response;
+        }
+        Map<UUID, Map<String, List<BusinessObjectResponse>>> related =
+                relatedResponses(scope, requestType, result.items(), names);
+        List<BusinessObjectResponse> items = response.items().stream()
+                .map(item -> item.withRelated(related.getOrDefault(item.id(), Map.of())))
+                .toList();
+        return new QueryResultResponse(
+                items,
+                response.page(),
+                response.size(),
+                response.totalItems(),
+                response.totalPages(),
+                response.facets());
     }
 
     private static final Pattern FILTER_KEY = Pattern.compile("filter\\[([^\\]]+)\\]\\[([^\\]]+)\\]");
@@ -268,24 +305,99 @@ public class ObjectsController {
     }
 
     /**
+     * @param expand the {@code expand} parameter, or {@code null}/blank for none
+     * @return the relationship short names it names, trimmed and de-duplicated in the order given; empty if {@code
+     *     expand} is {@code null}/blank
+     */
+    private static List<String> parseExpand(String expand) {
+        return parseCommaList(expand).stream().distinct().toList();
+    }
+
+    /**
+     * Reads the related objects of {@code rows} and renders each one with its references, all related objects of the
+     * request through one {@link ReferenceAnnotator#annotateAll} call.
+     *
+     * @param scope the scope the related objects are read under; must not be {@code null}
+     * @param requestType the resolved type of {@code rows}; must not be {@code null}
+     * @param rows the objects whose relationships are expanded; must not be {@code null}
+     * @param names the relationship short names to expand, non-empty; must not be {@code null}
+     * @return for each row's id, each name mapped to its related objects as responses, in stored order
+     */
+    private Map<UUID, Map<String, List<BusinessObjectResponse>>> relatedResponses(
+            Scope scope, TypeDefinition requestType, List<ObjectView> rows, List<String> names) {
+        Map<ObjectId, Map<String, List<ObjectView>>> expanded = relatedObjects.expand(scope, requestType, rows, names);
+        org.sequeless.ontology.schema.api.Schema schema = metaModelService.schema(scope);
+        List<BusinessObjectResponse> flat = new ArrayList<>();
+        for (Map<String, List<ObjectView>> byName : expanded.values()) {
+            for (List<ObjectView> views : byName.values()) {
+                for (ObjectView view : views) {
+                    flat.add(ObjectPropertyMapper.toResponse(view, typeOf(schema, view)));
+                }
+            }
+        }
+        Iterator<BusinessObjectResponse> annotated =
+                referenceAnnotator.annotateAll(flat).iterator();
+        Map<UUID, Map<String, List<BusinessObjectResponse>>> result = new HashMap<>();
+        for (Map.Entry<ObjectId, Map<String, List<ObjectView>>> row : expanded.entrySet()) {
+            Map<String, List<BusinessObjectResponse>> byName = new LinkedHashMap<>();
+            for (Map.Entry<String, List<ObjectView>> entry : row.getValue().entrySet()) {
+                List<BusinessObjectResponse> responses = new ArrayList<>();
+                for (int i = 0; i < entry.getValue().size(); i++) {
+                    responses.add(annotated.next());
+                }
+                byName.put(entry.getKey(), List.copyOf(responses));
+            }
+            result.put(row.getKey().value(), byName);
+        }
+        return result;
+    }
+
+    /**
+     * @param schema the schema the related object's type is read from; must not be {@code null}
+     * @param view the related object; must not be {@code null}
+     * @return the schema type of the object's own type, which renders its property names
+     * @throws TypeNotFoundException if the schema does not declare the object's type
+     */
+    private static TypeDefinition typeOf(org.sequeless.ontology.schema.api.Schema schema, ObjectView view) {
+        return schema.type(view.type().iri())
+                .orElseThrow(() -> new TypeNotFoundException(view.type().iri()));
+    }
+
+    /**
      * @param type the type's short name or full IRI
      * @param id the object's id
+     * @param expand comma-separated relationship short names whose related objects the object carries under {@code
+     *     related}, at most three; {@code null}/blank for none
      * @return 200 with the object, plus an {@code ETag} carrying its version
      */
     @Operation(summary = "Read a single object by id")
     @ApiResponse(responseCode = "200", description = "The matching object")
     @ApiResponse(
+            responseCode = "400",
+            description = "An unknown relationship in expand, more than three names, or more than 200 related objects",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(
             responseCode = "404",
             description = "No such type, or no such object",
             content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     @GetMapping("/objects/{type}/{id}")
-    public ResponseEntity<BusinessObjectResponse> read(@PathVariable("type") String type, @PathVariable("id") UUID id) {
+    public ResponseEntity<BusinessObjectResponse> read(
+            @PathVariable("type") String type,
+            @PathVariable("id") UUID id,
+            @Parameter(description = "Comma-separated relationship short names to expand, at most three")
+                    @RequestParam(name = "expand", required = false)
+                    String expand) {
         Scope scope = currentScope();
         ObjectView found = objectQueryService.read(scope, type, new ObjectId(id));
         TypeDefinition requestType = metaModelService.describeType(scope, type).type();
-        return ResponseEntity.ok()
-                .eTag(Long.toString(found.version()))
-                .body(ObjectPropertyMapper.toResponse(found, requestType));
+        BusinessObjectResponse body = ObjectPropertyMapper.toResponse(found, requestType);
+        List<String> names = parseExpand(expand);
+        if (!names.isEmpty()) {
+            Map<UUID, Map<String, List<BusinessObjectResponse>>> related =
+                    relatedResponses(scope, requestType, List.of(found), names);
+            body = body.withRelated(related.getOrDefault(found.id().value(), Map.of()));
+        }
+        return ResponseEntity.ok().eTag(Long.toString(found.version())).body(body);
     }
 
     /**
