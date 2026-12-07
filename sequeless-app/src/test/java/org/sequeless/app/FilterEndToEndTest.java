@@ -159,7 +159,10 @@ class FilterEndToEndTest extends PostgresTestcontainersSupport {
         assertThat(completion.get("replaceFrom").asInt()).isZero();
         assertThat(completion.get("replaceTo").asInt()).isEqualTo(2);
 
-        assertThat(completion("status is ", 10).get("suggestions")).isEmpty();
+        // The value hook answers from the data since A-SUGGEST; a prefix that matches no value still gets no
+        // candidates.
+        String unmatched = "status is '" + token("nothing-matches");
+        assertThat(completion(unmatched, unmatched.length()).get("suggestions")).isEmpty();
     }
 
     @Test
