@@ -1,5 +1,6 @@
 import { test, expect, e2eEnv } from './support/test';
 import type { APIRequestContext } from './support/test';
+import { CreatedObjects } from './support/created-objects';
 
 // A signal is applied in its request: the 202 comes once the transition is applied. The UI keeps showing the old
 // state until the delayed refetch (OBJECTS_SIGNAL_REFETCH_DELAY_MS, 1500 ms), then `reopen` is no longer offered
@@ -7,14 +8,17 @@ import type { APIRequestContext } from './support/test';
 // Project through activate and close first.
 // Verified against a live run: the owner is a bare Person id, and title is a list on the wire (a scalar is a 400).
 const env = e2eEnv();
+const created = new CreatedObjects();
 
 async function closedProject(request: APIRequestContext): Promise<string> {
   const person = await request.post(`/api/objects/Person`, { data: { properties: { name: 'E2E Owner' } } });
   const owner = (await person.json()).id;
+  created.track('Person', owner);
   const project = await request.post(`/api/objects/${env.signalType}`, {
     data: { properties: { title: [`signal-${Date.now()}`], owner } },
   });
   const id = (await project.json()).id;
+  created.track(env.signalType, id);
 
   for (const transition of ['activate', 'close']) {
     const current = await (await request.get(`/api/objects/${env.signalType}/${id}`)).json();
@@ -25,6 +29,10 @@ async function closedProject(request: APIRequestContext): Promise<string> {
   }
   return id;
 }
+
+test.afterEach(async ({ request }) => {
+  await created.deleteAll(request);
+});
 
 test('a dispatched signal changes the object only after the delayed refetch', async ({ page, request }) => {
   const id = await closedProject(request);

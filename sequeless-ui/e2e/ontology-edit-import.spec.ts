@@ -1,9 +1,26 @@
 import { test, expect, e2eEnv, type Locator, type Page } from './support/test';
+import { exportOntology, restoreOntology } from './support/ontology-snapshot';
 
 // An edited property label is imported and shows on the ontology editor and the objects column header.
-// Re-running mutates the shared ontology again. The Project class editor lists only properties declared on Project
-// (property-list.ts:36), so Title (declared on Deliverable) is not on this page; Owner is, so the label edit uses Owner.
+// The file restores the shared ontology after each test, so a label edit does not outlive the run.
+// The Project class editor lists only properties declared on Project (property-list.ts:36).
+// Title, declared on Deliverable, is not on this page. Owner is on this page, so the label edit uses Owner.
 const env = e2eEnv();
+
+// Each test exports the ontology first and restores it afterwards, so the label edit does not outlive the run.
+// Tests of one file run in order in one worker (the config sets no fullyParallel), so one variable is safe.
+let snapshot: string | undefined;
+
+test.beforeEach(async ({ request }, testInfo) => {
+  snapshot = await exportOntology(request);
+  await testInfo.attach('ontology-before.ttl', { body: snapshot, contentType: 'text/turtle' });
+});
+
+test.afterEach(async ({ request }) => {
+  const before = snapshot;
+  snapshot = undefined;
+  if (before !== undefined) await restoreOntology(request, before);
+});
 
 // The editor's label is an input value, not text, so text filters cannot find it: locate it by that value. The
 // includes match covers the label the first test renames it to on the shared ontology (see `label` there).
