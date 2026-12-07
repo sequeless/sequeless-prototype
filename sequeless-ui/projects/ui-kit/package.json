@@ -4,9 +4,9 @@
   "peerDependencies": {
     "@angular/common": "^22.3.2",
     "@angular/core": "^22.3.2",
-    "@angular/cdk": "^22.2.0",
+    "@angular/cdk": "^22.3.2",
     "@angular/forms": "^22.3.2",
-    "@angular/material": "^22.2.0",
+    "@angular/material": "^22.3.2",
     "@sequeless/core-api": "0.0.1",
     "rxjs": "~7.8.2"
   },
