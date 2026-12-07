@@ -1,29 +1,22 @@
 /**
  * Contract under test (lib/relationship-picker/relationship-picker.ts): `SqRelationshipPicker`
- * (selector `sq-relationship-picker`) takes a `RelationshipPropertyResponse` and a
- * `FormControl<unknown>` as required signal inputs, and backs a `mat-autocomplete` with the
- * injected `RELATIONSHIP_LOOKUP` (the ui-kit contract, "Relationship picker"). On init it resolves
- * `lookup.targetType(property().targetTypeIri)` once, to build option/chip labels via
- * `pickLabel` from `../util/labels`. Typing into the native
- * `<input matInput [matAutocomplete] data-field="{{ property().name }}">` is debounced 300ms
- * before calling `lookup.search(property().targetTypeIri, term)`; the resolved objects are
- * rendered as `mat-option`s labelled via `pickLabel(obj, targetType)`.
+ * (selector `sq-relationship-picker`) takes a `RelationshipPropertyResponse` and a `FormControl<unknown>` as
+ * required signal inputs and renders them on `sq-field`: the chosen objects as chips, then a native
+ * `input[type=search]` (`data-field="{{ property().name }}"`), then a `ul[role=listbox]` of the matches.
+ * Typing is debounced 300ms before `lookup.search(property().targetTypeIri, term)`; the matches are labelled via
+ * `pickLabel` from `../util/labels`, using the target type that `lookup.targetType` resolves once on init.
  *
- * Cardinality (via `isRepeatable` from `../util/validators`) decides the control shape: a
- * single-valued relationship's `control.value` is the bare target id string, and calling
- * `select()` again simply overwrites it. A repeatable relationship's `control.value` is a
- * `string[]`; `select()` appends the id (skipping a duplicate already present), rendered as a
- * `mat-chip-grid` of `<mat-chip-row data-id="{{id}}">` labelled from a label cache populated at
- * select time (so `remove(id)` never needs to re-fetch); the label falls back to the raw id when
- * the target type has no non-hidden STRING attribute property. In every case the control only
- * ever holds bare id string(s), never the `BusinessObjectResponse` itself.
+ * Cardinality (via `isRepeatable` from `../util/validators`) decides the control shape. A single-valued
+ * relationship's `control.value` is the bare target id string: `select()` overwrites it, and a non-required one can
+ * be cleared. A repeatable relationship's `control.value` is a `string[]`: `select()` appends the id without a
+ * duplicate, and each chip (`span.sq-chip[data-id]`) has a remove button. The control only ever holds bare id
+ * string(s), never the `BusinessObjectResponse` itself.
+ *
+ * A chip's label is the chosen option's label (kept by `select()`), else `lookup.labelFor(targetTypeIri, id)` (asked
+ * once per id; `null` marks the chip `data-missing`), else the raw id. `labelFor` is optional on the lookup.
  */
-import { OverlayContainer } from '@angular/cdk/overlay';
 import { TestBed } from '@angular/core/testing';
 import { FormControl } from '@angular/forms';
-import { MatAutocompleteTrigger } from '@angular/material/autocomplete';
-import { By } from '@angular/platform-browser';
-import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import type {
   BusinessObjectResponse,
   RelationshipPropertyResponse,
@@ -31,7 +24,7 @@ import type {
 } from '@sequeless/core-api';
 import { isRelationshipProperty } from '@sequeless/core-api';
 import { PROJECT_TYPE_DETAIL } from '@sequeless/testing';
-import { type Observable, of } from 'rxjs';
+import { NEVER, type Observable, of } from 'rxjs';
 import { RELATIONSHIP_LOOKUP, type RelationshipLookup } from './relationship-lookup';
 import { SqRelationshipPicker } from './relationship-picker';
 
@@ -163,7 +156,11 @@ function typeInto(input: HTMLInputElement, value: string): void {
 }
 
 function chipEl(fixture: { nativeElement: HTMLElement }, id: string): HTMLElement | null {
-  return fixture.nativeElement.querySelector<HTMLElement>(`mat-chip-row[data-id="${id}"]`);
+  return fixture.nativeElement.querySelector<HTMLElement>(`span.sq-chip[data-id="${id}"]`);
+}
+
+function optionEl(fixture: { nativeElement: HTMLElement }, id: string): HTMLButtonElement | null {
+  return fixture.nativeElement.querySelector<HTMLButtonElement>(`button[role="option"][data-option="${id}"]`);
 }
 
 describe('SqRelationshipPicker', () => {
@@ -173,12 +170,19 @@ describe('SqRelationshipPicker', () => {
 
   function createFixture(property: RelationshipPropertyResponse, control: FormControl<unknown>) {
     TestBed.configureTestingModule({
-      providers: [provideNoopAnimations(), { provide: RELATIONSHIP_LOOKUP, useValue: lookup }],
+      providers: [{ provide: RELATIONSHIP_LOOKUP, useValue: lookup }],
     });
     const fixture = TestBed.createComponent(SqRelationshipPicker);
     fixture.componentRef.setInput('property', property);
     fixture.componentRef.setInput('control', control);
     return fixture;
+  }
+
+  /** Types a term, lets the 300ms debounce pass and renders the matches. */
+  async function searchFor(fixture: ReturnType<typeof createFixture>, propertyName: string, term: string) {
+    typeInto(inputEl(fixture, propertyName), term);
+    await vi.advanceTimersByTimeAsync(300);
+    fixture.detectChanges();
   }
 
   beforeEach(() => {
@@ -233,21 +237,42 @@ describe('SqRelationshipPicker', () => {
       expect(searchFn).toHaveBeenCalledWith(OWNER.targetTypeIri, 'apo');
     });
 
-    it('renders autocomplete options labelled via pickLabel once search resolves', async () => {
+    it('renders the matches as options labelled via pickLabel once search resolves', async () => {
       const fixture = createFixture(OWNER, new FormControl<unknown>(null));
       await fixture.whenStable();
       vi.useFakeTimers();
 
-      typeInto(inputEl(fixture, 'owner'), 'a');
-      await vi.advanceTimersByTimeAsync(300);
-      fixture.detectChanges();
+      await searchFor(fixture, 'owner', 'a');
+
+      expect(optionEl(fixture, 'person-1')?.textContent?.trim()).toBe('Alice');
+      expect(optionEl(fixture, 'person-2')?.textContent?.trim()).toBe('Bob');
+    });
+
+    it('options are direct children of the listbox, each inside its own presentational li', async () => {
+      const fixture = createFixture(OWNER, new FormControl<unknown>(null));
+      await fixture.whenStable();
+      vi.useFakeTimers();
+
+      await searchFor(fixture, 'owner', 'a');
 
       const host: HTMLElement = fixture.nativeElement;
-      const optionLabels = Array.from(
-        host.querySelectorAll<HTMLElement>('mat-option'),
-      ).map((el) => el.textContent?.trim());
-      expect(optionLabels).toContain('Alice');
-      expect(optionLabels).toContain('Bob');
+      const listbox = host.querySelector<HTMLElement>('ul[role="listbox"]');
+      expect(listbox).not.toBeNull();
+      expect(listbox!.querySelectorAll(':scope > li[role="presentation"] > button[role="option"][data-option]')).toHaveLength(2);
+    });
+
+    it('choosing an option drops a search still waiting on the debounce', async () => {
+      const control = new FormControl<unknown>(null);
+      const fixture = createFixture(OWNER, control);
+      await fixture.whenStable();
+      vi.useFakeTimers();
+
+      typeInto(inputEl(fixture, 'owner'), 'a');
+      fixture.componentInstance.select(BOB);
+      await vi.advanceTimersByTimeAsync(300);
+
+      expect(searchFn).not.toHaveBeenCalled();
+      expect(control.value).toBe('person-2');
     });
   });
 
@@ -276,67 +301,78 @@ describe('SqRelationshipPicker', () => {
 
       expect(control.value).toBe('person-2');
     });
-  });
 
-  describe('selection', () => {
-    async function openPanelAndSearch(
-      fixture: ReturnType<typeof createFixture>,
-      propertyName: string,
-    ): Promise<void> {
-      const trigger = fixture.debugElement
-        .query(By.directive(MatAutocompleteTrigger))
-        .injector.get(MatAutocompleteTrigger);
-      trigger.openPanel();
+    it('shows the label of a single id set before any interaction', async () => {
+      const labelFor = vi.fn<(targetTypeIri: string, id: string) => Observable<string | null>>(() => of('Alice'));
+      lookup = { ...lookup, labelFor };
+      const fixture = createFixture(OWNER, new FormControl<unknown>('person-1'));
+      await fixture.whenStable();
       fixture.detectChanges();
-      typeInto(inputEl(fixture, propertyName), 'x');
-      await vi.advanceTimersByTimeAsync(300);
-      fixture.detectChanges();
-    }
 
-    it('single-valued: clicking a mat-option in the overlay sets control.value to the chosen id', async () => {
+      expect(labelFor).toHaveBeenCalledWith(OWNER.targetTypeIri, 'person-1');
+      expect(chipEl(fixture, 'person-1')?.textContent).toContain('Alice');
+      expect(chipEl(fixture, 'person-1')?.hasAttribute('data-missing')).toBe(false);
+    });
+
+    it('clicking a match sets control.value to the chosen id', async () => {
       const control = new FormControl<unknown>(null);
       const fixture = createFixture(OWNER, control);
       await fixture.whenStable();
-      const overlayContainer = TestBed.inject(OverlayContainer);
       vi.useFakeTimers();
 
-      await openPanelAndSearch(fixture, 'owner');
-
-      const options = Array.from(
-        overlayContainer.getContainerElement().querySelectorAll<HTMLElement>('mat-option'),
-      );
-      const aliceOption = options.find((el) => el.textContent?.trim() === 'Alice');
-      expect(aliceOption).toBeDefined();
-
-      aliceOption!.click();
+      await searchFor(fixture, 'owner', 'a');
+      optionEl(fixture, 'person-1')!.click();
       await vi.advanceTimersByTimeAsync(0);
       fixture.detectChanges();
 
       expect(control.value).toBe('person-1');
     });
 
-    it('repeatable: choosing two mat-options yields an array of both ids', async () => {
+    it('clear() empties a non-required single value and marks it dirty', async () => {
+      const control = new FormControl<unknown>('person-1');
+      const fixture = createFixture(OWNER, control);
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      const clearButton = chipEl(fixture, 'person-1')?.querySelector<HTMLButtonElement>('[data-action="clear"]');
+      expect(clearButton).not.toBeNull();
+
+      clearButton!.click();
+      fixture.detectChanges();
+
+      expect(control.value).toBeNull();
+      expect(control.dirty).toBe(true);
+      expect(chipEl(fixture, 'person-1')).toBeNull();
+    });
+
+    it('a required single value has no clear button', async () => {
+      const required: RelationshipPropertyResponse = { ...OWNER, cardinalityMin: 1 };
+      const control = new FormControl<unknown>('person-1');
+      const fixture = createFixture(required, control);
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(chipEl(fixture, 'person-1')).not.toBeNull();
+      expect(chipEl(fixture, 'person-1')?.querySelector('[data-action="clear"]')).toBeNull();
+
+      expect(control.value).toBe('person-1');
+    });
+  });
+
+  describe('selection', () => {
+    it('repeatable: choosing two matches yields an array of both ids', async () => {
       const control = new FormControl<unknown>([]);
       const fixture = createFixture(HAS_TASK, control);
       await fixture.whenStable();
-      const overlayContainer = TestBed.inject(OverlayContainer);
       vi.useFakeTimers();
 
-      await openPanelAndSearch(fixture, 'hasTask');
-      const taskAOption = Array.from(
-        overlayContainer.getContainerElement().querySelectorAll<HTMLElement>('mat-option'),
-      ).find((el) => el.textContent?.trim() === 'task-1');
-      expect(taskAOption).toBeDefined();
-      taskAOption!.click();
+      await searchFor(fixture, 'hasTask', 'x');
+      optionEl(fixture, 'task-1')!.click();
       await vi.advanceTimersByTimeAsync(0);
       fixture.detectChanges();
 
-      await openPanelAndSearch(fixture, 'hasTask');
-      const taskBOption = Array.from(
-        overlayContainer.getContainerElement().querySelectorAll<HTMLElement>('mat-option'),
-      ).find((el) => el.textContent?.trim() === 'task-2');
-      expect(taskBOption).toBeDefined();
-      taskBOption!.click();
+      await searchFor(fixture, 'hasTask', 'x');
+      optionEl(fixture, 'task-2')!.click();
       await vi.advanceTimersByTimeAsync(0);
       fixture.detectChanges();
 
@@ -349,12 +385,12 @@ describe('SqRelationshipPicker', () => {
       await fixture.whenStable();
       fixture.detectChanges();
 
-      const host: HTMLElement = fixture.nativeElement;
-      const chip1 = host.querySelector<HTMLElement>('mat-chip-row[data-id="task-1"]');
+      const chip1 = chipEl(fixture, 'task-1');
       expect(chip1).not.toBeNull();
 
       const removeBtn = chip1!.querySelector<HTMLButtonElement>('[data-action="remove-chip"]');
       expect(removeBtn).not.toBeNull();
+      expect(removeBtn!.getAttribute('aria-label')).toBe('Remove task-1');
 
       removeBtn!.click();
       await fixture.whenStable();
@@ -389,7 +425,7 @@ describe('SqRelationshipPicker', () => {
       expect(control.value).toEqual(['task-1']);
     });
 
-    it('renders a mat-chip-row per selected id, labelled with the raw id since Task has no STRING property', async () => {
+    it('renders a span.sq-chip per selected id, labelled with the raw id since Task has no STRING property', async () => {
       const control = new FormControl<unknown>(['task-1', 'task-2']);
       const fixture = createFixture(HAS_TASK, control);
       await fixture.whenStable();
@@ -421,6 +457,186 @@ describe('SqRelationshipPicker', () => {
       expect(searchFn).not.toHaveBeenCalled();
       expect(chipEl(fixture, 'task-1')).toBeNull();
       expect(chipEl(fixture, 'task-2')?.textContent).toContain('task-2');
+    });
+  });
+
+  describe('labels from lookup.labelFor', () => {
+    /** A labelFor that answers from a table by id; an id not in the table is not found (null). */
+    function labelForTable(table: Record<string, string>) {
+      return vi.fn<(targetTypeIri: string, id: string) => Observable<string | null>>((_iri: string, id: string) =>
+        of(table[id] ?? null),
+      );
+    }
+
+    it('shows the labels of a repeatable value set before any interaction', async () => {
+      lookup = { ...lookup, labelFor: labelForTable({ 'task-1': 'First task', 'task-2': 'Second task' }) };
+      const fixture = createFixture(HAS_TASK, new FormControl<unknown>(['task-1', 'task-2']));
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(chipEl(fixture, 'task-1')?.textContent).toContain('First task');
+      expect(chipEl(fixture, 'task-2')?.textContent).toContain('Second task');
+    });
+
+    it('asks labelFor once per id', async () => {
+      const labelFor = labelForTable({ 'task-1': 'First task', 'task-2': 'Second task' });
+      lookup = { ...lookup, labelFor };
+      const fixture = createFixture(HAS_TASK, new FormControl<unknown>(['task-1', 'task-2']));
+      await fixture.whenStable();
+      fixture.detectChanges();
+      fixture.detectChanges();
+
+      expect(labelFor).toHaveBeenCalledTimes(2);
+      expect(labelFor).toHaveBeenCalledWith(HAS_TASK.targetTypeIri, 'task-1');
+      expect(labelFor).toHaveBeenCalledWith(HAS_TASK.targetTypeIri, 'task-2');
+    });
+
+    it('asks labelFor once per id, also for an id not found or still pending', async () => {
+      // task-1 has a label, task-2 is not found (null), task-3 is still pending (never answers).
+      const labelFor = vi.fn<(targetTypeIri: string, id: string) => Observable<string | null>>((_iri: string, id: string) => {
+        if (id === 'task-3') {
+          return NEVER;
+        }
+        return of(id === 'task-1' ? 'First task' : null);
+      });
+      lookup = { ...lookup, labelFor };
+      const control = new FormControl<unknown>(['task-1', 'task-2']);
+      const fixture = createFixture(HAS_TASK, control);
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      control.setValue(['task-1', 'task-2', 'task-3']);
+      fixture.detectChanges();
+      control.setValue(['task-1', 'task-2', 'task-3']);
+      fixture.detectChanges();
+
+      expect(labelFor).toHaveBeenCalledTimes(3);
+      expect(labelFor.mock.calls.map(([, id]) => id).sort()).toEqual(['task-1', 'task-2', 'task-3']);
+    });
+
+    it('does not ask labelFor for an id chosen from the options', async () => {
+      const labelFor = labelForTable({});
+      lookup = { ...lookup, labelFor };
+      const control = new FormControl<unknown>(null);
+      const fixture = createFixture(OWNER, control);
+      await fixture.whenStable();
+      vi.useFakeTimers();
+
+      await searchFor(fixture, 'owner', 'a');
+      optionEl(fixture, 'person-1')!.click();
+      await vi.advanceTimersByTimeAsync(0);
+      fixture.detectChanges();
+
+      expect(labelFor).not.toHaveBeenCalled();
+      expect(chipEl(fixture, 'person-1')?.textContent).toContain('Alice');
+    });
+
+    it('falls back to the id and marks data-missing when labelFor emits null', async () => {
+      lookup = { ...lookup, labelFor: labelForTable({}) };
+      const fixture = createFixture(HAS_TASK, new FormControl<unknown>(['task-1']));
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(chipEl(fixture, 'task-1')?.textContent).toContain('task-1');
+      expect(chipEl(fixture, 'task-1')?.hasAttribute('data-missing')).toBe(true);
+    });
+
+    it('marks an id that is not found and leaves the found one unmarked', async () => {
+      lookup = { ...lookup, labelFor: labelForTable({ 'task-1': 'First task' }) };
+      const fixture = createFixture(HAS_TASK, new FormControl<unknown>(['task-1', 'task-2']));
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(chipEl(fixture, 'task-1')?.textContent).toContain('First task');
+      expect(chipEl(fixture, 'task-1')?.hasAttribute('data-missing')).toBe(false);
+      expect(chipEl(fixture, 'task-2')?.textContent).toContain('task-2');
+      expect(chipEl(fixture, 'task-2')?.hasAttribute('data-missing')).toBe(true);
+    });
+
+    it('works when the lookup has no labelFor: the chip shows the id', async () => {
+      const fixture = createFixture(HAS_TASK, new FormControl<unknown>(['task-1']));
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(chipEl(fixture, 'task-1')?.textContent).toContain('task-1');
+      expect(chipEl(fixture, 'task-1')?.hasAttribute('data-missing')).toBe(false);
+    });
+  });
+
+  describe('without a RELATIONSHIP_LOOKUP', () => {
+    it('renders the chips and cannot search', async () => {
+      vi.useFakeTimers();
+      TestBed.configureTestingModule({});
+      const fixture = TestBed.createComponent(SqRelationshipPicker);
+      fixture.componentRef.setInput('property', HAS_TASK);
+      fixture.componentRef.setInput('control', new FormControl<unknown>(['task-1']));
+      fixture.detectChanges();
+
+      expect(chipEl(fixture, 'task-1')?.textContent).toContain('task-1');
+
+      await searchFor(fixture, 'hasTask', 'x');
+
+      expect(searchFn).not.toHaveBeenCalled();
+      expect(fixture.nativeElement.querySelector('ul[role="listbox"]')).toBeNull();
+    });
+  });
+
+  describe('label rule and disabled state', () => {
+    it('clicking the field label focuses the search box and removes no chip', async () => {
+      const control = new FormControl<unknown>(['task-1', 'task-2']);
+      const fixture = createFixture(HAS_TASK, control);
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      const host: HTMLElement = fixture.nativeElement;
+      const label = host.querySelector<HTMLLabelElement>('label.sq-field-label');
+      const input = inputEl(fixture, 'hasTask');
+      expect(label).not.toBeNull();
+      expect(label!.querySelector('button')).toBeNull();
+      expect(label!.htmlFor).toBe(input.id);
+
+      // jsdom does not move focus on a label click, but it does send the click on to the labelled control.
+      const onInputClick = vi.fn();
+      input.addEventListener('click', onInputClick);
+      label!.click();
+      fixture.detectChanges();
+
+      expect(onInputClick).toHaveBeenCalledTimes(1);
+      expect(host.querySelectorAll('span.sq-chip')).toHaveLength(2);
+      expect(control.value).toEqual(['task-1', 'task-2']);
+    });
+
+    it('the search box and chips are disabled when the control is disabled', async () => {
+      const control = new FormControl<unknown>(['task-1']);
+      control.disable();
+      const fixture = createFixture(HAS_TASK, control);
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(inputEl(fixture, 'hasTask').disabled).toBe(true);
+      expect(chipEl(fixture, 'task-1')?.querySelector<HTMLButtonElement>('[data-action="remove-chip"]')?.disabled).toBe(true);
+    });
+
+    it('the search box and chips follow disable() and enable() after the first render', async () => {
+      const control = new FormControl<unknown>(['task-1']);
+      const fixture = createFixture(HAS_TASK, control);
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      const input = inputEl(fixture, 'hasTask');
+      const removeButton = () => chipEl(fixture, 'task-1')!.querySelector<HTMLButtonElement>('[data-action="remove-chip"]')!;
+      expect(input.disabled).toBe(false);
+      expect(removeButton().disabled).toBe(false);
+
+      control.disable();
+      fixture.detectChanges();
+      expect(input.disabled).toBe(true);
+      expect(removeButton().disabled).toBe(true);
+
+      control.enable();
+      fixture.detectChanges();
+      expect(input.disabled).toBe(false);
+      expect(removeButton().disabled).toBe(false);
     });
   });
 });

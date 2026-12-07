@@ -5,14 +5,16 @@
  * filters:[],facets:[]}) and returns the response's items. targetType()
  * delegates to TypesClient.describe and caches the observable per IRI
  * (shareReplay), so repeated calls for the same IRI invoke describe once.
+ * labelFor() describes the type, gets the object by name and labels it with pickLabel; it emits
+ * null for any error and caches per IRI and id. search() results fill that label cache.
  * provideObjectsRelationshipLookup() registers the service and aliases
  * ui-kit's RELATIONSHIP_LOOKUP token to the same instance.
  */
 import { TestBed } from '@angular/core/testing';
 import { ObjectsClient, TypesClient } from '@sequeless/core-api';
-import type { BusinessObjectResponse, TypeDetailResponse } from '@sequeless/core-api';
+import type { ApiError, BusinessObjectResponse, TypeDetailResponse } from '@sequeless/core-api';
 import { RELATIONSHIP_LOOKUP } from '@sequeless/ui-kit';
-import { firstValueFrom, of } from 'rxjs';
+import { firstValueFrom, of, throwError } from 'rxjs';
 
 import {
   ObjectsRelationshipLookup,
@@ -36,6 +38,7 @@ const ALICE: BusinessObjectResponse = {
   },
 };
 
+// The name attribute is what pickLabel reads for a Person, so ALICE's label is "Alice".
 const PERSON_TYPE_DETAIL: TypeDetailResponse = {
   iri: TARGET_TYPE_IRI,
   name: 'Person',
@@ -44,13 +47,49 @@ const PERSON_TYPE_DETAIL: TypeDetailResponse = {
   superTypes: [],
   group: null,
   hidden: false,
-  properties: [],
+  properties: [
+    {
+      kind: 'attribute',
+      iri: `${TARGET_TYPE_IRI}#name`,
+      name: 'name',
+      label: 'Name',
+      order: 1,
+      group: null,
+      hidden: false,
+      facet: false,
+      indexed: false,
+      searchable: true,
+      readOnly: false,
+      cardinalityMin: 0,
+      cardinalityMax: 1,
+      datatype: 'STRING',
+      derivation: null,
+    },
+  ],
   stateMachine: null,
 };
+
+function apiError(status: number): ApiError {
+  return {
+    status,
+    kind: 'problem',
+    title: 'Failed',
+    detail: null,
+    slug: null,
+    violations: [],
+    issues: [],
+    expectedVersion: null,
+    transitionName: null,
+    typeIri: null,
+    signalName: null,
+    raw: null,
+  };
+}
 
 describe('ObjectsRelationshipLookup', () => {
   let browseFn: ReturnType<typeof vi.fn>;
   let describeFn: ReturnType<typeof vi.fn>;
+  let getFn: ReturnType<typeof vi.fn>;
   let lookup: ObjectsRelationshipLookup;
 
   function setup() {
@@ -58,11 +97,12 @@ describe('ObjectsRelationshipLookup', () => {
       of({ items: [ALICE], page: 0, size: 20, totalItems: 1, totalPages: 1, facets: {} }),
     );
     describeFn = vi.fn(() => of(PERSON_TYPE_DETAIL));
+    getFn = vi.fn(() => of(ALICE));
 
     TestBed.configureTestingModule({
       providers: [
         ...provideObjectsRelationshipLookup(),
-        { provide: ObjectsClient, useValue: { browse: browseFn } },
+        { provide: ObjectsClient, useValue: { browse: browseFn, get: getFn } },
         { provide: TypesClient, useValue: { describe: describeFn } },
       ],
     });
@@ -142,6 +182,64 @@ describe('ObjectsRelationshipLookup', () => {
 
       expect(describeFn).toHaveBeenCalledTimes(2);
       expect(describeFn).toHaveBeenCalledWith(otherIri);
+    });
+  });
+
+  describe('labelFor', () => {
+    it('labelFor describes the target type then gets the object by name', async () => {
+      setup();
+
+      await firstValueFrom(lookup.labelFor(TARGET_TYPE_IRI, 'person-1'));
+
+      expect(describeFn).toHaveBeenCalledWith(TARGET_TYPE_IRI);
+      expect(getFn).toHaveBeenCalledWith('Person', 'person-1');
+    });
+
+    it('labelFor returns the pickLabel text', async () => {
+      setup();
+
+      const label = await firstValueFrom(lookup.labelFor(TARGET_TYPE_IRI, 'person-1'));
+
+      expect(label).toBe('Alice');
+    });
+
+    it('labelFor emits null for a 404', async () => {
+      setup();
+      getFn.mockReturnValueOnce(throwError(() => apiError(404)));
+
+      const label = await firstValueFrom(lookup.labelFor(TARGET_TYPE_IRI, 'gone'));
+
+      expect(label).toBeNull();
+    });
+
+    it('labelFor emits null for another error', async () => {
+      setup();
+      getFn.mockReturnValueOnce(throwError(() => apiError(500)));
+
+      const label = await firstValueFrom(lookup.labelFor(TARGET_TYPE_IRI, 'person-1'));
+
+      expect(label).toBeNull();
+    });
+
+    it('labelFor caches per iri and id', async () => {
+      setup();
+
+      await firstValueFrom(lookup.labelFor(TARGET_TYPE_IRI, 'person-1'));
+      await firstValueFrom(lookup.labelFor(TARGET_TYPE_IRI, 'person-1'));
+      expect(getFn).toHaveBeenCalledTimes(1);
+
+      await firstValueFrom(lookup.labelFor(TARGET_TYPE_IRI, 'person-2'));
+      expect(getFn).toHaveBeenCalledTimes(2);
+    });
+
+    it('search results fill the label cache', async () => {
+      setup();
+
+      await firstValueFrom(lookup.search(TARGET_TYPE_IRI, 'ali'));
+      const label = await firstValueFrom(lookup.labelFor(TARGET_TYPE_IRI, 'person-1'));
+
+      expect(label).toBe('Alice');
+      expect(getFn).not.toHaveBeenCalled();
     });
   });
 
