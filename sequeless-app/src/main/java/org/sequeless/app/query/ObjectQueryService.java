@@ -1,5 +1,8 @@
 package org.sequeless.app.query;
 
+import java.util.Optional;
+import org.sequeless.app.query.filter.FilterCompletion;
+import org.sequeless.app.query.filter.InvalidFilterException;
 import org.sequeless.kernel.identity.Scope;
 import org.sequeless.kernel.values.ObjectId;
 import org.sequeless.kernel.values.ObjectNotFoundException;
@@ -51,6 +54,45 @@ public interface ObjectQueryService {
      *     only a scalar is supported
      */
     QueryResult browse(Scope scope, String type, BrowseQuery query);
+
+    /**
+     * Browses like {@link #browse(Scope, String, BrowseQuery)}, and also applies a filter-language expression. The
+     * expression combines with the query's own filters, and with its free text, by AND.
+     *
+     * <p>The default delegates to the three-argument method when there is no expression and otherwise refuses, so an
+     * implementation that predates the filter language keeps its behaviour unchanged.
+     *
+     * @param scope the tenant and principal the request is made on behalf of; must not be {@code null}
+     * @param type the type's short name or full IRI; must not be {@code null}
+     * @param query the filter, free-text, sort, paging, and facet request to run; must not be {@code null}
+     * @param filterExpression the filter-language text; must not be {@code null}; empty when the request has none
+     * @return the matching page, as {@link #browse(Scope, String, BrowseQuery)} returns it
+     * @throws InvalidFilterException if the expression does not parse, names an unknown field, or uses an operator
+     *     its field does not accept
+     * @throws UnsupportedOperationException if the expression is present and this implementation does not apply it
+     */
+    default QueryResult browse(Scope scope, String type, BrowseQuery query, Optional<String> filterExpression) {
+        if (filterExpression.isEmpty()) {
+            return browse(scope, type, query);
+        }
+        throw new UnsupportedOperationException("this implementation does not apply filter expressions");
+    }
+
+    /**
+     * Suggests the next token of a filter-language expression of {@code type}: fields, operators, keywords, and values,
+     * with the range of the text a chosen suggestion replaces.
+     *
+     * @param scope the tenant and principal the request is made on behalf of; must not be {@code null}
+     * @param type the type's short name or full IRI; must not be {@code null}
+     * @param expression the expression text, possibly partial; must not be {@code null}
+     * @param cursor the cursor's offset in {@code expression}; clamped to its length
+     * @param limit the most suggestions to return; clamped to the range 1 to 50
+     * @return the completion; never {@code null}
+     * @throws UnsupportedOperationException if this implementation does not complete expressions
+     */
+    default FilterCompletion completeFilter(Scope scope, String type, String expression, int cursor, int limit) {
+        throw new UnsupportedOperationException("this implementation does not complete filter expressions");
+    }
 
     /**
      * Reads a single object of {@code type} (or a subtype of it) by id, returned as its {@link

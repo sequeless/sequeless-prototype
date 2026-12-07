@@ -6,6 +6,8 @@ import java.net.URI;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
+import org.sequeless.app.query.filter.FilterProblem;
+import org.sequeless.app.query.filter.InvalidFilterException;
 import org.sequeless.ontology.api.OntologyException;
 import org.sequeless.ontology.api.OntologyIssue;
 import org.sequeless.ontology.api.OntologyReport;
@@ -110,5 +112,26 @@ class ApiExceptionAdviceTest {
         assertThat(detail.getProperties())
                 .containsEntry("typeIri", "https://sequeless.dev/ns/ref#Project")
                 .containsEntry("signalName", "bogus");
+    }
+
+    @Test
+    void invalidFilterMapsTo400WithErrorsArray() {
+        ProblemDetail detail = advice.handleInvalidFilter(
+                new InvalidFilterException(List.of(new FilterProblem("Unknown field path: 'foo'", 0, 1, 1, 3))));
+
+        assertThat(detail.getStatus()).isEqualTo(400);
+        assertThat(detail.getType()).isEqualTo(URI.create("https://sequeless.dev/problems/invalid-filter"));
+        assertThat(detail.getProperties().get("errors"))
+                .isEqualTo(List.of(new FilterErrorResponse("Unknown field path: 'foo'", 0, 1, 1, 3)));
+    }
+
+    @Test
+    void positionlessProblemKeepsNullNumbers() {
+        ProblemDetail detail = advice.handleInvalidFilter(new InvalidFilterException(
+                List.of(FilterProblem.positionless("Operator 'is like' is not permitted for field 'status'"))));
+
+        assertThat(detail.getProperties().get("errors"))
+                .isEqualTo(List.of(new FilterErrorResponse(
+                        "Operator 'is like' is not permitted for field 'status'", null, null, null, null)));
     }
 }

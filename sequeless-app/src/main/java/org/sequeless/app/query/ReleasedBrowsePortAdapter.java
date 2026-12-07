@@ -79,7 +79,7 @@ public final class ReleasedBrowsePortAdapter implements BrowsePort {
         requireSameConcreteTypes(query, fieldScope);
 
         BrowseQuery browseQuery = new BrowseQuery(
-                CriterionMapper.toFilter(query.criteria()),
+                CriterionMapper.toFilter(query.criteria(), query.tree()),
                 query.text(),
                 SortMapper.toReleased(query.sorts(), fieldScope),
                 new Page(query.page().number(), query.page().size()),
