@@ -35,6 +35,8 @@ import org.sequeless.store.spi.Criterion;
  *     be abstract, such as {@code WorkItem}, while {@code types} holds its concrete subtypes); must
  *     not be {@code null} or blank. A host that delegates to a Query-side service names the root
  *     class from this IRI and does not infer it from {@code types}.
+ * @param tree the filter-language tree, combined with {@code criteria} by AND; must not be {@code null}; empty when the
+ *     request carries no filter-language expression
  */
 public record Query(
         Set<String> types,
@@ -44,9 +46,28 @@ public record Query(
         Page page,
         List<String> facetProperties,
         boolean includeDeleted,
-        String rootIri) {
+        String rootIri,
+        Optional<CriterionTree> tree) {
+
+    /**
+     * Builds a query with no filter-language tree: the eight-argument form every caller before the filter language used.
+     *
+     * @see #Query(Set, List, Optional, List, Page, List, boolean, String, Optional)
+     */
+    public Query(
+            Set<String> types,
+            List<Criterion> criteria,
+            Optional<String> text,
+            List<Sort> sorts,
+            Page page,
+            List<String> facetProperties,
+            boolean includeDeleted,
+            String rootIri) {
+        this(types, criteria, text, sorts, page, facetProperties, includeDeleted, rootIri, Optional.empty());
+    }
 
     public Query {
+        Objects.requireNonNull(tree, "tree must not be null");
         Objects.requireNonNull(types, "types must not be null");
         types = Set.copyOf(types);
         if (types.isEmpty()) {

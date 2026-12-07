@@ -222,7 +222,12 @@ class ArchitectureTest {
             .that()
             .resideInAPackage(APP_PACKAGE)
             .and()
-            .resideOutsideOfPackages("org.sequeless.app.rest..", "org.sequeless.app.config..")
+            .resideOutsideOfPackages(
+                    "org.sequeless.app.rest..",
+                    "org.sequeless.app.config..",
+                    "org.sequeless.app.query.filter..",
+                    "org.sequeless.app.query.suggest..",
+                    "org.sequeless.app.query.related..")
             .and()
             .doNotHaveFullyQualifiedName(AUTOMATION_BINDING_CONFIGURATION)
             .and()
@@ -257,7 +262,8 @@ class ArchitectureTest {
                             + "DefaultObjectQueryService, which share core's type and authorization checks) and the four automation "
                             + "bindings (spec 17 P3: the host's ObjectReadPort and StoreCommandPort call the Command use cases) may "
                             + "reach into core use cases; other app packages, such as the port registry, must stay ignorant of "
-                            + "the domain core.");
+                            + "the domain core. The filter, suggest and related packages are Query-side use-case helpers "
+                            + "that share core's BrowseQuery and authorization checks.");
 
     @ArchTest
     static final ArchRule noAdapterDependsOnCore = noClasses()

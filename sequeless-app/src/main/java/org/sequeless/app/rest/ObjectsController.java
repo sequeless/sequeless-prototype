@@ -135,6 +135,8 @@ public class ObjectsController {
      *     sort=-priority,dueDate}; {@code null}/blank for no explicit sort
      * @param facets comma-separated property short names (or full IRIs) to compute facet counts
      *     for; {@code null}/blank for no facets
+     * @param filter a filter-language expression, or {@code null}/blank for none; combines with the {@code
+     *     filter[<property>][<op>]} clauses and {@code q} by AND
      * @param allParams every query parameter on the request, used only to pick out {@code
      *     filter[<property>][<op>]=<value>} clauses (see {@link #parseFilters})
      * @return the matching page, rendered as {@link QueryResultResponse}
@@ -166,12 +168,18 @@ public class ObjectsController {
                     @RequestParam(name = "facets", required = false)
                     String facets,
             @Parameter(
+                            description = "Filter-language expression, e.g. status is 'OPEN' or assignedTo.name is"
+                                    + " 'Ada'; combines with filter[...] and q by AND")
+                    @RequestParam(name = "filter", required = false)
+                    String filter,
+            @Parameter(
                             description = "Filter clauses as filter[<property>][<op>]=<value>, repeatable; <op> is"
                                     + " one of eq, ne, in, lt, lte, gt, gte, contains, startswith, isnull,"
                                     + " notnull (case-insensitive); multiple filters AND together, including"
                                     + " multiple filters on the same property (e.g."
                                     + " dueDate[gte]=...&dueDate[lte]=... for a range); 'in' takes a"
-                                    + " comma-separated value; 'isnull'/'notnull' ignore any value")
+                                    + " comma-separated value; 'isnull'/'notnull' ignore any value. The filter"
+                                    + " parameter combines with these by AND")
                     @RequestParam
                     MultiValueMap<String, String> allParams) {
         Scope scope = currentScope();
@@ -185,7 +193,8 @@ public class ObjectsController {
                 sortKeys,
                 new Page(page, effectiveSize),
                 facetNames);
-        QueryResult result = objectQueryService.browse(scope, type, browseQuery);
+        QueryResult result = objectQueryService.browse(
+                scope, type, browseQuery, Optional.ofNullable(filter).filter(text -> !text.isBlank()));
         TypeDefinition requestType = metaModelService.describeType(scope, type).type();
         return QueryResultResponse.from(result, requestType, page, effectiveSize);
     }

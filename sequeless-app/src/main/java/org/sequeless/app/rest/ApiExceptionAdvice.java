@@ -1,6 +1,8 @@
 package org.sequeless.app.rest;
 
 import java.net.URI;
+import java.util.List;
+import org.sequeless.app.query.filter.InvalidFilterException;
 import org.sequeless.kernel.values.ObjectNotFoundException;
 import org.sequeless.ontology.api.OntologyException;
 import org.sequeless.spi.object.StaleObjectException;
@@ -134,6 +136,24 @@ public class ApiExceptionAdvice {
                 exception.violations().stream()
                         .map(ApiExceptionAdvice::toViolationBody)
                         .toList());
+        return detail;
+    }
+
+    /**
+     * A filter-language expression that does not parse, names an unknown field, or uses an operator its field does not
+     * accept. Its {@code errors} member lists every problem; a parse error carries its position, a semantic one does not.
+     *
+     * @param exception the expression's problems; must not be {@code null}
+     * @return 400 with a {@link ProblemDetail} carrying an {@code errors} array
+     */
+    @ExceptionHandler(InvalidFilterException.class)
+    public ProblemDetail handleInvalidFilter(InvalidFilterException exception) {
+        ProblemDetail detail = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, exception.getMessage());
+        detail.setType(URI.create("https://sequeless.dev/problems/invalid-filter"));
+        detail.setTitle("Invalid filter");
+        List<FilterErrorResponse> errors =
+                exception.problems().stream().map(FilterErrorResponse::from).toList();
+        detail.setProperty("errors", errors);
         return detail;
     }
 

@@ -8,12 +8,14 @@ import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.LongNode;
 import com.fasterxml.jackson.databind.node.NullNode;
 import com.fasterxml.jackson.databind.node.TextNode;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.sequeless.filter.api.AndFilter;
 import org.sequeless.filter.api.FieldFilter;
 import org.sequeless.filter.api.FilterNode;
+import org.sequeless.filter.api.OrFilter;
 import org.sequeless.kernel.values.BoolValue;
 import org.sequeless.kernel.values.DateTimeValue;
 import org.sequeless.kernel.values.DateValue;
@@ -23,6 +25,7 @@ import org.sequeless.kernel.values.ListValue;
 import org.sequeless.kernel.values.ReferenceValue;
 import org.sequeless.kernel.values.TextValue;
 import org.sequeless.kernel.values.Value;
+import org.sequeless.spi.query.CriterionTree;
 import org.sequeless.store.spi.Criterion;
 import org.sequeless.store.spi.Operator;
 
@@ -55,16 +58,52 @@ final class CriterionMapper {
      *     over them, in order
      */
     static Optional<FilterNode> toFilter(List<Criterion> criteria) {
-        List<FilterNode> nodes = criteria.stream()
+        return toFilter(criteria, Optional.empty());
+    }
+
+    /**
+     * Maps the flat criteria and the filter-language tree of one query onto one released filter. The tree's top-level
+     * {@link CriterionTree.And} is flattened into the conjuncts, so a facet count on a flat property still removes its
+     * own conjunct; an {@link CriterionTree.Or} stays one conjunct.
+     *
+     * @param criteria the flat criteria, combined with AND; must not be {@code null}
+     * @param tree the filter-language tree, combined with AND; must not be {@code null}
+     * @return empty when there are no conjuncts; the single filter when there is one; otherwise an {@link AndFilter}
+     *     over the conjuncts, in order
+     */
+    static Optional<FilterNode> toFilter(List<Criterion> criteria, Optional<CriterionTree> tree) {
+        List<FilterNode> conjuncts = new ArrayList<>(criteria.stream()
                 .map(criterion -> (FilterNode) toFieldFilter(criterion))
-                .toList();
-        if (nodes.isEmpty()) {
+                .toList());
+        tree.ifPresent(root -> {
+            if (root instanceof CriterionTree.And and) {
+                and.operands().forEach(operand -> conjuncts.add(toNode(operand)));
+            } else {
+                conjuncts.add(toNode(root));
+            }
+        });
+        if (conjuncts.isEmpty()) {
             return Optional.empty();
         }
-        if (nodes.size() == 1) {
-            return Optional.of(nodes.get(0));
+        if (conjuncts.size() == 1) {
+            return Optional.of(conjuncts.get(0));
         }
-        return Optional.of(new AndFilter(nodes));
+        return Optional.of(new AndFilter(conjuncts));
+    }
+
+    /**
+     * @param tree one node of a filter-language tree; must not be {@code null}
+     * @return the released filter node for it, with every {@link CriterionTree.Leaf} mapped by {@link #toFieldFilter}
+     */
+    static FilterNode toNode(CriterionTree tree) {
+        return switch (tree) {
+            case CriterionTree.Leaf leaf -> toFieldFilter(leaf.criterion());
+            case CriterionTree.And and ->
+                new AndFilter(
+                        and.operands().stream().map(CriterionMapper::toNode).toList());
+            case CriterionTree.Or or ->
+                new OrFilter(or.operands().stream().map(CriterionMapper::toNode).toList());
+        };
     }
 
     /**

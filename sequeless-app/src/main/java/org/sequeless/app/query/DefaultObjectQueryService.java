@@ -1,5 +1,6 @@
 package org.sequeless.app.query;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -10,6 +11,22 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
+import java.util.function.Supplier;
+import org.sequeless.app.query.filter.FilterCompletion;
+import org.sequeless.app.query.filter.FilterCompletionService;
+import org.sequeless.app.query.filter.FilterExpressionService;
+import org.sequeless.app.query.filter.FilterOperators;
+import org.sequeless.app.query.filter.FilterProblem;
+import org.sequeless.app.query.filter.FilterValueSource;
+import org.sequeless.app.query.filter.InvalidFilterException;
+import org.sequeless.app.query.filter.PathResolver;
+import org.sequeless.app.query.filter.QueryFieldRegistry;
+import org.sequeless.filter.api.AndFilter;
+import org.sequeless.filter.api.AnyFilter;
+import org.sequeless.filter.api.FieldFilter;
+import org.sequeless.filter.api.FilterNode;
+import org.sequeless.filter.api.OperatorRegistry;
+import org.sequeless.filter.api.OrFilter;
 import org.sequeless.kernel.identity.Scope;
 import org.sequeless.kernel.values.ObjectId;
 import org.sequeless.kernel.values.ObjectNotFoundException;
@@ -25,6 +42,7 @@ import org.sequeless.ontology.schema.spi.SchemaSource;
 import org.sequeless.spi.object.BusinessObject;
 import org.sequeless.spi.object.TypeRef;
 import org.sequeless.spi.query.BrowsePort;
+import org.sequeless.spi.query.CriterionTree;
 import org.sequeless.spi.query.Direction;
 import org.sequeless.spi.query.ObjectView;
 import org.sequeless.spi.query.Query;
@@ -63,9 +81,14 @@ public final class DefaultObjectQueryService implements ObjectQueryService {
     private final ReadPort readPort;
     private final BrowsePort browsePort;
     private final DerivationPlanner derivationPlanner;
+    private final Supplier<FilterValueSource> valueSource;
+    private final OperatorRegistry operators = OperatorRegistry.defaults();
+    private final FilterExpressionService filters = new FilterExpressionService(operators);
+    private final FilterCompletionService completions = new FilterCompletionService(operators);
+    private final PathResolver paths;
 
     /**
-     * Builds the service.
+     * Builds the service, which suggests no filter values.
      *
      * @param schemaSource the port the schema half is read from; must not be {@code null}
      * @param behaviourSource the port the behaviour half is read from; must not be {@code null}
@@ -84,19 +107,65 @@ public final class DefaultObjectQueryService implements ObjectQueryService {
             ReadPort readPort,
             BrowsePort browsePort,
             DerivationPlanner derivationPlanner) {
+        this(
+                schemaSource,
+                behaviourSource,
+                authorizationPort,
+                readPort,
+                browsePort,
+                derivationPlanner,
+                () -> FilterValueSource.NONE);
+    }
+
+    /**
+     * Builds the service.
+     *
+     * @param schemaSource the port the schema half is read from; must not be {@code null}
+     * @param behaviourSource the port the behaviour half is read from; must not be {@code null}
+     * @param authorizationPort the port every call consults; must not be {@code null}
+     * @param readPort the port {@link #read} resolves a single object through; must not be {@code null}
+     * @param browsePort the port {@link #browse} runs its query through once its {@link BrowseQuery} resolves
+     *     cleanly against the current schema; must not be {@code null}
+     * @param derivationPlanner computes every derived property on the object(s) {@link #read} and {@link #browse}
+     *     return; must not be {@code null}
+     * @param valueSource supplies the values a filter's value position suggests; called at completion time, never
+     *     here, because the source may depend on this service; must not be {@code null}
+     * @throws NullPointerException if any argument is {@code null}
+     */
+    public DefaultObjectQueryService(
+            SchemaSource schemaSource,
+            BehaviourSource behaviourSource,
+            AuthorizationPort authorizationPort,
+            ReadPort readPort,
+            BrowsePort browsePort,
+            DerivationPlanner derivationPlanner,
+            Supplier<FilterValueSource> valueSource) {
         this.schemaSource = Objects.requireNonNull(schemaSource, "schemaSource must not be null");
         this.behaviourSource = Objects.requireNonNull(behaviourSource, "behaviourSource must not be null");
         this.authorizationPort = Objects.requireNonNull(authorizationPort, "authorizationPort must not be null");
         this.readPort = Objects.requireNonNull(readPort, "readPort must not be null");
         this.browsePort = Objects.requireNonNull(browsePort, "browsePort must not be null");
         this.derivationPlanner = Objects.requireNonNull(derivationPlanner, "derivationPlanner must not be null");
+        this.valueSource = Objects.requireNonNull(valueSource, "valueSource must not be null");
+        this.paths = new PathResolver(browsePort);
     }
 
     @Override
     public QueryResult browse(Scope scope, String type, BrowseQuery query) {
+        return browse(scope, type, query, Optional.empty());
+    }
+
+    /**
+     * Parses the filter-language expression before anything else, so a bad expression is refused as an invalid filter
+     * even when the query's own filters are also wrong. A path filter's target browse runs after the target type's
+     * authorization.
+     */
+    @Override
+    public QueryResult browse(Scope scope, String type, BrowseQuery query, Optional<String> filterExpression) {
         Objects.requireNonNull(scope, "scope must not be null");
         Objects.requireNonNull(type, "type must not be null");
         Objects.requireNonNull(query, "query must not be null");
+        Objects.requireNonNull(filterExpression, "filterExpression must not be null");
 
         SchemaAndBehaviour halves = SchemaAndBehaviour.read(scope.tenantId(), schemaSource, behaviourSource);
         Schema schema = halves.schema();
@@ -104,9 +173,22 @@ public final class DefaultObjectQueryService implements ObjectQueryService {
         TypeDefinition resolved = BusinessObjectGuards.resolveType(schema, type);
         BusinessObjectGuards.authorize(authorizationPort, scope, Operation.BROWSE, resolved.iri());
 
+        // Order matters: every problem in the filter text is refused before any problem in the query's own parameters,
+        // and before any path is resolved, so no target browse runs for a request that is going to be refused.
+        Optional<String> expression = filterExpression.filter(text -> !text.isBlank());
+        boolean dotted =
+                query.filters().stream().anyMatch(filter -> filter.property().contains("."));
+        QueryFieldRegistry registry = expression.isPresent() || dotted
+                ? QueryFieldRegistry.of(schema, behaviour, resolved.iri())
+                : QueryFieldRegistry.empty();
+        Optional<FilterNode> filter = expression.map(text -> filters.parse(text, registry, valueFit()));
+        filter.ifPresent(node -> checkValues(node, registry));
+
         Map<String, PropertyDefinition> propertyIndex = propertyIndex(schema, resolved.iri());
         List<Violation> violations = new ArrayList<>();
-        List<Criterion> criteria = buildCriteria(query.filters(), behaviour, propertyIndex, violations);
+        List<PathCondition> pending = new ArrayList<>();
+        List<Criterion> criteria =
+                buildCriteria(query.filters(), behaviour, propertyIndex, registry, violations, pending);
         List<Sort> sorts = buildSorts(query.sorts(), behaviour, propertyIndex, violations);
         List<String> facetIris = buildFacets(query.facets(), behaviour, propertyIndex, violations);
         if (!violations.isEmpty()) {
@@ -118,8 +200,18 @@ public final class DefaultObjectQueryService implements ObjectQueryService {
             return new QueryResult(List.of(), 0, Map.of());
         }
 
-        Query spiQuery =
-                new Query(concreteTypes, criteria, query.text(), sorts, query.page(), facetIris, false, resolved.iri());
+        // Every target is authorized before any target is browsed, so a denial never follows a browse.
+        for (PathCondition condition : pending) {
+            authorizeTarget(scope, condition.via());
+        }
+        filter.ifPresent(node -> authorizeTreeTargets(node, registry, scope));
+        for (PathCondition condition : pending) {
+            criteria.addAll(paths.resolve(scope, schema, condition.via(), condition.operator(), condition.value()));
+        }
+        Optional<CriterionTree> tree = filter.map(node -> toTree(node, registry, scope, schema));
+
+        Query spiQuery = new Query(
+                concreteTypes, criteria, query.text(), sorts, query.page(), facetIris, false, resolved.iri(), tree);
         QueryResult result = browsePort.browse(scope, schema, spiQuery);
         List<BusinessObject> stored =
                 result.items().stream().map(ObjectViewMapper::toBusinessObject).toList();
@@ -127,6 +219,21 @@ public final class DefaultObjectQueryService implements ObjectQueryService {
                 .map(ObjectViewMapper::toView)
                 .toList();
         return new QueryResult(derived, result.total(), result.facets());
+    }
+
+    @Override
+    public FilterCompletion completeFilter(Scope scope, String type, String expression, int cursor, int limit) {
+        Objects.requireNonNull(scope, "scope must not be null");
+        Objects.requireNonNull(type, "type must not be null");
+        Objects.requireNonNull(expression, "expression must not be null");
+
+        SchemaAndBehaviour halves = SchemaAndBehaviour.read(scope.tenantId(), schemaSource, behaviourSource);
+        Schema schema = halves.schema();
+        TypeDefinition resolved = BusinessObjectGuards.resolveType(schema, type);
+        BusinessObjectGuards.authorize(authorizationPort, scope, Operation.BROWSE, resolved.iri());
+
+        QueryFieldRegistry registry = QueryFieldRegistry.of(schema, halves.behaviour(), resolved.iri());
+        return completions.complete(scope, resolved.iri(), registry, valueSource.get(), expression, cursor, limit);
     }
 
     @Override
@@ -213,9 +320,16 @@ public final class DefaultObjectQueryService implements ObjectQueryService {
             List<BrowseQuery.Filter> filters,
             Behaviour behaviour,
             Map<String, PropertyDefinition> index,
-            List<Violation> violations) {
+            QueryFieldRegistry registry,
+            List<Violation> violations,
+            List<PathCondition> pending) {
         List<Criterion> criteria = new ArrayList<>();
         for (BrowseQuery.Filter filter : filters) {
+            Optional<QueryFieldRegistry.Via> via = pathField(filter.property(), registry);
+            if (via.isPresent()) {
+                pathCondition(via.get(), filter, violations, pending);
+                continue;
+            }
             PropertyDefinition property =
                     resolveQueryableProperty(filter.property(), behaviour, index, violations, "filter");
             if (property == null) {
@@ -237,6 +351,209 @@ public final class DefaultObjectQueryService implements ObjectQueryService {
             criteria.add(new Criterion(property.iri(), operator.get(), value));
         }
         return criteria;
+    }
+
+    /**
+     * @return the one-hop field a dotted name denotes, or empty when the name is a plain property name or an IRI
+     */
+    private static Optional<QueryFieldRegistry.Via> pathField(String name, QueryFieldRegistry registry) {
+        if (!name.contains(".") || name.contains("#") || name.contains("/")) {
+            return Optional.empty();
+        }
+        return registry.find(name)
+                .filter(QueryFieldRegistry.Via.class::isInstance)
+                .map(QueryFieldRegistry.Via.class::cast);
+    }
+
+    /**
+     * Checks one flat dotted filter and, when it is sound, records it for resolution: the operator applies on the target
+     * property, which is browsed for its matching ids, and the source is filtered to those ids. The resolution runs only
+     * after every flat problem is known, so a refused request never browses a target.
+     */
+    private void pathCondition(
+            QueryFieldRegistry.Via via,
+            BrowseQuery.Filter filter,
+            List<Violation> violations,
+            List<PathCondition> pending) {
+        PropertyDefinition target = via.property();
+        Optional<Operator> operator = parseOperatorToken(filter.operator());
+        if (operator.isEmpty()) {
+            violations.add(new Violation(filter.property(), "Unknown filter operator '" + filter.operator() + "'"));
+            return;
+        }
+        if (!operatorApplicable(operator.get(), target)) {
+            violations.add(new Violation(
+                    target.iri(),
+                    "Operator '" + filter.operator() + "' is not applicable to property '" + shortName(target.iri())
+                            + "'"));
+            return;
+        }
+        int before = violations.size();
+        Optional<Value> value = buildCriterionValue(target, operator.get(), filter.rawValue(), violations);
+        if (violations.size() == before) {
+            pending.add(new PathCondition(via, operator.get(), value));
+        }
+    }
+
+    /**
+     * A flat dotted filter that passed its checks and waits for its target browse.
+     *
+     * @param via the one-hop field
+     * @param operator the operator, applied on the target
+     * @param value the value, applied on the target; empty for the operators that take none
+     */
+    private record PathCondition(QueryFieldRegistry.Via via, Operator operator, Optional<Value> value) {}
+
+    /**
+     * Refuses a filter text whose any value does not coerce to its field's datatype, before any path is resolved.
+     *
+     * @throws InvalidFilterException naming every value that does not coerce
+     */
+    private void checkValues(FilterNode node, QueryFieldRegistry registry) {
+        List<Violation> violations = new ArrayList<>();
+        checkValues(node, registry, violations);
+        if (!violations.isEmpty()) {
+            throw new InvalidFilterException(violations.stream()
+                    .map(violation -> FilterProblem.positionless(violation.message()))
+                    .toList());
+        }
+    }
+
+    private void checkValues(FilterNode node, QueryFieldRegistry registry, List<Violation> violations) {
+        if (node instanceof FieldFilter field) {
+            registry.find(field.path()).ifPresent(entry -> {
+                JsonNode raw = field.value();
+                Optional<Operator> operator = FilterOperators.fromFilterName(field.op(), raw != null && raw.isNull());
+                if (operator.isPresent() && operator.get() != Operator.IS_NULL && operator.get() != Operator.NOT_NULL) {
+                    valueOf(entry.property(), raw, operator.get() == Operator.IN, violations);
+                }
+            });
+        } else if (node instanceof AndFilter and) {
+            and.operands().forEach(operand -> checkValues(operand, registry, violations));
+        } else if (node instanceof OrFilter or) {
+            or.operands().forEach(operand -> checkValues(operand, registry, violations));
+        }
+    }
+
+    /**
+     * Authorizes the browse of a one-hop path's target type, before any target is browsed.
+     */
+    private void authorizeTarget(Scope scope, QueryFieldRegistry.Via via) {
+        BusinessObjectGuards.authorize(
+                authorizationPort, scope, Operation.BROWSE, via.relationship().targetTypeIri());
+    }
+
+    /**
+     * Authorizes every target type a path leaf of the filter text reaches.
+     */
+    private void authorizeTreeTargets(FilterNode node, QueryFieldRegistry registry, Scope scope) {
+        if (node instanceof FieldFilter field) {
+            registry.find(field.path())
+                    .filter(QueryFieldRegistry.Via.class::isInstance)
+                    .map(QueryFieldRegistry.Via.class::cast)
+                    .ifPresent(via -> authorizeTarget(scope, via));
+        } else if (node instanceof AndFilter and) {
+            and.operands().forEach(operand -> authorizeTreeTargets(operand, registry, scope));
+        } else if (node instanceof OrFilter or) {
+            or.operands().forEach(operand -> authorizeTreeTargets(operand, registry, scope));
+        }
+    }
+
+    /**
+     * Converts a parsed filter-language node to a tree of criteria, coercing every value to its field's datatype.
+     *
+     * @throws InvalidFilterException if a value does not coerce to its field's datatype
+     */
+    private CriterionTree toTree(FilterNode node, QueryFieldRegistry registry, Scope scope, Schema schema) {
+        return switch (node) {
+            case FieldFilter field -> leafTree(field, registry, scope, schema);
+            case AndFilter and ->
+                new CriterionTree.And(and.operands().stream()
+                        .map(operand -> toTree(operand, registry, scope, schema))
+                        .toList());
+            case OrFilter or ->
+                new CriterionTree.Or(or.operands().stream()
+                        .map(operand -> toTree(operand, registry, scope, schema))
+                        .toList());
+            case AnyFilter any -> throw new IllegalStateException("an any expression is expanded before conversion");
+        };
+    }
+
+    private CriterionTree leafTree(FieldFilter field, QueryFieldRegistry registry, Scope scope, Schema schema) {
+        QueryFieldRegistry.Entry entry = registry.find(field.path())
+                .orElseThrow(() -> new InvalidFilterException(
+                        List.of(FilterProblem.positionless("Unknown field path: '" + field.path() + "'"))));
+        JsonNode raw = field.value();
+        Operator operator = FilterOperators.fromFilterName(field.op(), raw != null && raw.isNull())
+                .orElseThrow(() -> new InvalidFilterException(
+                        List.of(FilterProblem.positionless("Unknown operator '" + field.op() + "'"))));
+        List<Violation> violations = new ArrayList<>();
+        Optional<Value> value = operator == Operator.IS_NULL || operator == Operator.NOT_NULL
+                ? Optional.empty()
+                : valueOf(entry.property(), raw, operator == Operator.IN, violations);
+        if (!violations.isEmpty()) {
+            throw new InvalidFilterException(violations.stream()
+                    .map(violation -> FilterProblem.positionless(violation.message()))
+                    .toList());
+        }
+        return switch (entry) {
+            case QueryFieldRegistry.Direct direct ->
+                new CriterionTree.Leaf(new Criterion(direct.property().iri(), operator, value));
+            case QueryFieldRegistry.Via via -> treeOf(paths.resolve(scope, schema, via, operator, value));
+        };
+    }
+
+    /**
+     * @return the criteria as one leaf, or as an AND of leaves when a path resolves to more than one
+     */
+    private static CriterionTree treeOf(List<Criterion> criteria) {
+        if (criteria.size() == 1) {
+            return new CriterionTree.Leaf(criteria.get(0));
+        }
+        return new CriterionTree.And(
+                criteria.stream().<CriterionTree>map(CriterionTree.Leaf::new).toList());
+    }
+
+    /**
+     * @return the value a condition carries, coerced element by element when it is a JSON array; a scalar under {@code
+     *     is in} becomes a one-element list
+     */
+    private Optional<Value> valueOf(PropertyDefinition property, JsonNode raw, boolean in, List<Violation> violations) {
+        if (raw == null) {
+            return Optional.empty();
+        }
+        if (raw.isArray()) {
+            List<Value> values = new ArrayList<>();
+            for (JsonNode element : raw) {
+                coerceFilterScalar(property, element.asText(), violations).ifPresent(values::add);
+            }
+            return violations.isEmpty() ? Optional.of(Value.list(values)) : Optional.empty();
+        }
+        Optional<Value> scalar = coerceFilterScalar(property, raw.asText(), violations);
+        return in ? scalar.map(single -> Value.list(List.of(single))) : scalar;
+    }
+
+    /**
+     * @return the test an {@code any} expansion applies to each field: whether the value coerces to the field's datatype
+     */
+    private FilterExpressionService.ValueFit valueFit() {
+        return (entry, value) -> fits(entry.property(), value);
+    }
+
+    private boolean fits(PropertyDefinition property, JsonNode value) {
+        if (value.isNull()) {
+            return true;
+        }
+        if (value.isArray()) {
+            for (JsonNode element : value) {
+                if (coerceFilterScalar(property, element.asText(), new ArrayList<>())
+                        .isEmpty()) {
+                    return false;
+                }
+            }
+            return true;
+        }
+        return coerceFilterScalar(property, value.asText(), new ArrayList<>()).isPresent();
     }
 
     private Optional<Value> buildCriterionValue(

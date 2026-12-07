@@ -94,6 +94,10 @@
       <groupId>org.sequeless</groupId>
       <artifactId>query-spring-boot-autoconfig</artifactId>
     </dependency>
+    <dependency>
+      <groupId>org.sequeless</groupId>
+      <artifactId>filter-core</artifactId>
+    </dependency>
 
     <!--
       Spec 18 U12b: the Jena wiring (JenaOntologyAutoConfiguration, ShaclValidationAutoConfiguration, their descriptors and

@@ -11,6 +11,7 @@ import org.sequeless.app.admin.OntologyAdministration;
 import org.sequeless.app.admin.WhoAmI;
 import org.sequeless.app.query.DefaultObjectQueryService;
 import org.sequeless.app.query.ObjectQueryService;
+import org.sequeless.app.query.filter.FilterValueSource;
 import org.sequeless.expression.api.ExpressionPort;
 import org.sequeless.ontology.automation.spi.AutomationSource;
 import org.sequeless.ontology.behaviour.spi.BehaviourSource;
@@ -209,9 +210,17 @@ public class CoreConfiguration {
             @Lazy AuthorizationPort authorizationPort,
             @Lazy ReadPort readPort,
             @Lazy BrowsePort browsePort,
-            DerivationPlanner derivationPlanner) {
+            DerivationPlanner derivationPlanner,
+            ObjectProvider<FilterValueSource> valueSource) {
+        // The value source is resolved at completion time, not here: its bean may depend on this service.
         return new DefaultObjectQueryService(
-                schemaSource, behaviourSource, authorizationPort, readPort, browsePort, derivationPlanner);
+                schemaSource,
+                behaviourSource,
+                authorizationPort,
+                readPort,
+                browsePort,
+                derivationPlanner,
+                () -> valueSource.getIfAvailable(() -> FilterValueSource.NONE));
     }
 
     /**
