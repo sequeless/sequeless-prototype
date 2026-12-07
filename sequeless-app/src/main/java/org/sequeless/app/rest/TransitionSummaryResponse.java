@@ -9,15 +9,9 @@ import java.util.List;
  * available}, since availability is per-object, not per-type).
  *
  * <p>{@code trigger}/{@code after}/{@code signalName}/{@code watch} render {@code
- * org.sequeless.ontology.behaviour.api.Transition#trigger()}. {@code
- * org.sequeless.app.rest.TypeResponseMapper#toStateMachineResponse} currently only ever maps
- * transitions whose {@code trigger().kind()} is {@code USER_ACTION} into a {@link
- * StateMachineResponse} — {@code GET /types/{nameOrIri}}'s state-machine descriptor lists only
- * user-actionable transitions, mirroring {@code GET .../transitions}' own {@code USER_ACTION}-only
- * filtering — so {@code after}/{@code signalName}/{@code watch} are always {@code null}/empty on
- * that specific response today. These fields exist for wire-format completeness against {@code
- * docs/architecture/sq-vocabulary.md}'s documented trigger shape, for a future caller that renders
- * every transition regardless of trigger kind.
+ * org.sequeless.ontology.behaviour.api.Transition#trigger()}, and {@code
+ * org.sequeless.app.rest.TypeResponseMapper} maps every transition of every trigger kind into a
+ * {@link StateMachineResponse}, so the descriptor is the complete state machine.
  *
  * @param name the transition's name
  * @param from the short name of the state this transition departs from
@@ -35,6 +29,12 @@ import java.util.List;
  *     transition watches ({@code sq:watch}); empty (not {@code null}) for every other trigger kind,
  *     and also empty for a "watch self only" {@code ON_CHANGE} trigger with no {@code sq:watch}
  *     values
+ * @param guard the raw Expression text of the guard ({@code sq:guard}), or {@code null} when the
+ *     transition declares none; {@code hasGuard} is equivalent to {@code guard != null}
+ * @param guardMessage the text shown when the guard fails ({@code sq:guardMessage}), or {@code
+ *     null} when none is declared; never the generic fallback
+ * @param actions the Side effects ({@code sq:action}) in the order the Ontology declares them; an
+ *     empty list, never {@code null}, when the transition has none
  */
 public record TransitionSummaryResponse(
         String name,
@@ -44,4 +44,7 @@ public record TransitionSummaryResponse(
         String trigger,
         String after,
         String signalName,
-        List<String> watch) {}
+        List<String> watch,
+        String guard,
+        String guardMessage,
+        List<ActionResponse> actions) {}

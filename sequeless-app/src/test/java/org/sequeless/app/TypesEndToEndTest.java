@@ -186,6 +186,56 @@ class TypesEndToEndTest extends PostgresTestcontainersSupport {
     }
 
     /**
+     * {@code activate} carries its raw guard, its guard message and its two Side effects in
+     * {@code reference.ttl} order: a {@code CREATE_OBJECT} with one assignment, then a {@code
+     * WEBHOOK} whose URL and body come back unrendered, as Templates.
+     */
+    @Test
+    void projectActivateShowsGuardMessageAndActions() throws Exception {
+        JsonNode activate = findTransition(
+                fetchAsJson("/api/types/Project").get("stateMachine").get("transitions"), "activate");
+
+        assertThat(activate.get("hasGuard").asBoolean()).isTrue();
+        assertThat(activate.get("guard").asText()).isEqualTo("self.owner != null");
+        assertThat(activate.get("guardMessage").asText())
+                .isEqualTo("Project must have an owner before it can be activated");
+
+        JsonNode actions = activate.get("actions");
+        assertThat(actions).hasSize(2);
+
+        JsonNode createObject = actions.get(0);
+        assertThat(createObject.get("kind").asText()).isEqualTo("CREATE_OBJECT");
+        assertThat(createObject.get("type").asText()).isEqualTo("Task");
+        JsonNode assignments = createObject.get("properties");
+        assertThat(assignments).hasSize(1);
+        assertThat(assignments.get(0).get("property").asText()).isEqualTo("title");
+        assertThat(assignments.get(0).get("value").isNull()).isTrue();
+        assertThat(assignments.get(0).get("expression").asText()).isEqualTo("'Kickoff: ' + self.title");
+
+        JsonNode webhook = actions.get(1);
+        assertThat(webhook.get("kind").asText()).isEqualTo("WEBHOOK");
+        assertThat(webhook.get("url").asText()).isEqualTo("https://example.org/hooks/project-activated");
+        assertThat(webhook.get("method").asText()).isEqualTo("POST");
+        assertThat(webhook.get("body").asText()).isEqualTo("{\"project\": \"${self.title}\"}");
+    }
+
+    /**
+     * {@code hold} has no guard, so {@code guard} and {@code guardMessage} are JSON {@code null} and
+     * {@code actions} is an empty array, never omitted.
+     */
+    @Test
+    void projectHoldHasNoGuardAndNoActions() throws Exception {
+        JsonNode hold = findTransition(
+                fetchAsJson("/api/types/Project").get("stateMachine").get("transitions"), "hold");
+
+        assertThat(hold.get("hasGuard").asBoolean()).isFalse();
+        assertThat(hold.get("guard").isNull()).isTrue();
+        assertThat(hold.get("guardMessage").isNull()).isTrue();
+        assertThat(hold.get("actions").isArray()).isTrue();
+        assertThat(hold.get("actions")).isEmpty();
+    }
+
+    /**
      * Each automated transition renders its trigger-specific fields exactly as {@code
      * reference.ttl} declares them, and a {@code USER_ACTION} transition renders none of them — the
      * wire shape {@code TransitionSummaryResponse} documents against {@code
