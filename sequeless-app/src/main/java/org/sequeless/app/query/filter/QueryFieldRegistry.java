@@ -7,17 +7,23 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.sequeless.app.query.PropertyOperators;
+import org.sequeless.app.query.StateNames;
 import org.sequeless.filter.api.FieldDefinition;
 import org.sequeless.filter.api.FieldRegistry;
 import org.sequeless.filter.api.FieldRegistrySpec;
 import org.sequeless.ontology.behaviour.api.Behaviour;
+import org.sequeless.ontology.behaviour.api.StateMachineDefinition;
 import org.sequeless.ontology.schema.api.AttributeDefinition;
+import org.sequeless.ontology.schema.api.Cardinality;
+import org.sequeless.ontology.schema.api.Datatype;
+import org.sequeless.ontology.schema.api.DisplayHints;
 import org.sequeless.ontology.schema.api.PropertyDefinition;
 import org.sequeless.ontology.schema.api.RelationshipDefinition;
 import org.sequeless.ontology.schema.api.Schema;
 import org.sequeless.ontology.schema.api.TypeDefinition;
 import org.sequeless.spi.object.TypeRef;
 import org.sequeless.store.core.validation.TypeHierarchy;
+import org.sequeless.store.spi.Operator;
 
 /**
  * The fields a filter-language expression of one type may name: its own filterable properties (a direct field) and,
@@ -28,6 +34,30 @@ import org.sequeless.store.core.validation.TypeHierarchy;
  * #fields()}) and the {@code any} expansion ({@link #anyFields()}, direct non-relationship fields only).
  */
 public final class QueryFieldRegistry {
+
+    /**
+     * The shape the state field takes in the registry: a string, typed like a string attribute so the shared shape code
+     * reads it. Its values are state names, which {@link State} converts itself.
+     */
+    private static final AttributeDefinition STATE_PROPERTY = new AttributeDefinition(
+            StateNames.STATE_KEY,
+            StateNames.FIELD_NAME,
+            Cardinality.atMost(1),
+            false,
+            false,
+            false,
+            false,
+            false,
+            DisplayHints.none(),
+            Datatype.STRING);
+
+    /** The operators a state field permits, in the order the filter language lists them. */
+    private static final List<String> STATE_OPERATORS = List.of(
+            FilterOperators.filterName(Operator.EQ),
+            FilterOperators.filterName(Operator.NE),
+            FilterOperators.filterName(Operator.IN),
+            FilterOperators.filterName(Operator.NOT_NULL),
+            FilterOperators.filterName(Operator.IS_NULL));
 
     private final Map<String, Entry> byPath;
     private final Map<String, List<String>> permittedByPath;
@@ -77,6 +107,12 @@ public final class QueryFieldRegistry {
             }
             byPath.put(name, new Direct(name, property));
             permitted.put(name, permittedOperators(property, behaviour));
+        }
+        // A real property named state wins over the state field.
+        Optional<StateMachineDefinition> machine = StateNames.machineOf(behaviour, typeIri);
+        if (machine.isPresent() && !declaresStateName(schema, typeIri)) {
+            byPath.put(StateNames.FIELD_NAME, new State(machine.get()));
+            permitted.put(StateNames.FIELD_NAME, STATE_OPERATORS);
         }
         List<Direct> relationships = byPath.values().stream()
                 .filter(Direct.class::isInstance)
@@ -138,7 +174,7 @@ public final class QueryFieldRegistry {
     /**
      * One field of the registry.
      */
-    public sealed interface Entry permits Direct, Via {
+    public sealed interface Entry permits Direct, Via, State {
 
         /**
          * @return the field's path, as a filter names it
@@ -186,6 +222,46 @@ public final class QueryFieldRegistry {
         public PropertyDefinition property() {
             return target;
         }
+    }
+
+    /**
+     * The state field of a type that has a state machine. Its values are state names: a filter converts each name to a
+     * state IRI, and completion offers the names. It is not offered through a one-hop path.
+     *
+     * @param machine the state machine of the browsed type; must not be {@code null}
+     */
+    public record State(StateMachineDefinition machine) implements Entry {
+
+        @Override
+        public String path() {
+            return StateNames.FIELD_NAME;
+        }
+
+        @Override
+        public PropertyDefinition property() {
+            return STATE_PROPERTY;
+        }
+
+        @Override
+        public List<String> fixedValues() {
+            return StateNames.names(machine);
+        }
+    }
+
+    /**
+     * @return whether the type or a subtype declares a property named {@code state}, filterable or not; such a property
+     *     takes the name, so the state field is not offered
+     */
+    private static boolean declaresStateName(Schema schema, String typeIri) {
+        for (TypeRef typeRef : TypeHierarchy.typeAndSubtypes(schema, typeIri)) {
+            TypeDefinition type = schema.type(typeRef.iri()).orElseThrow();
+            for (PropertyDefinition property : type.properties()) {
+                if (StateNames.isStateField(shortName(property.iri()))) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private static List<PropertyDefinition> filterableProperties(Schema schema, Behaviour behaviour, String typeIri) {

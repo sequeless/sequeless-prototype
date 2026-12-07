@@ -3,7 +3,10 @@ package org.sequeless.app.query;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -33,6 +36,7 @@ import org.sequeless.kernel.values.ObjectNotFoundException;
 import org.sequeless.kernel.values.Value;
 import org.sequeless.ontology.behaviour.api.Behaviour;
 import org.sequeless.ontology.behaviour.api.DerivationRule;
+import org.sequeless.ontology.behaviour.api.StateMachineDefinition;
 import org.sequeless.ontology.behaviour.spi.BehaviourSource;
 import org.sequeless.ontology.schema.api.AttributeDefinition;
 import org.sequeless.ontology.schema.api.PropertyDefinition;
@@ -44,6 +48,7 @@ import org.sequeless.spi.object.TypeRef;
 import org.sequeless.spi.query.BrowsePort;
 import org.sequeless.spi.query.CriterionTree;
 import org.sequeless.spi.query.Direction;
+import org.sequeless.spi.query.FacetBucket;
 import org.sequeless.spi.query.ObjectView;
 import org.sequeless.spi.query.Query;
 import org.sequeless.spi.query.QueryResult;
@@ -86,6 +91,10 @@ public final class DefaultObjectQueryService implements ObjectQueryService {
     private final FilterExpressionService filters = new FilterExpressionService(operators);
     private final FilterCompletionService completions = new FilterCompletionService(operators);
     private final PathResolver paths;
+    private static final String STATE_KEY = StateNames.STATE_KEY;
+    /** The operators the state field permits: the five the filter language offers for it. */
+    private static final Set<Operator> STATE_OPERATORS =
+            EnumSet.of(Operator.EQ, Operator.NE, Operator.IN, Operator.IS_NULL, Operator.NOT_NULL);
 
     /**
      * Builds the service, which suggests no filter values.
@@ -185,12 +194,13 @@ public final class DefaultObjectQueryService implements ObjectQueryService {
         filter.ifPresent(node -> checkValues(node, registry));
 
         Map<String, PropertyDefinition> propertyIndex = propertyIndex(schema, resolved.iri());
+        Optional<StateMachineDefinition> machine = StateNames.machineOf(behaviour, resolved.iri());
         List<Violation> violations = new ArrayList<>();
         List<PathCondition> pending = new ArrayList<>();
         List<Criterion> criteria =
-                buildCriteria(query.filters(), behaviour, propertyIndex, registry, violations, pending);
-        List<Sort> sorts = buildSorts(query.sorts(), behaviour, propertyIndex, violations);
-        List<String> facetIris = buildFacets(query.facets(), behaviour, propertyIndex, violations);
+                buildCriteria(query.filters(), behaviour, propertyIndex, machine, registry, violations, pending);
+        List<Sort> sorts = buildSorts(query.sorts(), behaviour, propertyIndex, machine, violations);
+        List<String> facetIris = buildFacets(query.facets(), behaviour, propertyIndex, machine, violations);
         if (!violations.isEmpty()) {
             throw new InvalidQueryException(violations);
         }
@@ -218,7 +228,7 @@ public final class DefaultObjectQueryService implements ObjectQueryService {
         List<ObjectView> derived = derivationPlanner.apply(scope, schema, behaviour, resolved, stored).stream()
                 .map(ObjectViewMapper::toView)
                 .toList();
-        return new QueryResult(derived, result.total(), result.facets());
+        return new QueryResult(derived, result.total(), nameStateFacet(result.facets(), machine));
     }
 
     @Override
@@ -320,11 +330,17 @@ public final class DefaultObjectQueryService implements ObjectQueryService {
             List<BrowseQuery.Filter> filters,
             Behaviour behaviour,
             Map<String, PropertyDefinition> index,
+            Optional<StateMachineDefinition> machine,
             QueryFieldRegistry registry,
             List<Violation> violations,
             List<PathCondition> pending) {
         List<Criterion> criteria = new ArrayList<>();
         for (BrowseQuery.Filter filter : filters) {
+            Optional<StateMachineDefinition> state = stateMachineFor(filter.property(), index, machine);
+            if (state.isPresent()) {
+                stateCriterion(filter, state.get(), violations).ifPresent(criteria::add);
+                continue;
+            }
             Optional<QueryFieldRegistry.Via> via = pathField(filter.property(), registry);
             if (via.isPresent()) {
                 pathCondition(via.get(), filter, violations, pending);
@@ -425,7 +441,7 @@ public final class DefaultObjectQueryService implements ObjectQueryService {
                 JsonNode raw = field.value();
                 Optional<Operator> operator = FilterOperators.fromFilterName(field.op(), raw != null && raw.isNull());
                 if (operator.isPresent() && operator.get() != Operator.IS_NULL && operator.get() != Operator.NOT_NULL) {
-                    valueOf(entry.property(), raw, operator.get() == Operator.IN, violations);
+                    entryValue(entry, raw, operator.get() == Operator.IN, violations);
                 }
             });
         } else if (node instanceof AndFilter and) {
@@ -490,7 +506,7 @@ public final class DefaultObjectQueryService implements ObjectQueryService {
         List<Violation> violations = new ArrayList<>();
         Optional<Value> value = operator == Operator.IS_NULL || operator == Operator.NOT_NULL
                 ? Optional.empty()
-                : valueOf(entry.property(), raw, operator == Operator.IN, violations);
+                : entryValue(entry, raw, operator == Operator.IN, violations);
         if (!violations.isEmpty()) {
             throw new InvalidFilterException(violations.stream()
                     .map(violation -> FilterProblem.positionless(violation.message()))
@@ -499,6 +515,7 @@ public final class DefaultObjectQueryService implements ObjectQueryService {
         return switch (entry) {
             case QueryFieldRegistry.Direct direct ->
                 new CriterionTree.Leaf(new Criterion(direct.property().iri(), operator, value));
+            case QueryFieldRegistry.State state -> new CriterionTree.Leaf(new Criterion(STATE_KEY, operator, value));
             case QueryFieldRegistry.Via via -> treeOf(paths.resolve(scope, schema, via, operator, value));
         };
     }
@@ -637,13 +654,147 @@ public final class DefaultObjectQueryService implements ObjectQueryService {
         return Optional.of(result.value());
     }
 
+    /**
+     * @return the value a condition on a registry entry carries: a state name becomes its state IRI, and any other value
+     *     is coerced to its property's datatype
+     */
+    private Optional<Value> entryValue(
+            QueryFieldRegistry.Entry entry, JsonNode raw, boolean in, List<Violation> violations) {
+        if (entry instanceof QueryFieldRegistry.State state) {
+            return stateValueFromJson(state.machine(), raw, in, violations);
+        }
+        return valueOf(entry.property(), raw, in, violations);
+    }
+
+    /**
+     * @return the state value a filter-text leaf carries: one IRI, or a list for {@code is in} and for a JSON array
+     */
+    private static Optional<Value> stateValueFromJson(
+            StateMachineDefinition machine, JsonNode raw, boolean in, List<Violation> violations) {
+        if (raw == null) {
+            return Optional.empty();
+        }
+        if (raw.isArray()) {
+            List<String> tokens = new ArrayList<>();
+            raw.forEach(element -> tokens.add(element.asText()));
+            return stateValue(machine, tokens, true, violations);
+        }
+        return stateValue(machine, List.of(raw.asText()), in, violations);
+    }
+
+    /**
+     * @return the state value a flat {@code filter[state][op]} parameter carries: a comma-separated list for {@code in}
+     */
+    private static Optional<Value> stateValueFromText(
+            StateMachineDefinition machine, Operator operator, Optional<String> rawValue, List<Violation> violations) {
+        if (operator == Operator.IS_NULL || operator == Operator.NOT_NULL) {
+            return Optional.empty();
+        }
+        if (rawValue.isEmpty()) {
+            violations.add(new Violation(StateNames.FIELD_NAME, "value required for operator " + operator));
+            return Optional.empty();
+        }
+        if (operator != Operator.IN) {
+            return stateValue(machine, List.of(rawValue.get()), false, violations);
+        }
+        List<String> tokens =
+                Arrays.stream(rawValue.get().split(",", -1)).map(String::trim).toList();
+        if (tokens.stream().anyMatch(String::isEmpty)) {
+            violations.add(new Violation(StateNames.FIELD_NAME, "IN operator candidate value must not be blank"));
+            return Optional.empty();
+        }
+        return stateValue(machine, tokens, true, violations);
+    }
+
+    /**
+     * Resolves each state token to its state IRI. The value is empty when any token names no state; the violations say
+     * which tokens did not.
+     */
+    private static Optional<Value> stateValue(
+            StateMachineDefinition machine, List<String> tokens, boolean asList, List<Violation> violations) {
+        List<Value> values = new ArrayList<>();
+        for (String token : tokens) {
+            Optional<String> iri = StateNames.iriOf(machine, token);
+            if (iri.isPresent()) {
+                values.add(Value.text(iri.get()));
+            } else {
+                violations.add(new Violation(StateNames.FIELD_NAME, "Unknown state '" + token + "'"));
+            }
+        }
+        if (values.size() != tokens.size()) {
+            return Optional.empty();
+        }
+        return asList ? Optional.of(Value.list(values)) : Optional.of(values.get(0));
+    }
+
+    /**
+     * Checks one flat {@code filter[state][op]} parameter of a type with a state machine.
+     *
+     * @return the criterion on the state key, or empty when a problem was recorded
+     */
+    private static Optional<Criterion> stateCriterion(
+            BrowseQuery.Filter filter, StateMachineDefinition machine, List<Violation> violations) {
+        Optional<Operator> operator = parseOperatorToken(filter.operator());
+        if (operator.isEmpty()) {
+            violations.add(new Violation(filter.property(), "Unknown filter operator '" + filter.operator() + "'"));
+            return Optional.empty();
+        }
+        if (!STATE_OPERATORS.contains(operator.get())) {
+            violations.add(new Violation(
+                    StateNames.FIELD_NAME,
+                    "Operator '" + filter.operator() + "' is not applicable to property 'state'"));
+            return Optional.empty();
+        }
+        int before = violations.size();
+        Optional<Value> value = stateValueFromText(machine, operator.get(), filter.rawValue(), violations);
+        if (violations.size() > before) {
+            return Optional.empty();
+        }
+        return Optional.of(new Criterion(STATE_KEY, operator.get(), value));
+    }
+
+    /**
+     * @return the state machine when {@code name} is the state field and no property of the browsed type has that name,
+     *     otherwise empty
+     */
+    private static Optional<StateMachineDefinition> stateMachineFor(
+            String name, Map<String, PropertyDefinition> index, Optional<StateMachineDefinition> machine) {
+        return StateNames.isStateField(name) && !index.containsKey(name) ? machine : Optional.empty();
+    }
+
+    /**
+     * Renames the state facet from its key to the field name, with state names and labels, when the browse asked for it.
+     */
+    private static Map<String, List<FacetBucket>> nameStateFacet(
+            Map<String, List<FacetBucket>> facets, Optional<StateMachineDefinition> machine) {
+        List<FacetBucket> buckets = facets.get(STATE_KEY);
+        if (buckets == null || machine.isEmpty()) {
+            return facets;
+        }
+        Map<String, List<FacetBucket>> named = new LinkedHashMap<>(facets);
+        named.remove(STATE_KEY);
+        named.put(StateNames.FIELD_NAME, StateNames.toBuckets(machine.get(), buckets));
+        return named;
+    }
+
     private List<Sort> buildSorts(
             List<BrowseQuery.SortKey> sortKeys,
             Behaviour behaviour,
             Map<String, PropertyDefinition> index,
+            Optional<StateMachineDefinition> machine,
             List<Violation> violations) {
         List<Sort> sorts = new ArrayList<>();
         for (BrowseQuery.SortKey sortKey : sortKeys) {
+            if (stateMachineFor(sortKey.property(), index, machine).isPresent()) {
+                Optional<Direction> stateDirection = parseDirectionToken(sortKey.direction());
+                if (stateDirection.isEmpty()) {
+                    violations.add(
+                            new Violation(sortKey.property(), "Unknown sort direction '" + sortKey.direction() + "'"));
+                } else {
+                    sorts.add(new Sort(STATE_KEY, stateDirection.get()));
+                }
+                continue;
+            }
             PropertyDefinition property =
                     resolveQueryableProperty(sortKey.property(), behaviour, index, violations, "sort");
             if (property == null) {
@@ -664,9 +815,14 @@ public final class DefaultObjectQueryService implements ObjectQueryService {
             List<String> facets,
             Behaviour behaviour,
             Map<String, PropertyDefinition> index,
+            Optional<StateMachineDefinition> machine,
             List<Violation> violations) {
         List<String> facetIris = new ArrayList<>();
         for (String nameOrIri : facets) {
+            if (stateMachineFor(nameOrIri, index, machine).isPresent()) {
+                facetIris.add(STATE_KEY);
+                continue;
+            }
             PropertyDefinition property = resolveQueryableProperty(nameOrIri, behaviour, index, violations, "facet");
             if (property == null) {
                 continue;

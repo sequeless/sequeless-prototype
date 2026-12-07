@@ -357,6 +357,7 @@ public final class FilterCompletionService {
     private static String detailOf(QueryFieldRegistry.Entry entry) {
         return switch (entry) {
             case QueryFieldRegistry.Via via -> "via " + via.relationship().label();
+            case QueryFieldRegistry.State state -> "lifecycle state";
             case QueryFieldRegistry.Direct direct ->
                 switch (direct.property()) {
                     case RelationshipDefinition relationship ->
