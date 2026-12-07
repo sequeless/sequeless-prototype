@@ -29,6 +29,7 @@ export class App {
     { path: '/objects', label: 'Objects', icon: 'view_list' },
     { path: '/ontology', label: 'Ontology', icon: 'schema' },
     { path: '/automation', label: 'Automation', icon: 'bolt' },
+    { path: '/design-system', label: 'Design system', icon: 'palette' },
   ];
 
   /** The themes, the current one and where the choice is kept. */

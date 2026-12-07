@@ -27,6 +27,10 @@ export const routes: Routes = [
     },
   },
   {
+    path: "design-system",
+    loadComponent: () => import("@sequeless/ui-kit/design-system").then((m) => m.SqDesignSystemPage),
+  },
+  {
     path: "automation",
     loadChildren: () => import("@sequeless/automation").then((m) => m.automationRoutes),
   },
