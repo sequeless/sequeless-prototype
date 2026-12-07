@@ -1,8 +1,7 @@
-import { Component, inject, signal, OnInit } from '@angular/core';
+import { Component, computed, inject, signal, OnInit } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormGroup } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   ApiError,
   CreateObjectRequest,
@@ -10,24 +9,40 @@ import {
   TypeDetailResponse,
   TypesClient,
 } from '@sequeless/core-api';
-import { SqProblemBanner } from '@sequeless/ui-kit';
+import { SqCrumb, SqPageHeader, SqProblemBanner } from '@sequeless/ui-kit';
 import { firstValueFrom } from 'rxjs';
 
+import { applyViolations } from '../detail/apply-violations';
 import { buildObjectForm, formToProperties, SqObjectForm } from '../detail/object-form';
 
-/** Creates one object of the routed type from the same dynamic form the detail view uses. */
+/**
+ * Creates one object of the routed type from the same form the detail view uses. The form is not
+ * checked here: the server decides, and its violations show on the fields they name.
+ */
 @Component({
   selector: 'sq-object-create',
-  imports: [MatButtonModule, SqObjectForm, SqProblemBanner],
+  imports: [RouterLink, SqObjectForm, SqPageHeader, SqProblemBanner],
   template: `
-    @if (type(); as type) {
-      <h2>New {{ typeName() }}</h2>
-      <sq-object-form [type]="type" [form]="form()" />
-      <button mat-raised-button type="button" (click)="save()">Create</button>
-    }
+    <sq-page-header [title]="'New ' + (type()?.label ?? typeName())" [crumbs]="crumbs()" lead="Fill in what you know. Fields marked * need a value before it can be created." />
     @if (error(); as error) {
       <sq-problem-banner [problems]="error" />
     }
+    @if (type(); as type) {
+      <form class="sq-card panel" novalidate (submit)="$event.preventDefault(); save()">
+        <sq-object-form [type]="type" [form]="form()" />
+        <div class="sq-form-actions">
+          <button type="submit" class="sq-btn primary" data-action="create">Create</button>
+          <a class="sq-btn" data-action="cancel" [routerLink]="['/objects', typeName()]">Cancel</a>
+        </div>
+      </form>
+    } @else if (!error()) {
+      <p class="sq-hint">Loading…</p>
+    }
+  `,
+  styles: `
+    :host { display: block; min-width: 0; padding-bottom: 48px; }
+    .panel { max-width: 752px; }
+    .sq-form-actions { margin-top: 16px; }
   `,
 })
 export class SqObjectCreate implements OnInit {
@@ -42,11 +57,20 @@ export class SqObjectCreate implements OnInit {
   readonly type = signal<TypeDetailResponse | null>(null);
   readonly form = signal<FormGroup>(new FormGroup({}));
   readonly error = signal<ApiError | null>(null);
+  protected readonly crumbs = computed<SqCrumb[]>(() => [
+    { label: 'Objects', link: ['/objects'] },
+    { label: this.type()?.label ?? this.typeName(), link: ['/objects', this.typeName()] },
+    { label: 'New' },
+  ]);
 
   async ngOnInit(): Promise<void> {
-    const type = await firstValueFrom(this.types.describe(this.typeName()));
-    this.type.set(type);
-    this.form.set(buildObjectForm(type));
+    try {
+      const type = await firstValueFrom(this.types.describe(this.typeName()));
+      this.type.set(type);
+      this.form.set(buildObjectForm(type));
+    } catch (err) {
+      this.error.set(err as ApiError);
+    }
   }
 
   async save(): Promise<void> {
@@ -55,7 +79,9 @@ export class SqObjectCreate implements OnInit {
       return;
     }
     const form = this.form();
+    form.markAllAsTouched();
     const body: CreateObjectRequest = { properties: formToProperties(type, form) };
+    this.error.set(null);
     try {
       const created = await firstValueFrom(this.objects.create(this.typeName(), body));
       await this.router.navigate(['/objects', this.typeName(), created.id]);
@@ -63,15 +89,7 @@ export class SqObjectCreate implements OnInit {
       const error = err as ApiError;
       this.error.set(error);
       if (error.status === 400) {
-        this.markViolations(form, error);
-      }
-    }
-  }
-
-  private markViolations(form: FormGroup, error: ApiError): void {
-    for (const violation of error.violations) {
-      if (violation.property !== null) {
-        form.get(violation.property)?.setErrors({ server: violation.message });
+        applyViolations(form, error);
       }
     }
   }

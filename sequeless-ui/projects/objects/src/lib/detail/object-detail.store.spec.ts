@@ -1,20 +1,20 @@
 /*
- * Contract under test ([OBJ-STORE], lib/detail/object-detail.store.ts): ObjectDetailStore is an
- * `@Injectable()` provided at the `SqObjectDetail` component level, wrapping TypesClient.describe
- * and ObjectsClient.get behind three signals: `type`, `object` and `error`.
+ * Contract under test ([OBJ-STORE], lib/detail/object-detail.store.ts). ObjectDetailStore is an
+ * `@Injectable()` provided at the `SqObjectDetail` component level.
+ * It wraps TypesClient.describe and ObjectsClient.get behind three signals: `type`, `object` and `error`.
  *
  * `load(typeName, id)` calls `TypesClient.describe(typeName)` and `ObjectsClient.get(typeName,
  * id)`, setting `type` and `object` from the results. `refetch()` calls `ObjectsClient.get` again
  * for the type/id passed to the most recent `load()` and updates `object`, without touching
  * `type`. `set(object)` replaces `object` directly, bypassing the client. A failing `get` (either
  * from `load` or `refetch`) sets `error` to the rejected `ApiError` and leaves `object` as it was
- * before the call.
+ * before the call. `derived` starts empty and every `load` empties it again.
  */
 import { TestBed } from '@angular/core/testing';
 import type { ApiError, BusinessObjectResponse, TypeDetailResponse } from '@sequeless/core-api';
 import { ObjectsClient, TypesClient } from '@sequeless/core-api';
 import { PROJECT_TYPE_DETAIL } from '@sequeless/testing';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 
 import { ObjectDetailStore } from './object-detail.store';
 
@@ -102,6 +102,16 @@ describe('ObjectDetailStore', () => {
       expect(store.type()).toEqual(TYPE_DETAIL);
     });
 
+    it('derived starts empty and resets on load', async () => {
+      const { store } = setup();
+      expect(store.derived()).toEqual({});
+      store.derived.set({ owner: [{ id: 'p-1', type: 'Person', label: 'Ada' }] });
+
+      await store.load(TYPE_NAME, OBJECT_ID);
+
+      expect(store.derived()).toEqual({});
+    });
+
     it('sets object from ObjectsClient.get', async () => {
       const { store } = setup();
 
@@ -126,6 +136,29 @@ describe('ObjectDetailStore', () => {
       expect(store.error()).toEqual(API_ERROR);
       expect(store.object()).toBeNull();
     });
+
+    it('keeps the newest load when an earlier load answers last', async () => {
+      const { store, describe_, get } = setup();
+      const OTHER_ID = '7c1d2e3f-0000-4000-8000-000000000002';
+      const staleType = new Subject<TypeDetailResponse>();
+      const staleObject = new Subject<BusinessObjectResponse>();
+      const currentType = new Subject<TypeDetailResponse>();
+      const currentObject = new Subject<BusinessObjectResponse>();
+      describe_.mockReturnValueOnce(staleType).mockReturnValueOnce(currentType);
+      get.mockReturnValueOnce(staleObject).mockReturnValueOnce(currentObject);
+
+      const first = store.load(TYPE_NAME, OBJECT_ID);
+      const second = store.load(TYPE_NAME, OTHER_ID);
+      currentType.next(TYPE_DETAIL);
+      currentObject.next({ ...objectBody(1, 'Beta'), id: OTHER_ID });
+      await second;
+      staleType.next({ ...TYPE_DETAIL, label: 'Stale' });
+      staleObject.next(objectBody(1, 'Alpha'));
+      await first;
+
+      expect(store.type()).toEqual(TYPE_DETAIL);
+      expect(store.object()).toEqual({ ...objectBody(1, 'Beta'), id: OTHER_ID });
+    });
   });
 
   describe('refetch', () => {
@@ -149,6 +182,27 @@ describe('ObjectDetailStore', () => {
 
       expect(store.object()).toEqual(objectBody(2, 'Renamed'));
       expect(result).toEqual(objectBody(2, 'Renamed'));
+    });
+
+    it('a refetch that answers after a newer load keeps the newer object', async () => {
+      const { store, describe_, get } = setup();
+      const OTHER_ID = '7c1d2e3f-0000-4000-8000-000000000002';
+      await store.load(TYPE_NAME, OBJECT_ID);
+      const refetchAnswer = new Subject<BusinessObjectResponse>();
+      const currentType = new Subject<TypeDetailResponse>();
+      const currentObject = new Subject<BusinessObjectResponse>();
+      get.mockReturnValueOnce(refetchAnswer).mockReturnValueOnce(currentObject);
+      describe_.mockReturnValueOnce(currentType);
+
+      const refetch = store.refetch();
+      const second = store.load(TYPE_NAME, OTHER_ID);
+      currentType.next(TYPE_DETAIL);
+      currentObject.next({ ...objectBody(1, 'Beta'), id: OTHER_ID });
+      await second;
+      refetchAnswer.next(objectBody(2, 'Alpha'));
+      await refetch;
+
+      expect(store.object()).toEqual({ ...objectBody(1, 'Beta'), id: OTHER_ID });
     });
 
     it('does not change type', async () => {
