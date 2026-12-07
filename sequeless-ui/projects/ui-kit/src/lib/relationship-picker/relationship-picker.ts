@@ -1,11 +1,11 @@
 /**
- * `SqRelationshipPicker` (selector `sq-relationship-picker`) renders a Material
- * autocomplete + chip grid for a single relationship `PropertyResponse`.
+ * `SqRelationshipPicker` (selector `sq-relationship-picker`) is one relationship field on `sq-field`: the chosen
+ * objects as chips, a native search box, and a listbox of the matches for what is typed.
  *
- * Cardinality (via `isRepeatable` in `../util/validators`) decides the shape:
- * a single-valued relationship holds the bare target id string in the
- * `FormControl`; a repeatable one holds a `string[]`. Option/chip labels are
- * resolved with `pickLabel` from `../util/labels`, falling back to the raw id.
+ * Cardinality (via `isRepeatable` in `../util/validators`) decides the shape: a single-valued relationship holds the
+ * bare target id string in the `FormControl`; a repeatable one holds a `string[]`. Option labels are resolved with
+ * `pickLabel` from `../util/labels`. A chip shows the label of the chosen option, or else the label `lookup.labelFor`
+ * gives for the id (asked once per id); until that answer comes, or without a `labelFor`, it shows the id.
  */
 import {
   ChangeDetectionStrategy,
@@ -17,13 +17,11 @@ import {
   inject,
   input,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import type { FormControl } from '@angular/forms';
-import { MatAutocompleteModule, MatOption } from '@angular/material/autocomplete';
-import { MatChipsModule } from '@angular/material/chips';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
+import { SqField } from '../components/field';
 import {
   type BusinessObjectResponse,
   type RelationshipPropertyResponse,
@@ -54,56 +52,51 @@ function cancelTimer(handle: DebounceTimerHandle | null): void {
   selector: 'sq-relationship-picker',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatAutocompleteModule, MatChipsModule, MatFormFieldModule, MatInputModule, MatOption],
+  imports: [SqField],
   template: `
-    <!-- Chip grid (repeatable only), driven by a signal that mirrors the control value. -->
-    @if (isRepeatable()) {
-      <mat-chip-grid>
-        @for (id of currentIds(); track id) {
-          <mat-chip-row [attr.data-id]="id">
+    <sq-field [label]="property().label" [control]="control()" [hint]="hintText()">
+      <!-- What is chosen: a chip per object. A repeatable chip has a remove button; a single value has a clear button when it is not required. -->
+      @if (isRepeatable() && currentIds().length) {
+        <span class="sq-chips">
+          @for (id of currentIds(); track id) {
+            <span class="sq-chip" [attr.data-id]="id" [attr.data-missing]="isMissing(id) ? '' : null">
+              {{ labelForId(id) }}
+              <button type="button" data-action="remove-chip" [attr.aria-label]="'Remove ' + labelForId(id)" [disabled]="isDisabled()" (click)="remove(id)">×</button>
+            </span>
+          }
+        </span>
+      } @else if (singleId(); as id) {
+        <span class="sq-chips">
+          <span class="sq-chip" [attr.data-id]="id" [attr.data-missing]="isMissing(id) ? '' : null">
             {{ labelForId(id) }}
-            <button
-              matChipRemove
-              data-action="remove-chip"
-              [attr.aria-label]="'Remove'"
-              (click)="$event.stopPropagation(); remove(id)"
-            >
-              ×
-            </button>
-          </mat-chip-row>
-        }
-      </mat-chip-grid>
-    }
-
-    <!-- Input + form-field. -->
-    <mat-form-field appearance="outline">
-      <mat-label>{{ property().label }}</mat-label>
+            @if (!isRequiredField()) {
+              <button type="button" data-action="clear" [attr.aria-label]="'Clear ' + labelForId(id)" [disabled]="isDisabled()" (click)="clear()">×</button>
+            }
+          </span>
+        </span>
+      }
       <input
         #searchInput
-        matInput
-        [matAutocomplete]="auto"
+        type="search"
+        autocomplete="off"
+        [placeholder]="'Search ' + targetLabel() + '…'"
+        [disabled]="isDisabled()"
         [attr.data-field]="property().name"
         (input)="onInput($event)"
       />
-    </mat-form-field>
-
-    <!--
-      The resulting options are rendered here (in the component's own template), not only
-      inside the overlay, so they are reachable from the component's DOM regardless of focus.
-      MatOption is a standalone component and can be rendered independent of MatAutocomplete.
-    -->
-    <div role="listbox" class="sq-relationship-picker-results">
-      @for (obj of searchResults(); track obj.id) {
-        <mat-option [value]="obj">{{ optionLabel(obj) }}</mat-option>
-      }
-    </div>
-
-    <!-- The autocomplete panel. Options rendered here live in the CDK overlay (attached on focus). -->
-    <mat-autocomplete #auto (optionSelected)="select($event.option.value)">
-      @for (obj of searchResults(); track obj.id) {
-        <mat-option [value]="obj">{{ optionLabel(obj) }}</mat-option>
-      }
-    </mat-autocomplete>
+    </sq-field>
+    <!-- The matches, under the box: choose one. -->
+    @if (searchResults().length) {
+      <ul class="sq-list results sq-relationship-picker-results" role="listbox" [attr.aria-label]="'Matches for ' + property().label">
+        @for (obj of searchResults(); track obj.id) {
+          <li role="presentation"><button type="button" role="option" aria-selected="false" [attr.data-option]="obj.id" (click)="select(obj)">{{ optionLabel(obj) }}</button></li>
+        }
+      </ul>
+    }
+  `,
+  styles: `
+    :host { display: block; min-width: 0; }
+    .results { margin-top: 4px; max-height: 264px; overflow-y: auto; }
   `,
 })
 export class SqRelationshipPicker {
@@ -115,7 +108,12 @@ export class SqRelationshipPicker {
   readonly targetType = signal<TypeDetailResponse | null>(null);
   readonly loadedIri = signal<string | null>(null);
   readonly searchResults = signal<readonly BusinessObjectResponse[]>([]);
-  private readonly labelCache = new Map<string, string>();
+  /** Labels of the ids this picker knows: from a chosen option, or from `lookup.labelFor`. */
+  private readonly labels = signal<ReadonlyMap<string, string>>(new Map());
+  /** Ids that `lookup.labelFor` reported as not found. */
+  private readonly missing = signal<ReadonlySet<string>>(new Set());
+  /** Ids already asked of `lookup.labelFor`, so each id is asked once. */
+  private readonly requested = new Set<string>();
 
   readonly isRepeatable = computed(() => isRepeatable(this.property()));
 
@@ -127,10 +125,27 @@ export class SqRelationshipPicker {
    */
   private readonly currentValue = signal<unknown>(null);
 
+  /**
+   * Whether the control is disabled. `control.disabled` is not a signal, so OnPush would not redraw on
+   * `disable()` or `enable()`; this mirrors it on every status change, as `currentValue` mirrors the value.
+   */
+  protected readonly isDisabled = signal(false);
+
   readonly currentIds = computed<readonly string[]>(() => {
     const value = this.currentValue();
     return Array.isArray(value) ? (value as readonly string[]) : [];
   });
+
+  /** The one chosen id of a single-valued relationship, to show it; '' when there is none. */
+  protected readonly singleId = computed(() => {
+    const value = this.currentValue();
+    return !this.isRepeatable() && typeof value === 'string' ? value : '';
+  });
+  protected readonly isRequiredField = computed(() => this.property().cardinalityMin >= 1);
+  protected readonly targetLabel = computed(() => this.targetType()?.label ?? 'objects');
+  protected readonly hintText = computed(() =>
+    this.isRepeatable() ? 'Type to search, then choose. You can choose several.' : 'Type to search, then choose one.',
+  );
 
   private readonly destroyRef: DestroyRef = inject(DestroyRef);
   // Optional: without a lookup the picker renders its chips but cannot search or label options.
@@ -139,6 +154,8 @@ export class SqRelationshipPicker {
   private searchSub: Subscription | null = null;
   private targetTypeSub: Subscription | null = null;
   private valueChangesSub: Subscription | null = null;
+  private statusChangesSub: Subscription | null = null;
+  private readonly labelSubs = new Subscription();
 
   constructor() {
     // Load the target type once per iri, to build option/chip labels via pickLabel.
@@ -164,25 +181,39 @@ export class SqRelationshipPicker {
       });
     });
 
-    // Mirror the FormControl's value into a signal so the chip grid reacts to setValue/remove.
+    // Mirror the FormControl's value and its disabled state into signals, so the chip grid and the
+    // disabled attributes redraw under OnPush when setValue, remove, disable() or enable() is called.
     effect(() => {
       const control = this.control();
       this.valueChangesSub?.unsubscribe();
+      this.statusChangesSub?.unsubscribe();
       this.currentValue.set(control.value);
+      this.isDisabled.set(control.disabled);
       this.valueChangesSub = control.valueChanges.subscribe((next) => {
         this.currentValue.set(next);
+      });
+      this.statusChangesSub = control.statusChanges.subscribe(() => {
+        this.isDisabled.set(control.disabled);
+      });
+    });
+
+    // A value set before any interaction has no label yet: ask for each of its ids once.
+    effect(() => {
+      const ids = [...this.currentIds(), this.singleId()].filter((id) => id !== '');
+      untracked(() => {
+        this.askForLabels(ids);
       });
     });
 
     this.destroyRef.onDestroy(() => {
-      cancelTimer(this.debounce);
-      this.debounce = null;
-      this.searchSub?.unsubscribe();
-      this.searchSub = null;
+      this.cancelSearch();
       this.targetTypeSub?.unsubscribe();
       this.targetTypeSub = null;
       this.valueChangesSub?.unsubscribe();
       this.valueChangesSub = null;
+      this.statusChangesSub?.unsubscribe();
+      this.statusChangesSub = null;
+      this.labelSubs.unsubscribe();
     });
   }
 
@@ -219,14 +250,25 @@ export class SqRelationshipPicker {
     } else {
       this.control().setValue(obj.id);
     }
-    if (!this.labelCache.has(obj.id)) {
-      this.labelCache.set(obj.id, this.optionLabel(obj));
+    // The chosen option carries its label, so the chip needs no labelFor request.
+    if (!this.labels().has(obj.id)) {
+      this.labels.update((labels) => new Map(labels).set(obj.id, this.optionLabel(obj)));
     }
+    this.cancelSearch();
     this.clearSearchInput();
+    this.searchResults.set([]);
   }
 
   private clearSearchInput(): void {
     this.searchInput().nativeElement.value = '';
+  }
+
+  /** Drops the pending debounced search and any search in flight, so an old term cannot refill the list. */
+  private cancelSearch(): void {
+    cancelTimer(this.debounce);
+    this.debounce = null;
+    this.searchSub?.unsubscribe();
+    this.searchSub = null;
   }
 
   remove(id: string): void {
@@ -237,12 +279,22 @@ export class SqRelationshipPicker {
     this.control().setValue(current.filter((existing) => existing !== id));
   }
 
-  labelForId(id: string): string {
-    const cached = this.labelCache.get(id);
-    if (cached !== undefined) {
-      return cached;
+  /** Empties a single-valued relationship; a required one can only be replaced. */
+  clear(): void {
+    if (this.isRepeatable() || this.isRequiredField()) {
+      return;
     }
-    return id;
+    this.control().setValue(null);
+    this.control().markAsDirty();
+  }
+
+  labelForId(id: string): string {
+    return this.labels().get(id) ?? id;
+  }
+
+  /** True when `lookup.labelFor` said the object for this id does not exist (its chip shows the id). */
+  isMissing(id: string): boolean {
+    return this.missing().has(id) && !this.labels().has(id);
   }
 
   optionLabel(obj: BusinessObjectResponse): string {
@@ -251,5 +303,33 @@ export class SqRelationshipPicker {
       return pickLabel(obj, detail);
     }
     return obj.id;
+  }
+
+  private askForLabels(ids: readonly string[]): void {
+    const lookup = this.lookup;
+    if (lookup?.labelFor === undefined) {
+      return;
+    }
+    const iri = this.property().targetTypeIri;
+    for (const id of ids) {
+      if (this.requested.has(id) || this.labels().has(id)) {
+        continue;
+      }
+      this.requested.add(id);
+      this.labelSubs.add(
+        lookup.labelFor(iri, id).subscribe({
+          next: (label) => {
+            if (label === null) {
+              this.missing.update((missing) => new Set(missing).add(id));
+            } else {
+              this.labels.update((labels) => new Map(labels).set(id, label));
+            }
+          },
+          error: () => {
+            // The id stays as its own text; it is not marked missing, since nothing said the object is gone.
+          },
+        }),
+      );
+    }
   }
 }
