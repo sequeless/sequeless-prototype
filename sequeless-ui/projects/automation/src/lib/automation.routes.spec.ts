@@ -3,13 +3,20 @@
  * (SqAutomationTypeList) and `:type` on the state-machine view (SqStateMachineView) for that type.
  */
 import { TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { TypesClient } from '@sequeless/core-api';
+import {
+  OntologyClient,
+  SettingsClient,
+  TypesClient,
+  VocabularyClient,
+} from '@sequeless/core-api';
 import { of } from 'rxjs';
 
 import { automationRoutes } from './automation.routes';
+import { RULES_TURTLE } from './testing/rules-fixture';
 import { SqAutomationTypeList } from './state-machine-view/type-list';
 import { SqStateMachineView } from './state-machine-view/state-machine-view';
 
@@ -24,6 +31,22 @@ describe('automationRoutes', () => {
         provideRouter(automationRoutes),
         provideNoopAnimations(),
         { provide: TypesClient, useValue: { list: () => of([]), describe: describeFn } },
+        {
+          provide: OntologyClient,
+          useValue: {
+            load: () => of(RULES_TURTLE),
+            getWithEtag: () => of({ turtle: RULES_TURTLE, etag: '"1"' }),
+          },
+        },
+        {
+          provide: VocabularyClient,
+          useValue: {
+            get: () =>
+              of({ datatypes: [], propertyFlags: [], triggerKinds: [], actionKinds: [], derivations: [], criterionOperators: [] }),
+          },
+        },
+        { provide: SettingsClient, useValue: { get: () => of({ automation: { adapter: 'none', running: false } }) } },
+        { provide: MatDialog, useValue: { open: vi.fn() } },
       ],
     }),
   );

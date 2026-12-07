@@ -1,15 +1,15 @@
 /**
  * Contract [SHELL-AUTOMATION] (app.routes.ts, `routes`): the shell composes automation into the other features
- * lazily, so none of it is in the initial bundle. Loading the `ontology` route contributes automation's trigger and
- * guard editors to ONTOLOGY_EDITOR_PANELS; loading the `objects` route binds OBJECT_SIGNALS_PANEL to automation's
- * signals panel. Each is provided on that route only; `automation` still loads `automationRoutes`.
+ * lazily, so none of it is in the initial bundle. Loading the `objects` route binds OBJECT_SIGNALS_PANEL to
+ * automation's signals panel, provided on that route only. `automation` still loads `automationRoutes`, and
+ * `ontology` loads `ontologyRoutes`.
  */
 import { EnvironmentInjector, Injector, runInInjectionContext } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import type { Route, Routes } from '@angular/router';
-import { SqAutomationSignalsPanel, SqGuardEditor, SqTriggerEditor, automationRoutes } from '@sequeless/automation';
+import { SqAutomationSignalsPanel, automationRoutes } from '@sequeless/automation';
 import { OBJECT_SIGNALS_PANEL } from '@sequeless/objects';
-import { ONTOLOGY_EDITOR_PANELS, panelsFor } from '@sequeless/ontology';
+import { ontologyRoutes } from '@sequeless/ontology';
 import { SqDesignSystemPage } from '@sequeless/ui-kit/design-system';
 import { createEnvironmentInjector } from '@angular/core';
 
@@ -27,12 +27,8 @@ function routeInjector(loaded: Routes): Injector {
 }
 
 describe('routes [SHELL-AUTOMATION]', () => {
-  it('contributes the automation editors on the ontology route', async () => {
-    const injector = routeInjector(await load('ontology'));
-    const all = injector.get(ONTOLOGY_EDITOR_PANELS);
-    expect(panelsFor(all, 'transition-trigger').map((p) => p.component)).toEqual([SqTriggerEditor]);
-    expect(panelsFor(all, 'transition-guard').map((p) => p.component)).toEqual([SqGuardEditor]);
-    expect(TestBed.inject(ONTOLOGY_EDITOR_PANELS)).toEqual([]);
+  it('loads the ontology routes on the ontology route', async () => {
+    expect(await load('ontology')).toBe(ontologyRoutes);
   });
 
   it('binds the automation signals panel on the objects route', async () => {

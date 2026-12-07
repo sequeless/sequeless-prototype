@@ -1,10 +1,10 @@
 # automation
 
-An Angular library for the automation of a type: its state machine, triggers, guards and signals. It provides a state machine view, trigger and guard editors, and a signal catalogue.
+An Angular library for the automation of a type: its state machine, triggers, guards and signals. It provides the rules editor, the signal catalogue and the landing.
 
 ## Use it
 
-The shell mounts `automationRoutes` under `/automation`. The library also adds its signals panel to the objects screens, and its trigger and guard editors to the ontology screens.
+The shell mounts `automationRoutes` under `/automation`. The library also adds its signals panel to the objects screens. The ontology library has no extension point, so it adds nothing to the ontology screens.
 
 ```ts
 import { automationRoutes } from '@sequeless/automation';

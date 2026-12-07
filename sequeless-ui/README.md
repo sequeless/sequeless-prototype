@@ -29,7 +29,7 @@ Import each library by its package name. The path mapping in `tsconfig.json` poi
 | [ui-kit](projects/ui-kit/) | Reusable widgets: field renderers, the relationship picker, a Turtle editor and a state machine graph. |
 | [objects](projects/objects/) | Screens to browse, create, view and edit business objects. |
 | [ontology](projects/ontology/) | Screens to edit types, properties, state machines and the raw Turtle. |
-| [automation](projects/automation/) | The state machine view, trigger and guard editors, and the signal catalogue. |
+| [automation](projects/automation/) | The rules editor, the signal catalogue and the landing. |
 | [testing](projects/testing/) | Test fixtures, such as the Project type detail. |
 
 ## End-to-end tests
