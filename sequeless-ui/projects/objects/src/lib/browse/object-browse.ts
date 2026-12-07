@@ -36,6 +36,16 @@ import { SqBrowseFilters } from './browse-filters';
 import { BrowseQueryStateService, type BrowseView } from './browse-query-state.service';
 import { BrowseColumnChoice, BrowseExtraColumn, GroupHead } from './browse-slots';
 import { cellText, readable } from './browse-text';
+import { SqBrowseRelatedRow } from './related/browse-related-row';
+import {
+  canExpand,
+  firstHopOf,
+  isPathName,
+  referenceGroupHead,
+  referenceGroupKey,
+  relatedPage,
+} from './related/related-paths';
+import { isStateProperty, STATE_PROPERTY_NAME, stateLabel, stateProperties } from './related/state-property';
 import { SqWhereBar } from './where-bar';
 
 /** Rows per page the pager offers; the API caps the size at 200. */
@@ -56,7 +66,7 @@ interface Section {
 /**
  * The results page of one type: a find box and a where line, the Filters, Sort and Columns menus, quick
  * tabs, group by a facet, a table or cards view, and a pinned pager. Every value comes from the API. The related
- * displays of U-RES-2 plug into the seam members below; their neutral defaults change nothing here.
+ * displays (related columns, group by a relationship, expandable rows, the state property) are the seam members below.
  */
 @Component({
   selector: 'sq-object-browse',
@@ -409,8 +419,11 @@ export class SqObjectBrowse implements OnInit, OnDestroy {
     return type ? [...facetableProperties(type), ...extra] : [];
   });
   protected readonly filterProperties = computed<readonly PropertyResponse[]>(() => this.allProperties());
-  /** The first facet that is not a relationship: its buckets are the quick tabs, and the group-by attribute. */
+  /** The state when the type has a state machine; else the first facet that is not a relationship. */
   protected readonly tabFacet = computed(() => {
+    if (this.type()?.stateMachine) {
+      return STATE_PROPERTY_NAME;
+    }
     const facet = this.facetNames().find((name) => {
       const property = this.allProperties().find((p) => p.name === name);
       return property !== undefined && !isRelationshipProperty(property);
@@ -419,7 +432,11 @@ export class SqObjectBrowse implements OnInit, OnDestroy {
   });
   protected readonly groupOptions = computed<PropertyResponse[]>(() => {
     const facet = this.tabFacet();
-    return this.allProperties().filter((p) => p.name === facet && !isRelationshipProperty(p));
+    return this.allProperties().filter(
+      (p) =>
+        (p.name === facet && !isRelationshipProperty(p)) ||
+        (isRelationshipProperty(p) && !p.hidden && p.cardinalityMax === 1),
+    );
   });
 
   protected readonly sort = computed(() => this.query.state().sort[0]);
@@ -463,19 +480,26 @@ export class SqObjectBrowse implements OnInit, OnDestroy {
       .sort((a, b) => Number(a.group?.quiet) - Number(b.group?.quiet) || (a.group?.title ?? '').localeCompare(b.group?.title ?? ''));
   });
 
-  // Seam for U-RES-2. Each member has a neutral default; U-RES-2 replaces the bodies only.
-  /** Columns after the normal ones: rendered, not sortable. */
-  protected readonly extraColumns = computed<readonly BrowseExtraColumn[]>(() => []);
-  /** Entries of the Columns menu that are not normal columns. */
-  protected readonly extraColumnChoices = computed<readonly BrowseColumnChoice[]>(() => []);
-  /** Relationship names to expand, sent as `expand`. */
-  protected readonly expandNames = computed<readonly string[]>(() => []);
+  // Seam for U-RES-2. Each member reads the related page, the state property or the row component.
+  // The related page is created here, in a field initializer, because it creates a resource for the target types.
+  /** Columns after the normal ones: the State column and the chosen related paths. Rendered, not sortable. */
+  protected readonly extraColumns = computed<readonly BrowseExtraColumn[]>(
+    relatedPage(this.type, this.query.layout, this.types).columns,
+  );
+  /** Entries of the Columns menu that are not normal columns: the related paths of the type. */
+  protected readonly extraColumnChoices = computed<readonly BrowseColumnChoice[]>(
+    relatedPage(this.type, this.query.layout, this.types).choices,
+  );
+  /** Relationship names to expand, sent as `expand`: the group, then the chosen paths, at most three. */
+  protected readonly expandNames = computed<readonly string[]>(
+    relatedPage(this.type, this.query.layout, this.types).expandNames,
+  );
   /** Pseudo properties that join the Filters menu, the Sort menu, the facets and the tab choices. */
-  protected readonly extraProperties = computed<readonly PropertyResponse[]>(() => []);
+  protected readonly extraProperties = computed<readonly PropertyResponse[]>(() => stateProperties(this.type()));
   /** The component shown under an expanded row, with the row and the type name as inputs. */
-  protected readonly rowDetail = computed<Type<unknown> | null>(() => null);
+  protected readonly rowDetail = computed<Type<unknown> | null>(() => SqBrowseRelatedRow);
   /** Whether rows can be expanded: when true the table shows a toggle cell and the cards a toggle button. */
-  protected readonly expandable = computed(() => false);
+  protected readonly expandable = computed(() => true);
   protected readonly expanded = signal<ReadonlySet<string>>(new Set());
 
   private findTimer: ReturnType<typeof setTimeout> | undefined;
@@ -614,9 +638,15 @@ export class SqObjectBrowse implements OnInit, OnDestroy {
     void this.query.update({ cols: null });
   }
 
-  /** The Columns entries of the seam call this. The default does nothing. */
+  /** Adds or removes one related path column. A path through a fourth relationship is refused. */
   protected toggleExtra(key: string): void {
-    void key;
+    const base = this.query.layout().cols ?? this.shown().map((c) => c.name);
+    const chosen = base.includes(key);
+    const first = firstHopOf(key);
+    if (!chosen && first !== null && !canExpand(this.expandNames(), first)) {
+      return;
+    }
+    void this.query.update({ cols: chosen ? base.filter((name) => name !== key) : [...base, key] });
   }
 
   protected setView(view: BrowseView): void {
@@ -659,9 +689,18 @@ export class SqObjectBrowse implements OnInit, OnDestroy {
     this.expanded.update((set) => flip(set, id));
   }
 
-  // Seam defaults. U-RES-2 overrides them.
-  /** The key of a row's group: the first value of the grouping property. */
+  // Group keys and headings: each property kind has its own key and heading.
+  /**
+   * The key of a row's group: the referenceId of a relationship, the state of a state row, else the first value of
+   * the attribute.
+   */
   protected groupKey(row: BusinessObjectResponse, property: PropertyResponse): string {
+    if (isRelationshipProperty(property)) {
+      return referenceGroupKey(row, property.name);
+    }
+    if (isStateProperty(property)) {
+      return row.state ?? '';
+    }
     const value = row.properties[property.name];
     const first = Array.isArray(value) ? value[0] : value;
     return first === null || first === undefined ? '' : String(first);
@@ -669,16 +708,27 @@ export class SqObjectBrowse implements OnInit, OnDestroy {
 
   /** The heading of a group. */
   protected groupHead(property: PropertyResponse, key: string, rows: readonly BusinessObjectResponse[]): GroupHead {
-    void rows;
     if (key === '') {
       return { title: `No ${property.label}`, facts: [], link: null, quiet: true };
     }
-    return { title: readable(key), facts: [], link: null, quiet: false };
+    if (isStateProperty(property)) {
+      return { title: stateLabel(this.type()?.stateMachine, key), facts: [], link: null, quiet: false };
+    }
+    if (!isRelationshipProperty(property)) {
+      return { title: readable(key), facts: [], link: null, quiet: false };
+    }
+    const targets = relatedPage(this.type, this.query.layout, this.types).targets();
+    return referenceGroupHead(property, key, rows, targets.get(property.targetTypeIri));
   }
 
-  /** Called when the API rejects expanded relationships. The default does nothing; the error still shows. */
+  /** Called when the API rejects expanded relationships: unchecks the last related path. The error still shows. */
   protected onExpandRejected(error: ApiError): void {
     void error;
+    const cols = this.query.layout().cols ?? [];
+    const last = cols.filter(isPathName).at(-1);
+    if (last !== undefined) {
+      void this.query.update({ cols: cols.filter((name) => name !== last) });
+    }
   }
 
   protected span(): number {
