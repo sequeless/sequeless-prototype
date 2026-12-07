@@ -168,4 +168,54 @@ describe('TypesClient', () => {
     await expect(result).resolves.toEqual(PROJECT_TYPE_DETAIL);
     expect(mapper).not.toHaveBeenCalled();
   });
+
+  it('dryRun posts the body to the dry-run path of the transition', async () => {
+    setup();
+    const request = { state: 'Draft', properties: { amount: 5 }, guard: 'self.amount > 5' };
+    const response = {
+      transition: 'approve',
+      label: 'Approve',
+      trigger: 'USER_ACTION',
+      fromState: 'Draft',
+      toState: 'Active',
+      available: true,
+      reason: null,
+      guard: { expression: 'self.amount > 5', result: true, error: null },
+      actions: [],
+    };
+
+    const result = firstValueFrom(client.dryRun('Project', 'approve', request));
+    const req = controller.expectOne('/api/types/Project/transitions/approve/dry-run');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual(request);
+    req.flush(response);
+
+    await expect(result).resolves.toEqual(response);
+  });
+
+  it('dryRun encodes the type and the transition name', () => {
+    setup();
+    const iri = 'https://example.org/ontology#Project';
+
+    client.dryRun(iri, 'hold now', {}).subscribe();
+
+    controller
+      .expectOne(
+        `/api/types/${encodeURIComponent(iri)}/transitions/${encodeURIComponent('hold now')}/dry-run`,
+      )
+      .flush({});
+  });
+
+  it('validateExpression posts {expression} to the validate path', async () => {
+    setup();
+    const validation = { valid: true, diagnostics: [], unknownProperties: [] };
+
+    const result = firstValueFrom(client.validateExpression('Project', 'self.amount > 5'));
+    const req = controller.expectOne('/api/types/Project/expressions/validate');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ expression: 'self.amount > 5' });
+    req.flush(validation);
+
+    await expect(result).resolves.toEqual(validation);
+  });
 });

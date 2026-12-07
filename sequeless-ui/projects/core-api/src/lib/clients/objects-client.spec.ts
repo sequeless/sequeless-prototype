@@ -4,7 +4,9 @@
  * browse() serialises BrowseQueryState via toHttpParams; update() sends a
  * body of exactly {properties} (etagInterceptor adds If-Match, never a
  * version key); fireTransition() and signal() POST to their nested paths.
- * Every method pipes rethrowAsApiError, per [CORE-ERR].
+ * get() sends expand only when given; filterCompletion, suggestions, range and
+ * neighbourhood GET their nested query paths. Every method pipes rethrowAsApiError,
+ * per [CORE-ERR].
  */
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -219,5 +221,144 @@ describe('ObjectsClient', () => {
       mapped: expect.objectContaining({ kind: 'legacy-message' }),
     });
     expect(mapper).toHaveBeenCalledTimes(1);
+  });
+
+  it('browse sends filter and expand', () => {
+    setup();
+
+    client
+      .browse('Task', { ...BROWSE_STATE, filter: 'amount >= 5', expand: ['owner', 'project'] })
+      .subscribe();
+
+    const req = controller.expectOne((r) => r.url === '/api/objects/Task');
+    expect(req.request.params.get('filter')).toBe('amount >= 5');
+    expect(req.request.params.get('expand')).toBe('owner,project');
+    req.flush({ items: [], page: 0, size: 20, totalItems: 0, totalPages: 0, facets: {} });
+  });
+
+  it('get sends expand only when given', () => {
+    setup();
+
+    client.get('Task', TASK_ID, { expand: ['owner'] }).subscribe();
+    controller.expectOne(`/api/objects/Task/${TASK_ID}?expand=owner`).flush(TASK_BODY);
+
+    client.get('Task', TASK_ID).subscribe();
+    controller.expectOne(`/api/objects/Task/${TASK_ID}`).flush(TASK_BODY);
+  });
+
+  it('filterCompletion GETs the completion path with expression, cursor and limit', async () => {
+    setup();
+
+    const result = firstValueFrom(
+      client.filterCompletion('Task', { expression: 'status is ', cursor: 11, limit: 5 }),
+    );
+    const req = controller.expectOne((r) => r.url === '/api/objects/Task/filter-completion');
+    expect(req.request.method).toBe('GET');
+    expect(req.request.params.get('expression')).toBe('status is ');
+    expect(req.request.params.get('cursor')).toBe('11');
+    expect(req.request.params.get('limit')).toBe('5');
+    req.flush({
+      complete: false,
+      replaceFrom: 9,
+      replaceTo: 11,
+      suggestions: [{ kind: 'operator', text: 'is', insert: 'is', detail: null }],
+      error: null,
+    });
+
+    await expect(result).resolves.toMatchObject({
+      complete: false,
+      replaceFrom: 9,
+      replaceTo: 11,
+    });
+  });
+
+  it('suggestions GETs the property path with q and limit', async () => {
+    setup();
+
+    const result = firstValueFrom(client.suggestions('Task', 'owner', { q: 'An', limit: 10 }));
+    const req = controller.expectOne(
+      (r) => r.url === '/api/objects/Task/properties/owner/suggestions',
+    );
+    expect(req.request.method).toBe('GET');
+    expect(req.request.params.get('q')).toBe('An');
+    expect(req.request.params.get('limit')).toBe('10');
+    req.flush({ property: 'owner', approximate: false, items: [{ value: 'Ann', count: 3 }] });
+
+    await expect(result).resolves.toMatchObject({
+      property: 'owner',
+      items: [{ value: 'Ann', count: 3 }],
+    });
+  });
+
+  it('range GETs the property range path', async () => {
+    setup();
+
+    const result = firstValueFrom(client.range('Task', 'amount'));
+    const req = controller.expectOne('/api/objects/Task/properties/amount/range');
+    expect(req.request.method).toBe('GET');
+    const range = { property: 'amount', min: '1', max: '900', approximate: false };
+    req.flush(range);
+
+    await expect(result).resolves.toEqual(range);
+  });
+
+  it('neighbourhood GETs the encoded type and id, with limit only when given', async () => {
+    setup();
+    const iri = 'https://example.org/ontology#Task';
+
+    const result = firstValueFrom(client.neighbourhood(iri, TASK_ID, { limit: 12 }));
+    const req = controller.expectOne(
+      (r) => r.url === `/api/objects/${encodeURIComponent(iri)}/${TASK_ID}/neighbourhood`,
+    );
+    expect(req.request.method).toBe('GET');
+    expect(req.request.params.get('limit')).toBe('12');
+    const neighbourhood = {
+      object: { id: TASK_ID, type: 'Task', label: 'Write the report', state: 'Open' },
+      outgoing: [],
+      incoming: [],
+    };
+    req.flush(neighbourhood);
+    await expect(result).resolves.toEqual(neighbourhood);
+
+    client.neighbourhood('Task', TASK_ID).subscribe();
+    controller.expectOne(`/api/objects/Task/${TASK_ID}/neighbourhood`).flush(neighbourhood);
+  });
+
+  it('new methods route errors through the error mapper', async () => {
+    const mapper = vi.fn((e: unknown) => ({ mapped: e }));
+    setup([{ provide: SEQUELESS_ERROR_MAPPER, useValue: mapper }]);
+    const failure = { status: 400, statusText: 'Bad Request' };
+    const problem = {
+      type: 'https://sequeless.dev/problems/invalid-filter',
+      title: 'Invalid filter',
+      errors: [{ message: 'Unexpected end of input', offset: 9 }],
+    };
+    const mappedAsProblem = expect.objectContaining({ kind: 'problem', slug: 'invalid-filter' });
+
+    const completion = firstValueFrom(client.filterCompletion('Task', { expression: 'status is' }));
+    controller
+      .expectOne((r) => r.url === '/api/objects/Task/filter-completion')
+      .flush(problem, failure);
+    await expect(completion).rejects.toMatchObject({ mapped: mappedAsProblem });
+
+    const suggestions = firstValueFrom(client.suggestions('Task', 'owner', {}));
+    controller
+      .expectOne((r) => r.url === '/api/objects/Task/properties/owner/suggestions')
+      .flush(problem, failure);
+    await expect(suggestions).rejects.toMatchObject({ mapped: mappedAsProblem });
+
+    const range = firstValueFrom(client.range('Task', 'amount'));
+    controller
+      .expectOne('/api/objects/Task/properties/amount/range')
+      .flush(problem, failure);
+    await expect(range).rejects.toMatchObject({ mapped: mappedAsProblem });
+
+    const neighbourhood = firstValueFrom(client.neighbourhood('Task', TASK_ID));
+    controller
+      .expectOne(`/api/objects/Task/${TASK_ID}/neighbourhood`)
+      .flush(problem, failure);
+    await expect(neighbourhood).rejects.toMatchObject({ mapped: mappedAsProblem });
+
+    expect(mapper).toHaveBeenCalledTimes(4);
   });
 });

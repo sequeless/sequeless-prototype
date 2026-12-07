@@ -17,3 +17,7 @@ export * from './lib/clients/api-error-operator';
 export * from './lib/clients/types-client';
 export * from './lib/clients/objects-client';
 export * from './lib/clients/ontology-client';
+export * from './lib/errors/problem-extensions';
+export * from './lib/clients/vocabulary-client';
+export * from './lib/clients/settings-client';
+export * from './lib/clients/automation-runs-client';

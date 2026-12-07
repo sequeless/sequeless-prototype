@@ -170,6 +170,24 @@ describe('browse-query', () => {
       expect(params.getAll('filter[dueDate][notnull]')).toEqual(['']);
     });
 
+    it('emits filter when set', () => {
+      const expression = 'status is "Open" and amount >= 5';
+
+      expect(toHttpParams(state({ filter: expression })).get('filter')).toBe(expression);
+    });
+
+    it('omits filter when blank', () => {
+      expect(toHttpParams(state()).has('filter')).toBe(false);
+      expect(toHttpParams(state({ filter: '' })).has('filter')).toBe(false);
+      expect(toHttpParams(state({ filter: '   ' })).has('filter')).toBe(false);
+    });
+
+    it('emits expand as a comma list', () => {
+      expect(toHttpParams(state({ expand: ['belongsToProject', 'owner'] })).get('expand')).toBe(
+        'belongsToProject,owner',
+      );
+    });
+
     it('serialises through the default codec with percent-encoded brackets and literal commas', () => {
       const params = toHttpParams(
         state({
@@ -284,6 +302,18 @@ describe('browse-query', () => {
       expect(ops).toEqual(['eq', 'startswith', 'isnull']);
     });
 
+    it('reads filter from a query map', () => {
+      expect(fromQueryParamMap({ filter: 'status is "Open"' }).filter).toBe('status is "Open"');
+      expect(fromQueryParamMap({ filter: '' }).filter).toBeUndefined();
+    });
+
+    it('ignores expand in a query map', () => {
+      const parsed = fromQueryParamMap({ expand: 'belongsToProject,owner' });
+
+      expect(parsed).toEqual({ page: 0, size: 20, sort: [], facets: [], filters: [] });
+      expect(parsed).not.toHaveProperty('expand');
+    });
+
     it('ignores unknown parameters', () => {
       expect(fromQueryParamMap({ view: 'table', utm_source: 'mail' })).toEqual({
         page: 0,
@@ -330,6 +360,16 @@ describe('browse-query', () => {
       };
 
       expect(fromQueryParamMap(toParamsRecord(toHttpParams(rich)))).toEqual(rich);
+    });
+
+    it('round-trips a state with filter', () => {
+      const withFilter = state({
+        page: 1,
+        size: 50,
+        filter: 'status is "Open" and amount >= 5',
+      });
+
+      expect(fromQueryParamMap(toParamsRecord(toHttpParams(withFilter)))).toEqual(withFilter);
     });
 
     it('round-trips a minimal state with no q, sort, facets or filters', () => {
