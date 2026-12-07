@@ -29,7 +29,6 @@ import org.sequeless.ontology.schema.api.TypeDefinition;
 import org.sequeless.query.api.Audit;
 import org.sequeless.query.api.BrowseQuery;
 import org.sequeless.query.api.BrowseResult;
-import org.sequeless.query.api.FacetBucket;
 import org.sequeless.query.api.IndexPreparationResult;
 import org.sequeless.query.api.ObjectView;
 import org.sequeless.query.api.PropertyRef;
@@ -47,6 +46,7 @@ import org.sequeless.query.field.api.LocalizedText;
 import org.sequeless.query.field.api.OntologyVersionRef;
 import org.sequeless.query.field.api.OperatorRestriction;
 import org.sequeless.query.field.api.PathSegment;
+import org.sequeless.spi.query.FacetBucket;
 
 class ReferenceFacetLabelsTest {
 
@@ -69,13 +69,15 @@ class ReferenceFacetLabelsTest {
     private static final Field STATUS = QueryFixtures.facet(STATUS_IRI, false);
 
     @Test
-    void sumsBucketsThatShareALabel() {
+    void keepsBucketsThatShareALabelApart() {
         CountingReads reads = new CountingReads(view(ADA, Optional.of("Ada")), view(BEA, Optional.of("Ada")));
 
         Map<FieldPath, List<FacetBucket>> result =
                 labels(reads, labelledSchema(), SCOPE, facets(ASSIGNED_TO, bucket(ADA, 2), bucket(BEA, 3)));
 
-        assertThat(result.get(ASSIGNED_TO)).containsExactly(new FacetBucket("Ada", 5L));
+        assertThat(result.get(ASSIGNED_TO))
+                .containsExactly(
+                        new FacetBucket("Ada", 3L, idText(BEA), "Ada"), new FacetBucket("Ada", 2L, idText(ADA), "Ada"));
     }
 
     @Test
@@ -87,27 +89,36 @@ class ReferenceFacetLabelsTest {
                 reads, labelledSchema(), SCOPE, facets(ASSIGNED_TO, bucket(BEA, 2), bucket(CY, 5), bucket(ADA, 2)));
 
         assertThat(result.get(ASSIGNED_TO))
-                .containsExactly(new FacetBucket("Cy", 5L), new FacetBucket("Ada", 2L), new FacetBucket("Bea", 2L));
+                .containsExactly(
+                        new FacetBucket("Cy", 5L, idText(CY), "Cy"),
+                        new FacetBucket("Ada", 2L, idText(ADA), "Ada"),
+                        new FacetBucket("Bea", 2L, idText(BEA), "Bea"));
     }
 
     @Test
-    void dropsABucketWhoseTargetIsAbsent() {
+    void keepsABucketWhoseTargetIsAbsent() {
         CountingReads reads = new CountingReads(view(ADA, Optional.of("Ada")));
 
         Map<FieldPath, List<FacetBucket>> result =
                 labels(reads, labelledSchema(), SCOPE, facets(ASSIGNED_TO, bucket(ABSENT, 4), bucket(ADA, 1)));
 
-        assertThat(result.get(ASSIGNED_TO)).containsExactly(new FacetBucket("Ada", 1L));
+        assertThat(result.get(ASSIGNED_TO))
+                .containsExactly(
+                        new FacetBucket(idText(ABSENT), 4L, idText(ABSENT), null),
+                        new FacetBucket("Ada", 1L, idText(ADA), "Ada"));
     }
 
     @Test
-    void dropsABucketWhoseLabelIsNull() {
+    void keepsABucketWhoseLabelIsNull() {
         CountingReads reads = new CountingReads(view(NAMELESS, Optional.empty()), view(ADA, Optional.of("Ada")));
 
         Map<FieldPath, List<FacetBucket>> result =
                 labels(reads, labelledSchema(), SCOPE, facets(ASSIGNED_TO, bucket(NAMELESS, 2), bucket(ADA, 1)));
 
-        assertThat(result.get(ASSIGNED_TO)).containsExactly(new FacetBucket("Ada", 1L));
+        assertThat(result.get(ASSIGNED_TO))
+                .containsExactly(
+                        new FacetBucket(idText(NAMELESS), 2L, idText(NAMELESS), null),
+                        new FacetBucket("Ada", 1L, idText(ADA), "Ada"));
     }
 
     @Test
@@ -117,8 +128,7 @@ class ReferenceFacetLabelsTest {
         Map<FieldPath, List<FacetBucket>> result =
                 labels(reads, unlabelledSchema(), SCOPE, facets(ASSIGNED_TO, bucket(ADA, 3)));
 
-        assertThat(result.get(ASSIGNED_TO))
-                .containsExactly(new FacetBucket(ADA.value().toString(), 3L));
+        assertThat(result.get(ASSIGNED_TO)).containsExactly(new FacetBucket(idText(ADA), 3L, idText(ADA), null));
         assertThat(reads.reads).isEmpty();
     }
 
@@ -141,18 +151,30 @@ class ReferenceFacetLabelsTest {
     void aNonReferenceFacetPassesThroughUnchanged() {
         FieldPath status = STATUS.path();
         CountingReads reads = new CountingReads();
-        List<FacetBucket> buckets = List.of(new FacetBucket("OPEN", 2L));
+        List<org.sequeless.query.api.FacetBucket> buckets =
+                List.of(new org.sequeless.query.api.FacetBucket("OPEN", 2L));
 
         Map<FieldPath, List<FacetBucket>> result = labels(reads, labelledSchema(), SCOPE, Map.of(status, buckets));
 
-        assertThat(result.get(status)).isEqualTo(buckets);
+        assertThat(result.get(status)).containsExactly(new FacetBucket("OPEN", 2L));
         assertThat(reads.reads).isEmpty();
+    }
+
+    @Test
+    void twoArgumentConstructorLeavesIdAndLabelNull() {
+        FacetBucket bucket = new FacetBucket("OPEN", 2L);
+
+        assertThat(bucket.id()).isNull();
+        assertThat(bucket.label()).isNull();
     }
 
     // --- fixtures --------------------------------------------------------------------------------
 
     private static Map<FieldPath, List<FacetBucket>> labels(
-            QueryService queryService, Schema schema, Scope scope, Map<FieldPath, List<FacetBucket>> facets) {
+            QueryService queryService,
+            Schema schema,
+            Scope scope,
+            Map<FieldPath, List<org.sequeless.query.api.FacetBucket>> facets) {
         FieldScope fieldScope = QueryFixtures.scope(
                 TASK_IRI,
                 Set.of(TASK_IRI),
@@ -160,12 +182,17 @@ class ReferenceFacetLabelsTest {
         return new ReferenceFacetLabels(queryService).apply(scope, schema, fieldScope, facets);
     }
 
-    private static Map<FieldPath, List<FacetBucket>> facets(FieldPath path, FacetBucket... buckets) {
+    private static Map<FieldPath, List<org.sequeless.query.api.FacetBucket>> facets(
+            FieldPath path, org.sequeless.query.api.FacetBucket... buckets) {
         return Map.of(path, List.of(buckets));
     }
 
-    private static FacetBucket bucket(ObjectId target, long count) {
-        return new FacetBucket(target.value().toString(), count);
+    private static org.sequeless.query.api.FacetBucket bucket(ObjectId target, long count) {
+        return new org.sequeless.query.api.FacetBucket(idText(target), count);
+    }
+
+    private static String idText(ObjectId id) {
+        return id.value().toString();
     }
 
     private static Schema labelledSchema() {

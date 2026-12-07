@@ -50,7 +50,7 @@ final class FacetResponseMapper {
             String iri = entry.getKey();
             String name = namesByIri.getOrDefault(iri, shortName(iri));
             List<FacetBucketResponse> buckets = entry.getValue().stream()
-                    .map(bucket -> new FacetBucketResponse(bucket.value(), bucket.count()))
+                    .map(bucket -> new FacetBucketResponse(bucket.value(), bucket.count(), bucket.id(), bucket.label()))
                     .toList();
             result.put(name, buckets);
         }

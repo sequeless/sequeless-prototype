@@ -31,9 +31,10 @@ const FACETS: Record<string, readonly FacetBucketResponse[]> = {
 interface Inputs {
   filters?: readonly FilterClause[];
   errors?: FilterErrors;
+  facets?: Record<string, readonly FacetBucketResponse[]>;
 }
 
-function setup({ filters = [], errors }: Inputs = {}) {
+function setup({ filters = [], errors, facets = FACETS }: Inputs = {}) {
   TestBed.configureTestingModule({
     providers: [
       provideUiKit(),
@@ -46,7 +47,7 @@ function setup({ filters = [], errors }: Inputs = {}) {
   const fixture = TestBed.createComponent(SqFilterPanel);
   fixture.componentRef.setInput('type', TYPE);
   fixture.componentRef.setInput('filters', filters);
-  fixture.componentRef.setInput('facets', FACETS);
+  fixture.componentRef.setInput('facets', facets);
   if (errors) {
     fixture.componentRef.setInput('errors', errors);
   }
@@ -115,6 +116,23 @@ describe('SqFilterPanel', () => {
     ctx.fixture.detectChanges();
 
     expect(ctx.emitted.at(-1)).toEqual([]);
+  });
+
+  it('two relationship buckets with one label render two chips', () => {
+    const ctx = setup({
+      facets: {
+        status: [
+          { value: 'Ada', count: 2, id: 'p1', label: 'Ada' },
+          { value: 'Ada', count: 1, id: 'p2', label: 'Ada' },
+        ],
+      },
+    });
+
+    const chips = [...ctx.host.querySelectorAll('mat-chip-option')];
+    expect(chips).toHaveLength(2);
+    for (const chip of chips) {
+      expect(chip.textContent?.trim()).toMatch(/^Ada/);
+    }
   });
 
   it('removing a filter chip emits the filters without it', () => {
