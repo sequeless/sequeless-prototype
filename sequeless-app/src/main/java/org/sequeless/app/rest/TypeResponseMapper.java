@@ -1,5 +1,6 @@
 package org.sequeless.app.rest;
 
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -192,7 +193,46 @@ final class TypeResponseMapper {
                 triggerWatch(trigger),
                 transition.guard().orElse(null),
                 transition.guardMessage().orElse(null),
-                actions);
+                actions,
+                transitionLabel(transition));
+    }
+
+    /**
+     * The display label of a transition: its {@code sq:label} (else {@code rdfs:label}, already
+     * folded into {@link Transition#label()}), with a blank value treated as absent. Without one, the
+     * humanised transition name. This is the only label rule in the app; controllers call it too.
+     *
+     * @param transition the transition to label; must not be {@code null}
+     * @return the label; never {@code null} and never blank
+     */
+    static String transitionLabel(Transition transition) {
+        return transition
+                .label()
+                .map(String::trim)
+                .filter(label -> !label.isEmpty())
+                .orElseGet(() -> humanise(transition.name()));
+    }
+
+    /**
+     * Humanises a transition name: each run of {@code _}, {@code -} and white space becomes one
+     * space; a space goes between a lower-case letter or digit and a following upper-case letter, and
+     * between an upper-case letter and an upper-case letter followed by a lower-case one; then the
+     * first letter of each word is upper-cased. For example {@code autoClose} gives {@code Auto Close}
+     * and {@code SLAReview} gives {@code SLA Review}.
+     *
+     * @param name the transition name; must not be {@code null}
+     * @return the humanised name, or {@code name} itself when it has no letter or digit to show
+     */
+    private static String humanise(String name) {
+        String spaced = name.replaceAll("[_\\-\\s]+", " ")
+                .replaceAll("([a-z0-9])([A-Z])", "$1 $2")
+                .replaceAll("([A-Z])([A-Z][a-z])", "$1 $2")
+                .trim();
+        String humanised = Arrays.stream(spaced.split(" "))
+                .filter(word -> !word.isEmpty())
+                .map(word -> word.substring(0, 1).toUpperCase(Locale.ROOT) + word.substring(1))
+                .collect(Collectors.joining(" "));
+        return humanised.isEmpty() ? name : humanised;
     }
 
     /**
