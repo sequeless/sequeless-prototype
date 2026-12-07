@@ -1,8 +1,8 @@
 /**
  * Contract [OBJ-SIGNALS] (lib/signals/object-signals.ts, `SqObjectSignals`): offers one button per
  * EXTERNAL_SIGNAL transition that applies from the object's current state. Firing posts the signal
- * with no body and reports it as dispatched. The server applies the transition in the request and
- * answers 202 only once it is applied, and the panel refetches the object after a delay
+ * with no body and reports it as dispatched. The server applies the transition in the request.
+ * It answers 202 only once the transition is applied. The panel refetches the object after a delay
  * (OBJECTS_SIGNAL_REFETCH_DELAY_MS). The panel never claims more than the dispatch.
  */
 import { signal } from '@angular/core';
@@ -114,7 +114,7 @@ describe('SqObjectSignals', () => {
     await click(ctx, 'approved');
 
     const text = ctx.host.textContent ?? '';
-    expect(text).toContain('dispatched — the transition is applied when the request is accepted.');
+    expect(text).toContain('dispatched. The transition is applied when the request is accepted.');
     expect(text).not.toMatch(/completed|transitioned|now closed/i);
   });
 

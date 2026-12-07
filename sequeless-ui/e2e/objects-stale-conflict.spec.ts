@@ -1,20 +1,17 @@
 import { test, expect, e2eEnv, openSecondTab, type Page } from './support/test';
 
 // [OBJ-DETAIL]: a stale save surfaces the conflict dialog, and reapply saves exactly once more.
-// Title is a list field in the General group, which renders collapsed with only an Add button: expand the panel,
-// add a row if none is shown, then fill the row (verified against a live run).
+// Title is a list field in the General fieldset. Until a row exists the fieldset shows only an Add button, so add
+// a row when none is shown, then fill it.
 const env = e2eEnv();
 
 async function fillTitle(page: Page, value: string): Promise<void> {
-  const header = page.locator('mat-expansion-panel-header', { hasText: 'General' });
-  if ((await header.getAttribute('aria-expanded')) !== 'true') {
-    await header.click();
+  const general = page.locator('fieldset[data-group="General"]');
+  const title = general.locator('input[data-field="title"]').first();
+  if ((await title.count()) === 0) {
+    await general.locator('[data-action="add"]').first().click();
   }
-  const input = page.locator('input[data-field="title"]').first();
-  if ((await input.count()) === 0) {
-    await page.locator('mat-expansion-panel sq-dynamic-field').first().locator('[data-action="add"]').click();
-  }
-  await input.fill(value);
+  await title.fill(value);
 }
 
 test('a stale save shows the conflict dialog and reapply saves once', async ({ page }) => {

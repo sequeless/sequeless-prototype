@@ -3,24 +3,24 @@
  * component built on top of `controlFor`/`toWireValue` from `@sequeless/ui-kit`.
  *
  * `editableProperties(type)` keeps only properties that are visible (`!hidden`), not `readOnly`,
- * and not derived (`derivation === null`) — on `PROJECT_TYPE_DETAIL` that is `title`, `hasTask`,
+ * and not derived (`derivation === null`). On `PROJECT_TYPE_DETAIL` that is `title`, `hasTask`,
  * `status`, `owner`, `description`, in their original order; `createdAt` is dropped for being
  * hidden, `openTaskCount`/`totalEstimatedHours` for being readOnly-and-derived.
  *
- * `groupProperties(type)` only drops `hidden` properties (unlike `editableProperties`, readOnly
- * and derived properties stay) and buckets the rest by `group`: the `null`-group bucket comes
- * first, followed by one bucket per named group, each in the order its first member appears
- * among the type's (already displayOrder-sorted) properties; properties within a bucket keep
- * that same relative order.
+ * `groupProperties(type)` only drops `hidden` properties. Readonly and derived properties stay.
+ * The rest are bucketed by `group`: the `null` bucket comes first, then one bucket per named group.
+ * Each group sits in the order its first member appears among the type's properties, which are
+ * already sorted by displayOrder. Properties within a bucket keep that same relative order.
  *
  * `buildObjectForm(type, initial?)` builds a `FormGroup` with one control per visible property
  * (via `controlFor`), seeded from `initial` when given; non-editable (readOnly) controls come
  * back disabled. `formToProperties(type, form)` is the inverse projection restricted to
  * `editableProperties`, running each control's raw value through `toWireValue`.
  *
- * `SqObjectForm` (selector `sq-object-form`) takes `type`/`form` as required signal inputs and
- * renders the ungrouped properties as a flat list of `sq-dynamic-field`, then one
- * `mat-expansion-panel` per named group, each containing that group's `sq-dynamic-field`s.
+ * `SqObjectForm` (selector `sq-object-form`) takes `type` and `form` as required signal inputs.
+ * It renders the ungrouped properties as a flat list of `sq-dynamic-field`.
+ * Then one open `fieldset.sq-form-group[data-group]` per named group, with a `legend` and its fields.
+ * No group is collapsed: every field is visible in the form.
  */
 import { TestBed } from '@angular/core/testing';
 import { FormGroup } from '@angular/forms';
@@ -169,33 +169,36 @@ describe('SqObjectForm', () => {
     expect(fields.length).toBe(visibleCount);
   });
 
-  it('renders one mat-expansion-panel per named group', async () => {
+  it('renders one fieldset per named group, labelled with the group name', async () => {
     const form = buildObjectForm(TYPE);
     const fixture = createFixture(TYPE, form);
     await fixture.whenStable();
 
-    const panels = fixture.nativeElement.querySelectorAll('mat-expansion-panel');
-    const namedGroups = new Set(
-      TYPE.properties.filter((p) => !p.hidden && p.group !== null).map((p) => p.group),
+    const fieldsets: HTMLFieldSetElement[] = Array.from(
+      fixture.nativeElement.querySelectorAll('fieldset.sq-form-group[data-group]'),
     );
-    expect(panels.length).toBe(namedGroups.size);
+    const namedGroups = [
+      ...new Set(TYPE.properties.filter((p) => !p.hidden && p.group !== null).map((p) => p.group)),
+    ];
+    expect(fieldsets.map((fieldset) => fieldset.dataset['group'])).toEqual(namedGroups);
+    expect(fieldsets.every((fieldset) => fieldset.querySelector('legend') !== null)).toBe(true);
   });
 
-  it('splits fields between the ungrouped list and the group panels, matching the groupProperties split', async () => {
+  it('splits fields between the ungrouped list and the group fieldsets, matching the groupProperties split', async () => {
     const form = buildObjectForm(TYPE);
     const fixture = createFixture(TYPE, form);
     await fixture.whenStable();
 
     const host: HTMLElement = fixture.nativeElement;
-    const panels: HTMLElement[] = Array.from(host.querySelectorAll('mat-expansion-panel'));
-    const fieldsInPanels = panels.reduce(
-      (total, panel) => total + panel.querySelectorAll('sq-dynamic-field').length,
+    const fieldsets: HTMLElement[] = Array.from(host.querySelectorAll('fieldset[data-group]'));
+    const fieldsInGroups = fieldsets.reduce(
+      (total, fieldset) => total + fieldset.querySelectorAll('sq-dynamic-field').length,
       0,
     );
     const totalFields = host.querySelectorAll('sq-dynamic-field').length;
     const groups = groupProperties(TYPE);
     const ungroupedCount = groups.find((g) => g.group === null)?.properties.length ?? 0;
 
-    expect(totalFields - fieldsInPanels).toBe(ungroupedCount);
+    expect(totalFields - fieldsInGroups).toBe(ungroupedCount);
   });
 });

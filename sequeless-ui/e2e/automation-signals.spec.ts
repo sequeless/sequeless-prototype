@@ -38,6 +38,8 @@ test('a dispatched signal changes the object only after the delayed refetch', as
   const id = await closedProject(request);
 
   await page.goto(`/objects/${env.signalType}/${id}`);
+  // The signals sit in the folded More part of the object page.
+  await page.locator('details.more > summary').click();
   const reopen = page.locator(`[data-signal="${env.signalName}"]`);
   await expect(reopen).toBeVisible();
 
@@ -52,6 +54,8 @@ test('a rejected signal shows the problem banner', async ({ page, request }) => 
   const id = await closedProject(request);
 
   await page.goto(`/objects/${env.signalType}/${id}`);
+  // The signals sit in the folded More part of the object page.
+  await page.locator('details.more > summary').click();
   const reopen = page.locator(`[data-signal="${env.signalName}"]`);
   await expect(reopen).toBeVisible();
 

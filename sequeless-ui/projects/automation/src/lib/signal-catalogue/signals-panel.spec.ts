@@ -4,12 +4,12 @@
  * ObjectsClient and asks the catalogue to load. It lists `signalsForState(entries, type.iri, object.state)`:
  * enabled signals are buttons (`[data-signal=name]`), the others are greyed (`[data-signal-disabled=name]`,
  * disabled) with "requires state <label>". A JSON payload textarea is parsed with `parsePayload`; a bad
- * payload shows `[data-payload-error]` and fires nothing. Firing calls `ObjectsClient.signal(type, id, name,
- * payload)`, says "dispatched — the transition is applied when the request is accepted.", and refetches the object only after
+ * payload shows the field error `[data-field-error]` and fires nothing. Firing calls `ObjectsClient.signal(type, id, name,
+ * payload)`, says "dispatched. The transition is applied when the request is accepted.", and refetches the object only after
  * OBJECTS_SIGNAL_REFETCH_DELAY_MS (never on the 202 itself). "Refresh" refetches now and refreshes the
  * catalogue. A 400 `unknown-signal` (ApiError.signalName) shows a field error on that signal row
- * (`[data-signal-error=name]`) and refreshes the catalogue; any other failure, and a failed catalogue scan,
- * show a problem banner. `provideAutomationSignalsPanel()` binds the panel to OBJECT_SIGNALS_PANEL.
+ * (`[data-signal-error=name]`) and refreshes the catalogue. Any other failure, and a failed catalogue
+ * scan, shows a problem banner. `provideAutomationSignalsPanel()` binds the panel to OBJECT_SIGNALS_PANEL.
  */
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -109,7 +109,7 @@ describe('SqAutomationSignalsPanel', () => {
     click('[data-signal="approve"]');
     expect(objects.signal).toHaveBeenCalledWith('Order', 'o-1', 'approve', { reason: 'ok' });
     expect(host.querySelector('[role="status"]')?.textContent).toContain(
-      'dispatched — the transition is applied when the request is accepted.',
+      'dispatched. The transition is applied when the request is accepted.',
     );
   });
 
@@ -124,7 +124,7 @@ describe('SqAutomationSignalsPanel', () => {
     typePayload('[1]');
     click('[data-signal="approve"]');
     expect(objects.signal).not.toHaveBeenCalled();
-    expect(host.querySelector('[data-payload-error]')).not.toBeNull();
+    expect(host.querySelector('[data-field-error]')?.textContent).toContain('JSON object');
   });
 
   it('refetches only after the delay, not on the 202', () => {

@@ -1,8 +1,8 @@
 /**
- * Contract [OBJ-CREATE] (lib/create/object-create.ts, `SqObjectCreate`): builds the POST body via
- * formToProperties (never a version key), navigates to the detail route on success, maps 400
- * violations onto the offending form controls and stays on the form, and keeps other failures
- * visible without navigating. Create has no If-Match, so no conflict dialog is involved.
+ * Contract [OBJ-CREATE] (lib/create/object-create.ts, `SqObjectCreate`). The POST body comes from
+ * formToProperties and never has a version key. Success navigates to the detail route.
+ * A 400 maps its violations onto the form controls they name, and the page stays on the form.
+ * Other failures stay visible without navigating. Create has no If-Match, so no conflict dialog is involved.
  */
 import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
@@ -122,6 +122,25 @@ describe('SqObjectCreate', () => {
 
     expect(ctx.navigate).not.toHaveBeenCalled();
     expect(ctx.component.form().get('status')!.errors).toEqual({ server: 'not allowed' });
+  });
+
+  it('Create is a submit button and Cancel links to the list', async () => {
+    const ctx = await loaded(setup());
+    const host: HTMLElement = ctx.fixture.nativeElement;
+
+    const create = host.querySelector('button[data-action="create"]') as HTMLButtonElement;
+    const cancel = host.querySelector('a[data-action="cancel"]') as HTMLAnchorElement;
+    expect(create.type).toBe('submit');
+    expect(cancel.getAttribute('href')).toBe('/objects/Project');
+    expect(host.querySelector('form')?.hasAttribute('novalidate')).toBe(true);
+  });
+
+  it('marks controls touched before saving', async () => {
+    const ctx = await loaded(setup());
+
+    await ctx.component.save();
+
+    expect(ctx.component.form().get('status')!.touched).toBe(true);
   });
 
   it('keeps a non-validation failure visible and does not navigate', async () => {

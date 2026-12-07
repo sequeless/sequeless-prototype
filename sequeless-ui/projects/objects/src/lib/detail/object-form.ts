@@ -1,6 +1,5 @@
 import { Component, computed, input } from '@angular/core';
 import { AbstractControl, FormArray, FormControl, FormGroup } from '@angular/forms';
-import { MatExpansionModule } from '@angular/material/expansion';
 import {
   isAttributeProperty,
   type PropertyResponse,
@@ -76,19 +75,24 @@ function wireValueOf(property: PropertyResponse, control: AbstractControl | unde
 
 @Component({
   selector: 'sq-object-form',
-  imports: [MatExpansionModule, SqDynamicField],
+  imports: [SqDynamicField],
   template: `
-    @for (property of ungrouped(); track property.name) {
-      <sq-dynamic-field [property]="property" [control]="controlOf(property)" />
-    }
-    @for (bucket of namedGroups(); track bucket.group) {
-      <mat-expansion-panel>
-        <mat-expansion-panel-header>{{ bucket.group }}</mat-expansion-panel-header>
-        @for (property of bucket.properties; track property.name) {
-          <sq-dynamic-field [property]="property" [control]="controlOf(property)" />
-        }
-      </mat-expansion-panel>
-    }
+    <div class="sq-form">
+      @for (property of ungrouped(); track property.name) {
+        <sq-dynamic-field [property]="property" [control]="controlOf(property)" />
+      }
+      @for (bucket of namedGroups(); track bucket.group) {
+        <fieldset class="sq-form-group" [attr.data-group]="bucket.group">
+          <legend>{{ bucket.group }}</legend>
+          @for (property of bucket.properties; track property.name) {
+            <sq-dynamic-field [property]="property" [control]="controlOf(property)" />
+          }
+        </fieldset>
+      }
+    </div>
+  `,
+  styles: `
+    :host { display: block; min-width: 0; }
   `,
 })
 export class SqObjectForm {
