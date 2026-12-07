@@ -56,4 +56,20 @@ public interface OntologyAdministration {
      * @throws OntologyException if the resulting ontology is inconsistent
      */
     ImportReport importTurtle(Scope scope, String content);
+
+    /**
+     * Builds and checks the Turtle document {@code content} without adopting it: nothing is persisted and the loaded
+     * ontology does not change.
+     *
+     * <p>Authorizes {@link Operation#ADMIN} against {@link AuthorizationPort#EVERYTHING}, then delegates to {@link
+     * org.sequeless.ontology.api.OntologyAdministration#validate(Scope, OntologyDocument)}. A document that is malformed
+     * or inconsistent yields a report with {@code accepted} false, not an exception.
+     *
+     * @param scope the tenant and principal the request is made on behalf of; must not be {@code null}
+     * @param content the Turtle-serialised ontology document to check; must not be {@code null}
+     * @return a non-null report describing whether the document would be accepted
+     * @throws NullPointerException if either argument is {@code null}
+     * @throws AuthorizationException if the authorization port denies the operation
+     */
+    ImportReport validateTurtle(Scope scope, String content);
 }
