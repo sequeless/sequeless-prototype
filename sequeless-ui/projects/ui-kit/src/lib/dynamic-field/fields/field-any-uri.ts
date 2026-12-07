@@ -1,25 +1,17 @@
 /**
- * `SqFieldAnyUri` (selector `sq-field-any-uri`, datatype `ANY_URI`) renders a
- * `mat-form-field` with `<mat-label>` bound to `property().label` and a
- * native `<input matInput type="url" [formControl]="control()">` tagged with
- * `data-field="{{ property().name }}"`, per the dynamic-field field component
- * contract. The control's value is always the wire value — exactly what
- * `toWireValue('ANY_URI', raw)` from `../../util/wire-value` returns (a plain
- * string, or `null` when cleared).
+ * `SqFieldAnyUri` (selector `sq-field-any-uri`, datatype `ANY_URI`) renders an `sq-field` labelled with
+ * `property().label` around a native `<input type="url">` tagged `data-field="{{ property().name }}"`, per the
+ * dynamic-field field component contract. The control's value is always the wire value, exactly what
+ * `toWireValue('ANY_URI', raw)` from `../../util/wire-value` returns (a plain string, or `null` when cleared).
  *
- * `SqFieldAnyUri` never adds validators or disables the control; that is the
- * host `sq-dynamic-field`'s job, via `controlFor`/`validatorsFor` from
- * `../../util/validators`. The host-attached `'url'` validator (built by
- * `controlFor` for `ANY_URI` properties) is surfaced here as a `mat-error`
- * once the control is touched, so users see "Enter a valid URI" when they blur
- * an invalid value.
+ * `SqFieldAnyUri` never adds validators or disables the control; that is the host `sq-dynamic-field`'s job, via
+ * `controlFor`/`validatorsFor` from `../../util/validators`. The `'url'` error that `controlFor` attaches for
+ * `ANY_URI` properties is shown by `sq-field` once the user has touched or changed the value, as "Enter a valid URI".
  *
- * Because a `FormControl` bound to a text input pushes the raw native `''`
- * when the user clears the field, we subscribe to `valueChanges` and normalize
- * `''` to `null` so the control's value always matches
- * `toWireValue('ANY_URI', raw)`. The subscription is re-created whenever the
- * `control()` input identity changes, so a host-driven control swap keeps the
- * normalization active.
+ * Because a `FormControl` bound to a text input pushes the raw native `''` when the user clears the field, we
+ * subscribe to `valueChanges` and normalize `''` to `null` so the control's value always matches
+ * `toWireValue('ANY_URI', raw)`. The subscription is re-created whenever the `control()` input identity changes, so a
+ * host-driven control swap keeps the normalization active.
  */
 import {
   ChangeDetectionStrategy,
@@ -31,28 +23,18 @@ import {
 } from '@angular/core';
 import type { FormControl } from '@angular/forms';
 import { ReactiveFormsModule } from '@angular/forms';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
 import type { AttributePropertyResponse } from '@sequeless/core-api';
+import { SqField } from '../../components/field';
 
 @Component({
   selector: 'sq-field-any-uri',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, MatFormFieldModule, MatInputModule],
+  imports: [ReactiveFormsModule, SqField],
   template: `
-    <mat-form-field appearance="outline">
-      <mat-label>{{ property().label }}</mat-label>
-      <input
-        matInput
-        type="url"
-        [formControl]="control()"
-        [attr.data-field]="property().name"
-      />
-      @if (control().hasError('url')) {
-        <mat-error>Enter a valid URI</mat-error>
-      }
-    </mat-form-field>
+    <sq-field [label]="property().label" [control]="control()">
+      <input type="url" inputmode="url" placeholder="https://" [formControl]="control()" [attr.data-field]="property().name" />
+    </sq-field>
   `,
 })
 export class SqFieldAnyUri {

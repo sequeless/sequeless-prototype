@@ -1,8 +1,7 @@
 /**
  * Contract under test (lib/dynamic-field/fields/field-duration.ts): `SqFieldDuration` (selector
- * `sq-field-duration`, datatype `DURATION`) renders a `<fieldset>` with
- * `<legend>{{ property().label }}</legend>` — not a `mat-form-field`, since `sq-duration-field`
- * is a composite of plain number inputs, not a single Material control — containing a
+ * `sq-field-duration`, datatype `DURATION`) renders an `sq-field` group labelled with
+ * `property().label` (a `label.sq-field-label` inside `[role=group]`), containing a
  * `<sq-duration-field [formControl]="control()" data-field>` (from
  * `../../duration-field/duration-field`) tagged `data-field="{{ property().name }}"`, per the
  * dynamic-field field component contract in the ui-kit contract.
@@ -82,8 +81,8 @@ function setPartValue(
   input.dispatchEvent(new Event('input'));
 }
 
-function legendText(fixture: { nativeElement: HTMLElement }): string {
-  return fixture.nativeElement.querySelector('legend')?.textContent?.trim() ?? '';
+function groupLabelText(fixture: { nativeElement: HTMLElement }): string {
+  return fixture.nativeElement.querySelector('[role="group"] label.sq-field-label')?.textContent?.trim() ?? '';
 }
 
 describe('SqFieldDuration', () => {
@@ -93,12 +92,12 @@ describe('SqFieldDuration', () => {
     });
   });
 
-  it('renders a fieldset with a legend bound to property().label', async () => {
+  it('renders a labelled group bound to property().label', async () => {
     const fixture = TestBed.createComponent(TestHost);
     await fixture.whenStable();
 
-    expect(fixture.nativeElement.querySelector('fieldset')).not.toBeNull();
-    expect(legendText(fixture)).toBe('Estimated Effort');
+    expect(fixture.nativeElement.querySelector('[role="group"]')).not.toBeNull();
+    expect(groupLabelText(fixture)).toBe('Estimated Effort');
   });
 
   it('does not render a mat-form-field', async () => {

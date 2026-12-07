@@ -1,7 +1,7 @@
 /**
  * Contract under test (lib/dynamic-field/fields/field-time.ts): `SqFieldTime` (selector
- * `sq-field-time`, datatype `TIME`) renders a `mat-form-field` with `<mat-label>` bound to
- * `property().label` and a native `<input matInput type="time" step="1" [formControl]="control()">`
+ * `sq-field-time`, datatype `TIME`) renders an `sq-field` labelled with
+ * `property().label` around a native `<input type="time" step="1">`
  * tagged `data-field="{{ property().name }}"`, per the dynamic-field field component contract in
  * the ui-kit contract. The control's value is always the wire value — i.e. exactly what
  * `toWireValue('TIME', raw)` from `../../util/wire-value` returns — which is an identity mapping
@@ -59,7 +59,7 @@ function inputEl(fixture: { nativeElement: HTMLElement }): HTMLInputElement {
 }
 
 function labelText(fixture: { nativeElement: HTMLElement }): string {
-  return fixture.nativeElement.querySelector('mat-label')?.textContent?.trim() ?? '';
+  return fixture.nativeElement.querySelector('label.sq-field-label')?.textContent?.trim() ?? '';
 }
 
 function typeInto(input: HTMLInputElement, value: string): void {
@@ -81,11 +81,11 @@ describe('SqFieldTime', () => {
     expect(labelText(fixture)).toBe('Reminder Time');
   });
 
-  it('renders a mat-form-field containing a native input with type="time" step="1" tagged data-field with the property name', async () => {
+  it('renders an sq-field containing a native input with type="time" step="1" tagged data-field with the property name', async () => {
     const fixture = TestBed.createComponent(TestHost);
     await fixture.whenStable();
 
-    expect(fixture.nativeElement.querySelector('mat-form-field')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('sq-field')).not.toBeNull();
     const input = inputEl(fixture);
     expect(input.getAttribute('type')).toBe('time');
     expect(input.getAttribute('step')).toBe('1');

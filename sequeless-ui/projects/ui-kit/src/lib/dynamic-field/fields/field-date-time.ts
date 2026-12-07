@@ -1,31 +1,22 @@
 /**
- * `SqFieldDateTime` (selector `sq-field-date-time`, datatype `DATE_TIME`)
- * renders a `mat-form-field` with `<mat-label>` bound to `property().label`,
- * a `matDatepicker`-backed native input tagged with
- * `data-field="{{ property().name }}" data-part="date"`, and a native
- * `<input matInput type="time" step="1">` tagged
- * `data-field="{{ property().name }}" data-part="time"`, each in its own
- * `mat-form-field`, per the dynamic-field field component contract.
+ * `SqFieldDateTime` (selector `sq-field-date-time`, datatype `DATE_TIME`) renders an `sq-field` labelled with
+ * `property().label` around two native boxes: a date box tagged `data-field="{{ property().name }}" data-part="date"`
+ * and a time box (`type="time" step="1"`) tagged `data-field="{{ property().name }}" data-part="time"`, per the
+ * dynamic-field field component contract.
  *
- * The two parts are combined into a single wire value — the control's value is
- * always exactly what `toWireValue('DATE_TIME', raw)` from
- * `../../util/wire-value` returns: an ISO-8601 instant string built from the
- * local date and time components, never a `Date` instance. The control is only
- * non-null once both a date and a time are present; either part alone leaves
- * the control `null`, and clearing either part after both were set clears the
+ * The two parts are combined into a single wire value: the control's value is always exactly what
+ * `toWireValue('DATE_TIME', raw)` from `../../util/wire-value` returns, an ISO-8601 instant string built from the
+ * local date and time components, never a `Date` instance. The control is only non-null once both a date and a time
+ * are present; either part alone leaves the control `null`, and clearing either part after both were set clears the
  * control back to `null`.
  *
- * The component exposes the public methods `setDate(date: Date | null)` and
- * `setTime(time: string | null)` (accepting `'HH:mm'` or `'HH:mm:ss'`,
- * defaulting missing seconds to `:00`), and mirrors the currently-displayed
- * date back out as a `date` signal (`Date | null`). A `valueChanges`
- * subscription populates both parts when the control is set from outside
- * (e.g. when seeding the form from a `BusinessObjectResponse`), and an
- * internal-write flag prevents re-entrant `setValue` loops.
+ * The component exposes the public methods `setDate(date: Date | null)` and `setTime(time: string | null)` (accepting
+ * `'HH:mm'` or `'HH:mm:ss'`, defaulting missing seconds to `:00`), and mirrors the currently-displayed date back out as
+ * a `date` signal (`Date | null`). A `valueChanges` subscription populates both parts when the control is set from
+ * outside (e.g. when seeding the form from a `BusinessObjectResponse`), and an internal-write flag prevents re-entrant
+ * `setValue` loops.
  *
- * `SqFieldDateTime` provides `provideNativeDateAdapter()` itself so no date
- * adapter needs wiring by the host, and never adds validators or disables the
- * control; that is the host `sq-dynamic-field`'s job.
+ * `SqFieldDateTime` never adds validators or disables the control; that is the host `sq-dynamic-field`'s job.
  */
 import {
   ChangeDetectionStrategy,
@@ -38,12 +29,10 @@ import {
   signal,
 } from '@angular/core';
 import type { FormControl } from '@angular/forms';
-import { provideNativeDateAdapter } from '@angular/material/core';
-import { MatDatepickerModule } from '@angular/material/datepicker';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
 import type { AttributePropertyResponse } from '@sequeless/core-api';
 import { fromWireValue, toWireValue } from '../../util/wire-value';
+import { SqField } from '../../components/field';
+import { dayText, parseDay } from './day-text';
 
 function pad2(value: number): string {
   return String(value).padStart(2, '0');
@@ -57,35 +46,31 @@ function formatHms(date: Date): string {
   selector: 'sq-field-date-time',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [provideNativeDateAdapter()],
-  imports: [MatFormFieldModule, MatInputModule, MatDatepickerModule],
+  imports: [SqField],
   template: `
-    <mat-form-field appearance="outline">
-      <mat-label>{{ property().label }}</mat-label>
-      <input
-        matInput
-        [matDatepicker]="picker"
-        [value]="datePart()"
-        [disabled]="control().disabled"
-        [attr.data-field]="property().name"
-        data-part="date"
-        (dateChange)="setDate($event.value)"
-      />
-      <mat-datepicker-toggle matIconSuffix [for]="picker" />
-      <mat-datepicker #picker />
-    </mat-form-field>
-    <mat-form-field appearance="outline">
-      <input
-        matInput
-        type="time"
-        step="1"
-        [value]="timePart() ?? ''"
-        [disabled]="control().disabled"
-        [attr.data-field]="property().name"
-        data-part="time"
-        (input)="onTimeInput($event)"
-      />
-    </mat-form-field>
+    <sq-field [label]="property().label" [control]="control()" [group]="true">
+      <span class="sq-field-row">
+        <input
+          type="date"
+          [attr.aria-label]="property().label + ', date'"
+          [value]="dayText()"
+          [disabled]="control().disabled"
+          [attr.data-field]="property().name"
+          data-part="date"
+          (input)="onDayInput($event)"
+        />
+        <input
+          type="time"
+          step="1"
+          [attr.aria-label]="property().label + ', time'"
+          [value]="timePart() ?? ''"
+          [disabled]="control().disabled"
+          [attr.data-field]="property().name"
+          data-part="time"
+          (input)="onTimeInput($event)"
+        />
+      </span>
+    </sq-field>
   `,
 })
 export class SqFieldDateTime {
@@ -126,6 +111,12 @@ export class SqFieldDateTime {
     });
   }
 
+  protected readonly dayText = computed(() => dayText(this.datePart()));
+
+  protected onDayInput(event: Event): void {
+    this.setDate(parseDay((event.target as HTMLInputElement).value));
+  }
+
   setDate(date: Date | null): void {
     this.datePart.set(date);
     this.writeWire();
@@ -136,7 +127,7 @@ export class SqFieldDateTime {
     this.writeWire();
   }
 
-  private onTimeInput(event: InputEvent): void {
+  protected onTimeInput(event: Event): void {
     const raw = ((event.target as HTMLInputElement).value ?? '').trim();
     this.setTime(raw === '' ? null : raw);
   }

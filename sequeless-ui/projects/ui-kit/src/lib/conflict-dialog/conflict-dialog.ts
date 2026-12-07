@@ -3,13 +3,8 @@ import {
   Component,
   inject,
 } from '@angular/core';
-import {
-  MAT_DIALOG_DATA,
-  MatDialog,
-  MatDialogModule,
-  MatDialogRef,
-} from '@angular/material/dialog';
-import { MatButtonModule } from '@angular/material/button';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { SqDialog } from '../components/dialog';
 import { computed } from '@angular/core';
 import { Observable } from 'rxjs';
 import { reapplyLocal, threeWayDiff } from '../util/three-way-diff';
@@ -30,45 +25,50 @@ export interface ConflictResolution {
   selector: 'sq-conflict-dialog',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatDialogModule, MatButtonModule],
+  imports: [SqDialog],
   template: `
-    <h2 mat-dialog-title>This record changed on the server</h2>
-    <mat-dialog-content>
-      <table>
-        <thead>
-          <tr>
-            <th>Field</th>
-            <th>Original</th>
-            <th>Yours</th>
-            <th>Server</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (d of changed(); track d.key) {
-            <tr [attr.data-key]="d.key" [class.sq-conflict]="d.conflict">
-              <th>
-                {{ label(d.key) }}
-              </th>
-              <td data-col="base">{{ show(d.base) }}</td>
-              <td data-col="local">{{ show(d.local) }}</td>
-              <td data-col="server">{{ show(d.server) }}</td>
+    <sq-dialog title="This record changed on the server" [closable]="false">
+      <p class="sq-hint lead">Someone saved it while you were editing. Rows in colour were changed on both sides: keep yours, or take the server's.</p>
+      <div class="sq-table-wrap">
+        <table class="sq-table">
+          <thead>
+            <tr>
+              <th>Field</th>
+              <th>Original</th>
+              <th>Yours</th>
+              <th>Server</th>
             </tr>
-          }
-        </tbody>
-      </table>
-    </mat-dialog-content>
-    <mat-dialog-actions>
-      <button mat-button [attr.data-action]="'discard'" (click)="discard()">
-        Discard my changes
-      </button>
-      <button
-        mat-raised-button
-        [attr.data-action]="'reapply'"
-        (click)="reapply()"
-      >
-        Reapply my changes
-      </button>
-    </mat-dialog-actions>
+          </thead>
+          <tbody>
+            @for (d of changed(); track d.key) {
+              <tr [attr.data-key]="d.key" [class.sq-conflict]="d.conflict">
+                <th>
+                  {{ label(d.key) }}
+                  @if (d.conflict) {
+                    <span class="sq-badge attention">both changed</span>
+                  }
+                </th>
+                <td data-col="base">{{ show(d.base) }}</td>
+                <td data-col="local">{{ show(d.local) }}</td>
+                <td data-col="server">{{ show(d.server) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <ng-container sqDialogActions>
+        <button type="button" class="sq-btn primary" [attr.data-action]="'reapply'" (click)="reapply()">Reapply my changes</button>
+        <button type="button" class="sq-btn" [attr.data-action]="'discard'" (click)="discard()">Discard my changes</button>
+      </ng-container>
+    </sq-dialog>
+  `,
+  styles: `
+    .lead { margin-bottom: 12px; max-width: 64ch; }
+    /* Row headers are field names, not column labels; values wrap so the table fits a phone. */
+    tbody th { background: none; font: 600 var(--sq-text-sm) / 1.4 var(--sq-font-body); letter-spacing: 0; text-transform: none; color: var(--sq-ink-900); white-space: normal; }
+    .sq-table th, .sq-table td { padding: 8px 12px; }
+    .sq-table td { white-space: normal; overflow-wrap: anywhere; min-width: 72px; }
+    tr.sq-conflict { background: var(--sq-warning-container); }
   `,
 })
 export class SqConflictDialog {
@@ -118,7 +118,7 @@ export function openConflictDialog(
   return dialog
     .open<SqConflictDialog, ConflictDialogData, ConflictResolution>(
       SqConflictDialog,
-      { data, disableClose: true },
+      { data, disableClose: true, width: '720px', maxWidth: '100vw' },
     )
     .afterClosed();
 }

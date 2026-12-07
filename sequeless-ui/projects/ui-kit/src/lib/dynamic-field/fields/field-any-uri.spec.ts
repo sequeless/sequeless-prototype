@@ -1,17 +1,14 @@
 /**
  * Contract under test (lib/dynamic-field/fields/field-any-uri.ts): `SqFieldAnyUri` (selector
- * `sq-field-any-uri`, datatype `ANY_URI`) renders a `mat-form-field` with `<mat-label>` bound to
- * `property().label` and a native `<input matInput type="url" [formControl]="control()">` tagged
- * `data-field="{{ property().name }}"`, per the dynamic-field field component contract in the
- * ui-kit contract. The control's value is always the wire value — i.e. exactly what
- * `toWireValue('ANY_URI', raw)` from `../../util/wire-value` returns — so typing into the input
- * drives the control to a plain string (or `null` when cleared), and an external
- * `control.setValue(...)` is reflected back into the input's displayed value. `SqFieldAnyUri`
- * never adds validators or disables the control itself — that is the host `sq-dynamic-field`'s
- * job, via `controlFor`/`validatorsFor` from `../../util/validators` — but the component still
- * surfaces whatever `'url'` error such an externally-attached validator produces as a `mat-error`
- * once the control is touched, so a control built by `controlFor` for an `ANY_URI` property shows
- * a validation message once the user blurs an invalid value.
+ * `sq-field-any-uri`, datatype `ANY_URI`) renders an `sq-field` labelled with `property().label` around a native
+ * `<input type="url">` tagged `data-field="{{ property().name }}"`, per the dynamic-field field component contract in
+ * the ui-kit contract. The control's value is always the wire value, i.e. exactly what
+ * `toWireValue('ANY_URI', raw)` from `../../util/wire-value` returns, so typing into the input drives the control to a
+ * plain string (or `null` when cleared), and an external `control.setValue(...)` is reflected back into the input's
+ * displayed value. `SqFieldAnyUri` never adds validators or disables the control itself; that is the host
+ * `sq-dynamic-field`'s job, via `controlFor`/`validatorsFor` from `../../util/validators`. The `'url'` error such a
+ * validator produces is shown by `sq-field` once the control is touched or changed, so a control built by `controlFor`
+ * for an `ANY_URI` property shows a message once the user blurs an invalid value.
  */
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -73,11 +70,11 @@ function inputEl(fixture: { nativeElement: HTMLElement }): HTMLInputElement {
 }
 
 function labelText(fixture: { nativeElement: HTMLElement }): string {
-  return fixture.nativeElement.querySelector('mat-label')?.textContent?.trim() ?? '';
+  return fixture.nativeElement.querySelector('label.sq-field-label')?.textContent?.trim() ?? '';
 }
 
 function errorText(fixture: { nativeElement: HTMLElement }): string {
-  return fixture.nativeElement.querySelector('mat-error')?.textContent?.trim() ?? '';
+  return fixture.nativeElement.querySelector('[data-field-error]')?.textContent?.trim() ?? '';
 }
 
 function typeInto(input: HTMLInputElement, value: string): void {
@@ -166,17 +163,19 @@ describe('SqFieldAnyUri', () => {
   });
 
   describe('with a controlFor-built validator', () => {
-    it('shows no mat-error before the invalid value is touched', async () => {
+    it('shows no error before the invalid value is touched', async () => {
       const fixture = TestBed.createComponent(TestHostValidated);
       await fixture.whenStable();
 
-      typeInto(inputEl(fixture), 'nope');
+      // A programmatic value is neither touched nor dirty, so no message shows yet.
+      fixture.componentInstance.control.setValue('nope');
       await fixture.whenStable();
 
-      expect(fixture.nativeElement.querySelector('mat-error')).toBeNull();
+      expect(fixture.componentInstance.control.invalid).toBe(true);
+      expect(fixture.nativeElement.querySelector('[data-field-error]')).toBeNull();
     });
 
-    it("shows a mat-error containing 'valid URI' once an invalid value is typed and the input is blurred", async () => {
+    it("shows an error containing 'valid URI' once an invalid value is typed and the input is blurred", async () => {
       const fixture = TestBed.createComponent(TestHostValidated);
       await fixture.whenStable();
 
@@ -188,7 +187,7 @@ describe('SqFieldAnyUri', () => {
       expect(errorText(fixture)).toContain('valid URI');
     });
 
-    it('clears the mat-error once a well-formed URI replaces the invalid value', async () => {
+    it('clears the error once a well-formed URI replaces the invalid value', async () => {
       const fixture = TestBed.createComponent(TestHostValidated);
       await fixture.whenStable();
       typeInto(inputEl(fixture), 'nope');
@@ -200,7 +199,7 @@ describe('SqFieldAnyUri', () => {
       await fixture.whenStable();
 
       expect(fixture.componentInstance.control.valid).toBe(true);
-      expect(fixture.nativeElement.querySelector('mat-error')).toBeNull();
+      expect(fixture.nativeElement.querySelector('[data-field-error]')).toBeNull();
     });
   });
 });
