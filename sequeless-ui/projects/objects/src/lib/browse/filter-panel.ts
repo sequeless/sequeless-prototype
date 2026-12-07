@@ -35,9 +35,9 @@ const VALUELESS_OPERATORS: readonly FilterOperator[] = ['isnull', 'notnull'];
           [value]="selectedFacetValues(name)"
           (change)="onFacetChange(name, $event.value)"
         >
-          @for (bucket of facetBuckets(name); track bucket.value) {
+          @for (bucket of facetBuckets(name); track bucket.id ?? bucket.value) {
             <mat-chip-option [value]="bucket.value" [attr.data-value]="bucket.value">
-              {{ bucket.value }} ({{ bucket.count }})
+              {{ bucket.label ?? bucket.value }} ({{ bucket.count }})
             </mat-chip-option>
           }
         </mat-chip-listbox>

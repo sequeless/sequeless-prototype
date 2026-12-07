@@ -98,7 +98,8 @@ class WireCompatibilityTest extends PostgresTestcontainersSupport {
                 .getResponseBody();
 
         assertThat(keysOf(parse(readJson)))
-                .containsExactlyInAnyOrder("id", "type", "typeIri", "version", "state", "properties", "audit");
+                .containsExactlyInAnyOrder(
+                        "id", "type", "typeIri", "version", "state", "properties", "audit", "references");
     }
 
     @Test

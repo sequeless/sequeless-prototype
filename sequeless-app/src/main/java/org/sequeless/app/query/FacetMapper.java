@@ -28,17 +28,13 @@ final class FacetMapper {
     }
 
     /**
-     * @param facets the released facet buckets, keyed by path; must not be {@code null}
+     * @param facets the facet buckets, already in the prototype's form, keyed by path; must not be {@code null}
      * @return the prototype's facet buckets, keyed by property IRI
      */
     static Map<String, List<org.sequeless.spi.query.FacetBucket>> toPrototype(
-            Map<FieldPath, List<org.sequeless.query.api.FacetBucket>> facets) {
+            Map<FieldPath, List<org.sequeless.spi.query.FacetBucket>> facets) {
         Map<String, List<org.sequeless.spi.query.FacetBucket>> result = new LinkedHashMap<>();
-        facets.forEach((path, buckets) -> result.put(
-                FieldKey.encode(path),
-                buckets.stream()
-                        .map(bucket -> new org.sequeless.spi.query.FacetBucket(bucket.value(), bucket.count()))
-                        .toList()));
+        facets.forEach((path, buckets) -> result.put(FieldKey.encode(path), buckets));
         return result;
     }
 }

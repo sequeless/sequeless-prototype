@@ -1,59 +1,53 @@
 package org.sequeless.app.query;
 
-import java.util.HashMap;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.sequeless.kernel.identity.Scope;
-import org.sequeless.kernel.values.BoolValue;
-import org.sequeless.kernel.values.DateTimeValue;
-import org.sequeless.kernel.values.DateValue;
-import org.sequeless.kernel.values.DecimalValue;
-import org.sequeless.kernel.values.IntegerValue;
-import org.sequeless.kernel.values.ListValue;
 import org.sequeless.kernel.values.ObjectId;
-import org.sequeless.kernel.values.ReferenceValue;
-import org.sequeless.kernel.values.TextValue;
-import org.sequeless.kernel.values.Value;
-import org.sequeless.ontology.schema.api.AttributeDefinition;
-import org.sequeless.ontology.schema.api.PropertyDefinition;
 import org.sequeless.ontology.schema.api.Schema;
-import org.sequeless.query.api.FacetBucket;
-import org.sequeless.query.api.ObjectView;
-import org.sequeless.query.api.PropertyRef;
 import org.sequeless.query.api.QueryService;
-import org.sequeless.query.api.ReadRequest;
 import org.sequeless.query.field.api.ClassRef;
 import org.sequeless.query.field.api.FieldPath;
 import org.sequeless.query.field.api.FieldScope;
 import org.sequeless.query.field.api.FieldType;
+import org.sequeless.spi.query.FacetBucket;
 
 /**
- * Turns a reference facet's buckets from target ids into the target's display label. The prototype's facet contract
- * ({@code spi.query.FacetBucket}) requires that value, and the released facet returns the raw target id, so the host
- * translates at this boundary.
+ * Turns the released facet buckets into the prototype's {@link FacetBucket}s. A reference facet's bucket keeps the
+ * target id, and gains the target's display label through {@link ReferenceLabelResolver}; the bucket's {@code value}
+ * is the label, or the id text when the label is absent or the target type declares no display label.
  *
- * <p>For each reference facet whose target type declares a display label, every bucket is read through the released
- * {@link QueryService#read}: its label is taken from that property, and buckets that share a label are summed, which
- * is how the prototype's query grouped them. A bucket whose target is absent (deleted or another tenant) or has no
- * label is dropped, as the prototype's query dropped it. A reference facet whose target type declares no label keeps
- * the target id as text, the prototype's documented fallback. Non-reference facets pass through unchanged.
+ * <p>Buckets are not merged by label and none is dropped: two targets that share a label give two buckets, each with
+ * its own id. A reference bucket is ordered by count descending, then by value in code point order, as the released
+ * query orders its own. A non-reference facet passes through, its buckets converted in place.
  *
- * <p>This costs one read per distinct target in the browse, across all its reference facets: a target that two facets
- * share is read once. The released query has no join to do it in one statement.
+ * <p>A reference facet whose target type declares no display label is not read at all: its buckets take the id text
+ * as their value. Otherwise each distinct target of the browse is read once across all its reference facets.
  */
 final class ReferenceFacetLabels {
 
-    private final QueryService queryService;
+    private static final Comparator<String> CODE_POINT_ORDER = (left, right) ->
+            Arrays.compare(left.codePoints().toArray(), right.codePoints().toArray());
+
+    private static final Comparator<FacetBucket> BUCKET_ORDER =
+            Comparator.comparingLong(FacetBucket::count).reversed().thenComparing(FacetBucket::value, CODE_POINT_ORDER);
+
+    private final ReferenceLabelResolver resolver;
 
     /**
      * @param queryService the released query service, used for the reads; must not be {@code null}
      */
     ReferenceFacetLabels(QueryService queryService) {
-        this.queryService = Objects.requireNonNull(queryService, "queryService must not be null");
+        this.resolver =
+                new ReferenceLabelResolver(Objects.requireNonNull(queryService, "queryService must not be null"));
     }
 
     /**
@@ -61,71 +55,75 @@ final class ReferenceFacetLabels {
      * @param schema the prototype schema, for the target types' display labels; must not be {@code null}
      * @param fieldScope the scope the browse resolved, for each facet's field type; must not be {@code null}
      * @param facets the released facet buckets, keyed by path; must not be {@code null}
-     * @return the same facets, with each reference facet's buckets keyed by display label
+     * @return the same facets, in the prototype's form; each reference facet's buckets carry their target id and label
      */
     Map<FieldPath, List<FacetBucket>> apply(
-            Scope scope, Schema schema, FieldScope fieldScope, Map<FieldPath, List<FacetBucket>> facets) {
+            Scope scope,
+            Schema schema,
+            FieldScope fieldScope,
+            Map<FieldPath, List<org.sequeless.query.api.FacetBucket>> facets) {
+        Map<FieldPath, Optional<String>> referenceLabelIris = new LinkedHashMap<>();
+        facets.keySet().forEach(path -> {
+            if (isReference(path, fieldScope)) {
+                referenceLabelIris.put(path, targetLabelIri(path, schema));
+            }
+        });
+
+        Set<ObjectId> labelledTargets = new LinkedHashSet<>();
+        referenceLabelIris.forEach((path, labelIri) -> {
+            if (labelIri.isPresent()) {
+                facets.get(path).forEach(bucket -> labelledTargets.add(idOf(bucket)));
+            }
+        });
+        Map<ObjectId, ReferenceLabelResolver.Resolved> resolved =
+                labelledTargets.isEmpty() ? Map.of() : resolver.resolve(scope, schema, labelledTargets);
+
         Map<FieldPath, List<FacetBucket>> result = new LinkedHashMap<>();
-        Map<ObjectId, Optional<ObjectView>> views = new HashMap<>();
         facets.forEach((path, buckets) -> {
-            Optional<String> labelIri = displayLabelOf(path, fieldScope, schema);
-            result.put(path, labelIri.isEmpty() ? buckets : labelled(scope, labelIri.get(), buckets, views));
+            if (referenceLabelIris.containsKey(path)) {
+                boolean labelled = referenceLabelIris.get(path).isPresent();
+                result.put(path, referenceBuckets(buckets, labelled, resolved));
+            } else {
+                result.put(
+                        path,
+                        buckets.stream()
+                                .map(bucket -> new FacetBucket(bucket.value(), bucket.count()))
+                                .toList());
+            }
         });
         return result;
     }
 
-    private static Optional<String> displayLabelOf(FieldPath path, FieldScope fieldScope, Schema schema) {
-        boolean reference = fieldScope.facets().stream()
+    private static boolean isReference(FieldPath path, FieldScope fieldScope) {
+        return fieldScope.facets().stream()
                 .anyMatch(field -> field.path().equals(path) && field.type() == FieldType.OBJECT_REF);
-        if (!reference) {
-            return Optional.empty();
-        }
-        ClassRef target = path.segments().get(0).targetClass();
-        if (target == null) {
-            return Optional.empty();
-        }
-        return schema.type(target.iri())
-                .flatMap(type -> type.properties().stream()
-                        .filter(PropertyDefinition::displayLabel)
-                        .filter(AttributeDefinition.class::isInstance)
-                        .map(PropertyDefinition::iri)
-                        .findFirst());
     }
 
-    private List<FacetBucket> labelled(
-            Scope scope, String labelIri, List<FacetBucket> buckets, Map<ObjectId, Optional<ObjectView>> views) {
-        Map<String, Long> counts = new LinkedHashMap<>();
-        for (FacetBucket bucket : buckets) {
-            labelOf(scope, labelIri, bucket.value(), views)
-                    .ifPresent(label -> counts.merge(label, bucket.count(), Long::sum));
-        }
-        return counts.entrySet().stream()
-                .sorted(java.util.Map.Entry.<String, Long>comparingByValue()
-                        .reversed()
-                        .thenComparing(java.util.Map.Entry.<String, Long>comparingByKey()))
-                .map(entry -> new FacetBucket(entry.getKey(), entry.getValue()))
+    private static Optional<String> targetLabelIri(FieldPath path, Schema schema) {
+        ClassRef target = path.segments().get(0).targetClass();
+        return target == null ? Optional.empty() : ReferenceLabelResolver.displayLabelIri(schema, target.iri());
+    }
+
+    private static List<FacetBucket> referenceBuckets(
+            List<org.sequeless.query.api.FacetBucket> buckets,
+            boolean labelled,
+            Map<ObjectId, ReferenceLabelResolver.Resolved> resolved) {
+        return buckets.stream()
+                .map(bucket -> {
+                    String id = bucket.value();
+                    Optional<String> label = labelled ? labelOf(resolved, id) : Optional.empty();
+                    return new FacetBucket(label.orElse(id), bucket.count(), id, label.orElse(null));
+                })
+                .sorted(BUCKET_ORDER)
                 .toList();
     }
 
-    private Optional<String> labelOf(
-            Scope scope, String labelIri, String targetId, Map<ObjectId, Optional<ObjectView>> views) {
-        ObjectId id = new ObjectId(UUID.fromString(targetId));
-        return views.computeIfAbsent(id, key -> queryService.read(scope, new ReadRequest(key)))
-                .flatMap(view -> Optional.ofNullable(view.properties().get(new PropertyRef(labelIri))))
-                .flatMap(ReferenceFacetLabels::lexical);
+    private static Optional<String> labelOf(Map<ObjectId, ReferenceLabelResolver.Resolved> resolved, String id) {
+        ReferenceLabelResolver.Resolved target = resolved.get(new ObjectId(UUID.fromString(id)));
+        return target == null ? Optional.empty() : target.label();
     }
 
-    /** The text a display label reads as; a reference or a list has no label text. */
-    private static Optional<String> lexical(Value value) {
-        return switch (value) {
-            case TextValue text -> Optional.of(text.value());
-            case IntegerValue integer -> Optional.of(Long.toString(integer.value()));
-            case DecimalValue decimal -> Optional.of(decimal.value().toPlainString());
-            case BoolValue bool -> Optional.of(Boolean.toString(bool.value()));
-            case DateValue date -> Optional.of(date.value().toString());
-            case DateTimeValue dateTime -> Optional.of(dateTime.value().toString());
-            case ReferenceValue reference -> Optional.empty();
-            case ListValue list -> Optional.empty();
-        };
+    private static ObjectId idOf(org.sequeless.query.api.FacetBucket bucket) {
+        return new ObjectId(UUID.fromString(bucket.value()));
     }
 }
