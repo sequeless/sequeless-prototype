@@ -10,6 +10,15 @@ Start the shell or the API jar first. Then run `npm run e2e` from the repo root.
 
 `E2E_SKIP_BROWSER_CHECK=1` skips the browser check. Use it only for `npx playwright test --list`.
 
+## What the suite changes, and how it cleans up
+
+- `ontology-edit-import.spec.ts` edits the shared Ontology. It exports the Ontology to Turtle before each test and imports it again afterwards, also when the test fails. The test report attaches the export as `ontology-before.ttl`.
+- `automation-signals.spec.ts` creates a Person and a Project through the API per test and deletes both afterwards. A spec that creates objects tracks them with `CreatedObjects` (`e2e/support/created-objects.ts`).
+- The tracker does not follow objects created through the screen. A spec must track such objects itself.
+- If a run was killed, the label `E2E Owner <digits>` may remain on the Project's Owner property. To reset it, import the seed ontology: `curl -sS -X POST -H 'Content-Type: text/turtle' --data-binary @sequeless-app/src/main/resources/ontology/reference.ttl "$E2E_BASE_URL/api/ontology"` (use the API address of the stack). Or import the `ontology-before.ttl` attached to that run.
+- The suite lives in `sequeless-ui/e2e/*.spec.ts`, one journey per file. The file names above are examples only, so adding or changing a spec does not require an edit to this document.
+- The suite still never runs in `verify` or CI. Specs are edited by reading and run by a person against a local stack.
+
 ## Run results
 
 ### 2026-12-04
