@@ -32,7 +32,7 @@
 
     <spring-boot.version>4.1.1</spring-boot.version>
     <japicmp.version>0.26.2</japicmp.version>
-    <jena.version>6.2.0</jena.version>
+    <jena.version>6.3.0</jena.version>
     <jexl.version>3.6.2</jexl.version>
     <springdoc.version>3.1.1</springdoc.version>
     <temporal.version>1.39.0</temporal.version>
@@ -52,7 +52,7 @@
       <dependency>
         <groupId>org.sequeless</groupId>
         <artifactId>sequeless-bom</artifactId>
-        <version>0.9.1</version>
+        <version>0.10.0</version>
         <type>pom</type>
         <scope>import</scope>
       </dependency>
