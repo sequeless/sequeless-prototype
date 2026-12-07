@@ -1,130 +1,153 @@
 /*
- * Contract [ONT-TYPEEDITOR]: SqTypeEditor (`sq-type-editor`, route `:type`) resolves the route's type name (or IRI)
- * to a class IRI through TypesClient, ensures the session is loaded, and shows the import bar plus tabs
- * "Class" (SqClassForm, SqPropertyList and the 'type-extra' panels), "State machine" (SqStateMachineEditor) and
- * "Turtle" (SqRawTurtleTab). It uses the route-level ControlRegistry and clears it whenever the type changes or
- * the editor is destroyed. An unknown type and a failed lookup are reported in a banner.
+ * Contract [ONT-TYPE-EDITOR] (type-editor/type-editor.ts, SqTypeEditor): the page for one type. It resolves the type
+ * from the ontology session (a name, a full IRI, or a type that exists only as an unsaved edit), shows its header
+ * and crumbs, and renders the guided body. It makes no types request, shows the load error, and clears the control
+ * registry when the type changes and when it is destroyed.
  */
-import { Component, input } from '@angular/core';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { OntologyClient, TypesClient } from '@sequeless/core-api';
-import type { TypeSummaryResponse } from '@sequeless/core-api';
-import { ReplaySubject, of, throwError } from 'rxjs';
-import { signal } from '@angular/core';
+import { NEVER, Observable, of, throwError } from 'rxjs';
 
-import { provideOntologyEditorPanel } from '../extension/editor-panels';
-import type { OntologyEditorPanelContext } from '../extension/editor-panels';
 import { ImportFlow } from '../import-result/import-flow';
 import { ControlRegistry } from '../issues/control-registry';
+import { ontologyRoutes } from '../ontology.routes';
 import { OntologySession } from '../session/ontology-session';
-import { EX, FIXTURE_TTL, TASK } from '../testing/fixture';
+import { FIXTURE_TTL } from '../testing/fixture';
 import { SqTypeEditor } from './type-editor';
 
-@Component({ selector: 'sq-extra', template: `<p class="extra">{{ context().typeIri }}</p>` })
-class Extra {
-  readonly context = input.required<OntologyEditorPanelContext>();
-}
+const FAILURE = {
+  status: 500,
+  kind: 'problem',
+  title: 'Load failed',
+  detail: null,
+  slug: null,
+  violations: [],
+  issues: [],
+  expectedVersion: null,
+  transitionName: null,
+  typeIri: null,
+  signalName: null,
+  raw: null,
+};
 
-const TYPES: TypeSummaryResponse[] = [{ iri: TASK, name: 'Task', label: 'Task', abstract: false, superTypes: [] }];
-
-async function setup(options: { type?: string; list?: () => ReturnType<TypesClient['list']>; panels?: boolean } = {}) {
+async function setup(load: () => Observable<string> = () => of(FIXTURE_TTL)) {
+  const types = { list: vi.fn(() => of([])) };
   TestBed.configureTestingModule({
     providers: [
-      provideRouter([]),
       provideNoopAnimations(),
+      provideRouter([]),
       OntologySession,
       ControlRegistry,
+      {
+        provide: OntologyClient,
+        useValue: { load: vi.fn(load), getWithEtag: () => of({ turtle: FIXTURE_TTL, etag: null }) },
+      },
+      { provide: TypesClient, useValue: types },
       { provide: ImportFlow, useValue: { problems: signal(null), run: vi.fn() } },
-      { provide: OntologyClient, useValue: { load: () => of(FIXTURE_TTL) } },
-      { provide: TypesClient, useValue: { list: options.list ?? (() => of(TYPES)) } },
-      ...(options.panels ? [provideOntologyEditorPanel({ id: 'x', slot: 'type-extra', component: Extra })] : []),
+      { provide: MatDialog, useValue: { open: vi.fn() } },
     ],
   });
   const fixture = TestBed.createComponent(SqTypeEditor);
-  fixture.componentRef.setInput('type', options.type ?? 'Task');
+  fixture.componentRef.setInput('type', 'Task');
   fixture.detectChanges();
   await fixture.whenStable();
-  await new Promise((r) => setTimeout(r));
+  await new Promise((resolve) => setTimeout(resolve));
   fixture.detectChanges();
-  return { fixture, el: fixture.nativeElement as HTMLElement, registry: TestBed.inject(ControlRegistry) };
+  return { fixture, host: fixture.nativeElement as HTMLElement, types };
 }
-
-const tabLabels = (el: HTMLElement) => [...el.querySelectorAll('[role="tab"]')].map((t) => t.textContent?.trim());
 
 describe('SqTypeEditor', () => {
   afterEach(() => TestBed.resetTestingModule());
 
-  it('shows the three tabs and the import bar', async () => {
-    const { el } = await setup();
-    expect(tabLabels(el)).toEqual(['Class', 'State machine', 'Turtle']);
-    expect(el.querySelector('sq-import-bar')).not.toBeNull();
-  });
+  it('resolves a name, a full IRI and an unsaved type from the session', async () => {
+    const { fixture, host } = await setup();
+    expect(host.querySelector('sq-type-guided')).not.toBeNull();
 
-  it('shows the class form and property list on the first tab', async () => {
-    const { el } = await setup();
-    expect(el.querySelector('sq-class-form')).not.toBeNull();
-    expect(el.querySelector('sq-property-list')).not.toBeNull();
-  });
+    fixture.componentRef.setInput('type', 'http://ex.org/Task');
+    fixture.detectChanges();
+    expect(host.querySelector('sq-type-guided')).not.toBeNull();
 
-  it('resolves an IRI as well as a name', async () => {
-    const { el } = await setup({ type: TASK });
-    expect(el.querySelector('sq-class-form')).not.toBeNull();
-  });
-
-  it('renders type-extra panels with the type in their context', async () => {
-    const { el } = await setup({ panels: true });
-    expect(el.querySelector('.extra')?.textContent).toBe(TASK);
+    TestBed.inject(OntologySession).applyText(FIXTURE_TTL + '\nex:Draft a owl:Class ; sq:label "Draft" .\n');
+    fixture.componentRef.setInput('type', 'Draft');
+    fixture.detectChanges();
+    expect(host.querySelector('sq-type-guided')).not.toBeNull();
+    expect(host.querySelector('sq-page-header')?.textContent).toContain('Draft');
   });
 
   it('reports an unknown type', async () => {
-    const { el } = await setup({ type: 'Nope' });
-    expect(el.textContent).toContain('Nope');
-    expect(el.querySelector('sq-class-form')).toBeNull();
-  });
+    const { fixture, host } = await setup();
 
-  it('reports a failed type lookup in the banner', async () => {
-    const error = { status: 500, kind: 'problem', title: 'Lookup failed', detail: null, violations: [], issues: [] };
-    const { el } = await setup({ list: () => throwError(() => error) });
-    expect(el.querySelector('sq-problem-banner')?.textContent).toContain('Lookup failed');
-  });
-
-  it('clears the control registry when the type input changes and on destroy', async () => {
-    const { fixture, registry } = await setup();
-    const clear = vi.spyOn(registry, 'clear');
-    fixture.componentRef.setInput('type', `${EX}Other`);
+    fixture.componentRef.setInput('type', 'Nothing');
     fixture.detectChanges();
-    await fixture.whenStable();
+
+    expect(host.textContent).toContain('Unknown type "Nothing".');
+    expect(host.querySelector('sq-type-guided')).toBeNull();
+  });
+
+  it('shows the page header with the type label and crumbs back to the ontology', async () => {
+    const { host } = await setup();
+
+    expect(host.querySelector('sq-page-header')?.textContent).toContain('Task');
+    expect(host.querySelector('a[href="/ontology"]')?.textContent).toContain('Ontology');
+  });
+
+  it('shows the load error banner when the ontology cannot be read', async () => {
+    const { host } = await setup(() => throwError(() => FAILURE));
+
+    expect(host.querySelector('sq-problem-banner')).not.toBeNull();
+    expect(host.querySelector('sq-type-guided')).toBeNull();
+  });
+
+  it('does not call TypesClient', async () => {
+    const { types } = await setup();
+
+    expect(types.list).not.toHaveBeenCalled();
+  });
+
+  it('clears the control registry on type change and on destroy', async () => {
+    const { fixture } = await setup();
+    const registry = TestBed.inject(ControlRegistry);
+    const clear = vi.spyOn(registry, 'clear');
+
+    fixture.componentRef.setInput('type', 'Project');
+    fixture.detectChanges();
     expect(clear).toHaveBeenCalled();
+
     clear.mockClear();
     fixture.destroy();
-    expect(clear).toHaveBeenCalled();
+    expect(clear).toHaveBeenCalledTimes(1);
   });
 
-  it('waits for the lookup before rendering the forms', async () => {
-    const pending = new ReplaySubject<TypeSummaryResponse[]>(1);
+  it('shows the loading text until the ontology is read', async () => {
+    const { host } = await setup(() => NEVER);
+
+    expect(host.textContent).toContain('Loading the ontology…');
+  });
+
+  it('?field= opens a field by its local name, from the route', async () => {
     TestBed.configureTestingModule({
       providers: [
-        provideRouter([]),
+        provideRouter(ontologyRoutes),
         provideNoopAnimations(),
-        OntologySession,
-        ControlRegistry,
-        { provide: ImportFlow, useValue: { problems: signal(null), run: vi.fn() } },
-        { provide: OntologyClient, useValue: { load: () => of(FIXTURE_TTL) } },
-        { provide: TypesClient, useValue: { list: () => pending } },
+        {
+          provide: OntologyClient,
+          useValue: { load: () => of(FIXTURE_TTL), getWithEtag: () => of({ turtle: FIXTURE_TTL, etag: null }) },
+        },
+        { provide: TypesClient, useValue: { list: () => of([]) } },
+        { provide: MatDialog, useValue: { open: vi.fn() } },
       ],
     });
-    const fixture = TestBed.createComponent(SqTypeEditor);
-    fixture.componentRef.setInput('type', 'Task');
-    fixture.detectChanges();
-    await fixture.whenStable();
-    expect(fixture.nativeElement.querySelector('sq-class-form')).toBeNull();
-    pending.next(TYPES);
-    pending.complete();
-    await fixture.whenStable();
-    await new Promise((r) => setTimeout(r));
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('sq-class-form')).not.toBeNull();
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/Task?field=title', SqTypeEditor);
+    await harness.fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve));
+    harness.detectChanges();
+
+    expect(harness.routeNativeElement?.querySelector('details.prop[data-prop="title"]')?.hasAttribute('open')).toBe(true);
   });
 });

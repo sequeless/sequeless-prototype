@@ -22,13 +22,11 @@ import {
   addRelationshipProperty,
   relabel,
   setCardinality,
-  setDerivation,
   setGuard,
   setTransitionTrigger,
 } from './edits';
 import type {
   AttributePropertySpec,
-  DerivationSpec,
   QuadDelta,
   RelationshipPropertySpec,
   TriggerView,
@@ -424,102 +422,6 @@ describe('setCardinality', () => {
     expect(
       sameQuadSet(delta.removed, [
         quad(minNode, owlTerm('minCardinality'), literal('1', xsdTerm('nonNegativeInteger'))),
-      ]),
-    ).toBe(true);
-    expect(delta.added).toEqual([]);
-    assertNoOverlap(delta);
-  });
-});
-
-describe('setDerivation', () => {
-  it('sets a new rollup derivation on a property with no existing sq:derivedBy', () => {
-    const store = buildStore();
-    const rule: DerivationSpec = {
-      kind: 'rollup',
-      function: 'sum',
-      overIri: ex('Task'),
-      viaIri: ex('belongsToProject'),
-      ofIri: ex('estimatedHours'),
-      filter: null,
-    };
-
-    const delta = invokePure(store, () => setDerivation(store, ex('priority'), rule));
-
-    const node = blankNode('stand-in');
-    expect(
-      sameQuadSet(delta.added, [
-        quad(exNode('priority'), sqTerm('derivedBy'), node),
-        quad(node, RDF_TYPE, sqTerm('Rollup')),
-        quad(node, sqTerm('function'), sqTerm('sum')),
-        quad(node, sqTerm('over'), exNode('Task')),
-        quad(node, sqTerm('via'), exNode('belongsToProject')),
-        quad(node, sqTerm('of'), exNode('estimatedHours')),
-      ]),
-    ).toBe(true);
-    expect(delta.removed).toEqual([]);
-    assertNoOverlap(delta);
-  });
-
-  it('sets a new plugin derivation on a property with no existing sq:derivedBy', () => {
-    const store = buildStore();
-    const rule: DerivationSpec = { kind: 'plugin', pluginName: 'computePriority' };
-
-    const delta = invokePure(store, () => setDerivation(store, ex('priority'), rule));
-
-    const node = blankNode('stand-in');
-    expect(
-      sameQuadSet(delta.added, [
-        quad(exNode('priority'), sqTerm('derivedBy'), node),
-        quad(node, RDF_TYPE, sqTerm('Plugin')),
-        quad(node, sqTerm('pluginName'), literal('computePriority')),
-      ]),
-    ).toBe(true);
-    expect(delta.removed).toEqual([]);
-    assertNoOverlap(delta);
-  });
-
-  it('replaces an existing rollup rule and every one of its triples with a new plugin rule', () => {
-    const store = buildStore();
-    const rule: DerivationSpec = { kind: 'plugin', pluginName: 'customCalc' };
-
-    const delta = invokePure(store, () => setDerivation(store, ex('totalEstimatedHours'), rule));
-
-    const oldNode = blankNode('old-stand-in');
-    const newNode = blankNode('new-stand-in');
-    expect(
-      sameQuadSet(delta.removed, [
-        quad(exNode('totalEstimatedHours'), sqTerm('derivedBy'), oldNode),
-        quad(oldNode, RDF_TYPE, sqTerm('Rollup')),
-        quad(oldNode, sqTerm('function'), sqTerm('sum')),
-        quad(oldNode, sqTerm('over'), exNode('Task')),
-        quad(oldNode, sqTerm('via'), exNode('belongsToProject')),
-        quad(oldNode, sqTerm('of'), exNode('estimatedHours')),
-      ]),
-    ).toBe(true);
-    expect(
-      sameQuadSet(delta.added, [
-        quad(exNode('totalEstimatedHours'), sqTerm('derivedBy'), newNode),
-        quad(newNode, RDF_TYPE, sqTerm('Plugin')),
-        quad(newNode, sqTerm('pluginName'), literal('customCalc')),
-      ]),
-    ).toBe(true);
-    assertNoOverlap(delta);
-  });
-
-  it('removes every triple of the existing rule, and adds nothing, when the new rule is null', () => {
-    const store = buildStore();
-
-    const delta = invokePure(store, () => setDerivation(store, ex('totalEstimatedHours'), null));
-
-    const oldNode = blankNode('stand-in');
-    expect(
-      sameQuadSet(delta.removed, [
-        quad(exNode('totalEstimatedHours'), sqTerm('derivedBy'), oldNode),
-        quad(oldNode, RDF_TYPE, sqTerm('Rollup')),
-        quad(oldNode, sqTerm('function'), sqTerm('sum')),
-        quad(oldNode, sqTerm('over'), exNode('Task')),
-        quad(oldNode, sqTerm('via'), exNode('belongsToProject')),
-        quad(oldNode, sqTerm('of'), exNode('estimatedHours')),
       ]),
     ).toBe(true);
     expect(delta.added).toEqual([]);

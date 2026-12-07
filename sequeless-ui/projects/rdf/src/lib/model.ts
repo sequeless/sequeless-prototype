@@ -152,8 +152,3 @@ export interface RelationshipPropertySpec {
   inverseIri?: string;
   transitive?: boolean;
 }
-
-/** Input to `setDerivation`: a `DerivationView` shape without the read-only `materialised` flag. */
-export type DerivationSpec =
-  | Omit<RollupDerivationView, 'materialised'>
-  | Omit<PluginDerivationView, 'materialised'>;
