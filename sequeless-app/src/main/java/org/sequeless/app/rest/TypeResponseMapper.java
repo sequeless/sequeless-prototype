@@ -16,6 +16,8 @@ import org.sequeless.kernel.values.ListValue;
 import org.sequeless.kernel.values.ReferenceValue;
 import org.sequeless.kernel.values.TextValue;
 import org.sequeless.kernel.values.Value;
+import org.sequeless.ontology.automation.api.Automation;
+import org.sequeless.ontology.automation.api.TransitionRef;
 import org.sequeless.ontology.behaviour.api.DerivationRule;
 import org.sequeless.ontology.behaviour.api.ExternalSignalTrigger;
 import org.sequeless.ontology.behaviour.api.OnChangeTrigger;
@@ -90,9 +92,26 @@ final class TypeResponseMapper {
      * @param schema the schema the rollup filters of {@code description} are resolved against; must
      *     not be {@code null}
      * @return the {@link TypeDetailResponse} rendering of {@code description}, with {@code
-     *     properties} left in the order {@link TypeDefinition#properties()} already provides
+     *     properties} left in the order {@link TypeDefinition#properties()} already provides, and
+     *     every transition's {@code actions} empty
      */
     static TypeDetailResponse toDetail(TypeDescription description, Schema schema) {
+        return toDetail(description, schema, new Automation(schema.ontologyVersion(), Map.of()));
+    }
+
+    /**
+     * Renders a type's detail with each transition's Side effects taken from {@code automation}.
+     *
+     * @param description the resolved, authorized type with its state machine and derivations; must
+     *     not be {@code null}
+     * @param schema the schema the rollup filters of {@code description} are resolved against; must
+     *     not be {@code null}
+     * @param automation the automation whose Side effects render each transition's {@code actions};
+     *     must not be {@code null}
+     * @return the {@link TypeDetailResponse} rendering of {@code description}, with {@code
+     *     properties} left in the order {@link TypeDefinition#properties()} already provides
+     */
+    static TypeDetailResponse toDetail(TypeDescription description, Schema schema, Automation automation) {
         TypeDefinition type = description.type();
         List<String> superTypeNames =
                 type.superTypes().stream().map(TypeResponseMapper::shortName).toList();
@@ -110,7 +129,7 @@ final class TypeResponseMapper {
                 properties,
                 description
                         .stateMachine()
-                        .map(TypeResponseMapper::toStateMachineResponse)
+                        .map(machine -> toStateMachineResponse(machine, automation))
                         .orElse(null));
     }
 
@@ -132,12 +151,15 @@ final class TypeResponseMapper {
      * to {@code USER_ACTION}-only transitions, because it lists the transitions a client may
      * actually fire via {@code POST .../transitions/{name}}, whereas the automated kinds can only
      * ever be fired by the engine itself ({@code fireAutomated}).
+     *
+     * @param machine the state machine to render; must not be {@code null}
+     * @param automation the Side effects of every transition, keyed by {@link TransitionRef}
      */
-    private static StateMachineResponse toStateMachineResponse(StateMachineDefinition machine) {
+    private static StateMachineResponse toStateMachineResponse(StateMachineDefinition machine, Automation automation) {
         List<StateResponse> states =
                 machine.states().stream().map(TypeResponseMapper::toState).toList();
         List<TransitionSummaryResponse> transitions = machine.transitions().stream()
-                .map(TypeResponseMapper::toTransitionSummary)
+                .map(transition -> toTransitionSummary(transition, machine.iri(), automation))
                 .toList();
         return new StateMachineResponse(
                 machine.iri(), states, shortName(machine.initialState().iri()), transitions);
@@ -147,8 +169,18 @@ final class TypeResponseMapper {
         return new StateResponse(state.iri(), shortName(state.iri()), state.label(), state.displayOrder());
     }
 
-    private static TransitionSummaryResponse toTransitionSummary(Transition transition) {
+    /**
+     * Maps one transition, including its raw guard, its guard message and its Side effects in the
+     * order the automation lists them. The automation is looked up by the transition's
+     * {@link TransitionRef}; a transition it does not list has no Side effects.
+     */
+    private static TransitionSummaryResponse toTransitionSummary(
+            Transition transition, String machineIri, Automation automation) {
         TriggerSpec trigger = transition.trigger();
+        List<ActionResponse> actions =
+                automation.actions(new TransitionRef(machineIri, transition.fromStateIri(), transition.name())).stream()
+                        .map(ActionResponse::from)
+                        .toList();
         return new TransitionSummaryResponse(
                 transition.name(),
                 shortName(transition.fromStateIri()),
@@ -157,7 +189,10 @@ final class TypeResponseMapper {
                 trigger.kind().name(),
                 triggerAfter(trigger),
                 triggerSignalName(trigger),
-                triggerWatch(trigger));
+                triggerWatch(trigger),
+                transition.guard().orElse(null),
+                transition.guardMessage().orElse(null),
+                actions);
     }
 
     /**

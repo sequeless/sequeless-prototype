@@ -7,8 +7,11 @@ import org.sequeless.app.config.TomcatEncodedSlashConfiguration;
 import org.sequeless.kernel.identity.Principal;
 import org.sequeless.kernel.identity.Scope;
 import org.sequeless.kernel.identity.TenantId;
+import org.sequeless.ontology.automation.api.Automation;
+import org.sequeless.ontology.automation.spi.AutomationSource;
 import org.sequeless.ontology.schema.api.Schema;
 import org.sequeless.store.core.api.TypeDescription;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -22,6 +25,10 @@ import org.springframework.web.bind.annotation.RestController;
  * variable straight through to {@link MetaModelService#describeType}, which does all
  * short-name-vs-IRI disambiguation. REST stays a thin shim, mirroring {@link WhoAmIController}.
  *
+ * <p>{@code GET /types/{name}} also renders each transition's guard, guard message and Side
+ * effects from the {@link AutomationSource}. The source is {@code @Lazy} because the port registry
+ * validates in a second singleton pass, as {@code CoreConfiguration} documents.
+ *
  * <p>Every method scopes its call to {@link TenantId#DEFAULT} and {@link Principal#ANONYMOUS}, for
  * the same reason {@link WhoAmIController} does: no inbound identity provider is wired up yet.
  */
@@ -29,13 +36,18 @@ import org.springframework.web.bind.annotation.RestController;
 public class TypesController {
 
     private final MetaModelService metaModelService;
+    private final AutomationSource automationSource;
 
     /**
      * @param metaModelService the use case this controller delegates to; must not be {@code null}
-     * @throws NullPointerException if {@code metaModelService} is {@code null}
+     * @param automationSource the lazily resolved automation read port that supplies each
+     *     transition's Side effects; must not be {@code null}
+     * @throws NullPointerException if {@code metaModelService} or {@code automationSource} is {@code
+     *     null}
      */
-    public TypesController(MetaModelService metaModelService) {
+    public TypesController(MetaModelService metaModelService, @Lazy AutomationSource automationSource) {
         this.metaModelService = Objects.requireNonNull(metaModelService, "metaModelService must not be null");
+        this.automationSource = Objects.requireNonNull(automationSource, "automationSource must not be null");
     }
 
     /**
@@ -60,7 +72,8 @@ public class TypesController {
     @GetMapping("/types/{nameOrIri:.+}")
     public TypeDetailResponse describeType(@PathVariable("nameOrIri") String nameOrIri) {
         TypeDescription description = metaModelService.describeType(currentScope(), nameOrIri);
-        return TypeResponseMapper.toDetail(description, description.schema());
+        Automation automation = automationSource.automation(TenantId.DEFAULT);
+        return TypeResponseMapper.toDetail(description, description.schema(), automation);
     }
 
     /**

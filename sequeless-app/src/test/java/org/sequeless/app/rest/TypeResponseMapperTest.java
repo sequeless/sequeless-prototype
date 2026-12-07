@@ -9,8 +9,16 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import org.junit.jupiter.api.Test;
 import org.sequeless.filter.api.FieldFilter;
+import org.sequeless.ontology.automation.api.Action;
+import org.sequeless.ontology.automation.api.Automation;
+import org.sequeless.ontology.automation.api.LogAction;
+import org.sequeless.ontology.automation.api.TransitionRef;
 import org.sequeless.ontology.behaviour.api.DerivationRule;
 import org.sequeless.ontology.behaviour.api.RollupRule;
+import org.sequeless.ontology.behaviour.api.State;
+import org.sequeless.ontology.behaviour.api.StateMachineDefinition;
+import org.sequeless.ontology.behaviour.api.Transition;
+import org.sequeless.ontology.behaviour.api.UserActionTrigger;
 import org.sequeless.ontology.schema.api.AggregateFunction;
 import org.sequeless.ontology.schema.api.AttributeDefinition;
 import org.sequeless.ontology.schema.api.Cardinality;
@@ -68,6 +76,36 @@ class TypeResponseMapperTest {
     private static final Schema SCHEMA =
             new Schema(new OntologyVersion(1), NS, Optional.empty(), Map.of(), List.of(TASK, PROJECT));
 
+    private static final String MACHINE_IRI = NS + "#ProjectLifecycle";
+    private static final String DRAFT_IRI = NS + "#Draft";
+    private static final String ACTIVE_IRI = NS + "#Active";
+    private static final String ON_HOLD_IRI = NS + "#OnHold";
+    private static final String OWNER_GUARD = "self.owner != null";
+    private static final String OWNER_GUARD_MESSAGE = "Project must have an owner before it can be activated";
+
+    private static final StateMachineDefinition LIFECYCLE = new StateMachineDefinition(
+            MACHINE_IRI,
+            List.of(
+                    new State(DRAFT_IRI, "Draft", 1),
+                    new State(ACTIVE_IRI, "Active", 2),
+                    new State(ON_HOLD_IRI, "On Hold", 3)),
+            new State(DRAFT_IRI, "Draft", 1),
+            List.of(
+                    new Transition(
+                            "activate",
+                            DRAFT_IRI,
+                            ACTIVE_IRI,
+                            new UserActionTrigger(),
+                            Optional.of(OWNER_GUARD),
+                            Optional.of(OWNER_GUARD_MESSAGE)),
+                    new Transition(
+                            "hold",
+                            ACTIVE_IRI,
+                            ON_HOLD_IRI,
+                            new UserActionTrigger(),
+                            Optional.empty(),
+                            Optional.empty())));
+
     @Test
     void rollupSummaryRendersAnInCriterionValueAsAList() {
         FieldFilter statusIn = new FieldFilter(
@@ -87,5 +125,53 @@ class TypeResponseMapperTest {
         AttributePropertyResponse property =
                 (AttributePropertyResponse) detail.properties().get(0);
         assertThat(property.derivation().summary()).isEqualTo("count(Task via belongsToProject where status in ['x'])");
+    }
+
+    @Test
+    void transitionSummaryCarriesGuardGuardMessageAndActions() {
+        List<Action> activateActions = List.of(new LogAction("Closed ${self.title}"));
+        Automation automation = new Automation(
+                new OntologyVersion(1), Map.of(new TransitionRef(MACHINE_IRI, DRAFT_IRI, "activate"), activateActions));
+
+        TransitionSummaryResponse activate =
+                transitionNamed(TypeResponseMapper.toDetail(lifecycleDescription(), SCHEMA, automation), "activate");
+
+        assertThat(activate.hasGuard()).isTrue();
+        assertThat(activate.guard()).isEqualTo(OWNER_GUARD);
+        assertThat(activate.guardMessage()).isEqualTo(OWNER_GUARD_MESSAGE);
+        assertThat(activate.actions()).containsExactly(new ActionResponse.Log("LOG", "Closed ${self.title}"));
+    }
+
+    @Test
+    void transitionWithoutActionsHasAnEmptyActionsArray() {
+        Automation none = new Automation(new OntologyVersion(1), Map.of());
+
+        TransitionSummaryResponse hold =
+                transitionNamed(TypeResponseMapper.toDetail(lifecycleDescription(), SCHEMA, none), "hold");
+
+        assertThat(hold.hasGuard()).isFalse();
+        assertThat(hold.guard()).isNull();
+        assertThat(hold.guardMessage()).isNull();
+        assertThat(hold.actions()).isEmpty();
+    }
+
+    @Test
+    void twoArgumentToDetailGivesEmptyActionsForEveryTransition() {
+        TypeDetailResponse detail = TypeResponseMapper.toDetail(lifecycleDescription(), SCHEMA);
+
+        assertThat(detail.stateMachine().transitions())
+                .allSatisfy(transition -> assertThat(transition.actions()).isEmpty());
+        assertThat(transitionNamed(detail, "activate").guard()).isEqualTo(OWNER_GUARD);
+    }
+
+    private static TypeDescription lifecycleDescription() {
+        return new TypeDescription(PROJECT, Optional.of(LIFECYCLE), Map.of(), SCHEMA);
+    }
+
+    private static TransitionSummaryResponse transitionNamed(TypeDetailResponse detail, String name) {
+        return detail.stateMachine().transitions().stream()
+                .filter(transition -> transition.name().equals(name))
+                .findFirst()
+                .orElseThrow();
     }
 }
