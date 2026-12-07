@@ -18,6 +18,5 @@ export * from './lib/diff-preview/diff-preview-dialog';
 export * from './lib/type-list/type-list';
 export * from './lib/type-editor/type-editor';
 export * from './lib/type-editor/add-property-dialog';
-export * from './lib/raw/raw-turtle-tab';
 export * from './lib/raw/raw-turtle-page';
 export * from './lib/shared/change-card';
