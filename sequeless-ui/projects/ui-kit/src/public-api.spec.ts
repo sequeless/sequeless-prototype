@@ -4,12 +4,15 @@
  * `DEFAULT_FIELD_RENDERERS` map), lib/relationship-picker/* , lib/duration-field/*,
  * lib/turtle-editor/* (the component, the default CodeMirror adapter, and `provideUiKit`'s
  * `TURTLE_EDITOR` factory target), lib/state-machine-graph/* (the component and the default
- * `DagreGraphLayout`), lib/problem-banner/*, lib/conflict-dialog/* and every lib/util/* helper —
+ * `DagreGraphLayout`), lib/problem-banner/*, lib/conflict-dialog/* and every lib/util/* helper,
  * and nothing else, so a consumer never has to reach past `./public-api` into `./lib/*`.
+ *
+ * The three barrels (`./lib/theme`, `./lib/components` and `./lib/design-system`) add their keys to
+ * the exact-key check. The theme barrel also pins its keys in theme-exports.spec.ts.
  *
  * Alongside that export-surface check: `provideUiKit()` must wire core-api's three ui-kit slots
  * (`FIELD_RENDERERS`, `TURTLE_EDITOR`, `GRAPH_LAYOUT`) to this library's defaults, and an
- * end-to-end smoke test exercises the round-trip this library exists for — build a control with
+ * end-to-end smoke test exercises the round-trip this library exists for: build a control with
  * `controlFor`, render it through `SqDynamicField`, type into the rendered native input, and
  * confirm the control lands on exactly the value `toWireValue` would produce.
  */
@@ -20,6 +23,9 @@ import type { AttributePropertyResponse, TypeDetailResponse } from '@sequeless/c
 import { FIELD_RENDERERS, GRAPH_LAYOUT, TURTLE_EDITOR } from '@sequeless/core-api';
 import { PROJECT_TYPE_DETAIL } from '@sequeless/testing';
 import * as UiKitPublicApi from './public-api';
+import * as theme from './lib/theme';
+import * as components from './lib/components';
+import * as designSystem from './lib/design-system';
 
 const PROJECT_DETAIL: TypeDetailResponse = PROJECT_TYPE_DETAIL;
 
@@ -82,7 +88,14 @@ const EXPECTED_EXPORTS: Record<string, 'function' | 'object'> = {
 
 describe('public-api exports', () => {
   it('exposes exactly the documented runtime symbols and nothing invented', () => {
-    expect(Object.keys(UiKitPublicApi).sort()).toEqual(Object.keys(EXPECTED_EXPORTS).sort());
+    expect(Object.keys(UiKitPublicApi).sort()).toEqual(
+      [
+        ...Object.keys(EXPECTED_EXPORTS),
+        ...Object.keys(theme),
+        ...Object.keys(components),
+        ...Object.keys(designSystem),
+      ].sort(),
+    );
   });
 
   it('exports each documented symbol as the expected kind of runtime value', () => {
