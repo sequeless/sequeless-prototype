@@ -74,6 +74,22 @@ _Avoid_: Store Command side, write model, EAD
 The entry point, the ApiDocumentation and the Discovery link together.
 _Avoid_: discovery endpoint, API root
 
+**Type descriptor**:
+The description of one object type the API serves: its properties and flags, and its state machine with guards, guard messages and Side effects. It is the Schema and the Behaviour of one type in one response.
+_Avoid_: type metadata, meta-model
+
+**Reference**:
+A relationship value shown with the id, the type and the display label of the object it points to. A reader needs no second Read.
+_Avoid_: link, foreign key
+
+**Context document**:
+The JSON-LD context of one object type. It maps each property short name to its property IRI, so a response body reads as RDF.
+_Avoid_: schema (when meaning the context), mapping file
+
+**Vocabulary catalogue**:
+The terms an Ontology author may use, with a label for each. These cover datatypes, property flags, trigger kinds, Side effect kinds, derivations and criterion operators.
+_Avoid_: reference data, enum list
+
 ### Automation
 
 **Observable**:
@@ -103,6 +119,14 @@ _Avoid_: connector, pipeline, sync
 **Side effect**:
 An action automation does in reaction to an event: sending a Command to a Store or to something outside Sequeless. Examples of something outside Sequeless are a webhook or a remote service. Store events are not Side effects; they feed Observables.
 _Avoid_: action, external call
+
+**Run**:
+One recorded outcome of an automated transition: fired or failed. A Run comes from what the Store already records, so a guard refusal and a stale timer leave no Run.
+_Avoid_: execution, job, history entry
+
+**Dry run**:
+A check that reports what would happen and changes nothing. A transition dry run evaluates the guard and reports the Side effects, without running them. An Ontology dry run builds and checks a document without making it the active Ontology version.
+_Avoid_: preview, simulation, test run
 
 ### Expressions
 

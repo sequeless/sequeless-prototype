@@ -98,6 +98,8 @@ already has.
 GET /api/objects/{type}?filter[property][op]=value&q=...&sort=...&facets=...&page=&size=
 ```
 
+See also the [REST contract](../overview/contracts/rest-api.md) for the `filter` text, `expand` and the `state` field.
+
 Implemented by `ObjectsController#browse`. `filter[<property>][<op>]=<value>` entries are picked out
 of the full `MultiValueMap<String,String>` of query parameters. `ObjectsController#browse` binds the query parameters as `allParams`, since Spring's
 native bracket-map binding is too fragile to rely on for this. The regex is:

@@ -64,3 +64,13 @@ The same property feeds the SPA reserved-prefix list: the append is at `SpaWebCo
 The discovery routes have no switch: `DiscoveryController` has no conditional on any property (`DiscoveryController.java`); it only reads `sequeless.api.base-path` through `@Value` (line 44).
 
 A user sets the value as a path such as `/api`. A trailing slash is not normalised in the prefix path (`ApiPathPrefixConfiguration.java:81` trims only) or in the SPA path (`SpaWebConfiguration.java:139`), while `HydraPaths.normalize` strips one trailing slash (`HydraPaths.java:22-23`). The SPA check at `SpaFallbackResourceResolver.java:123` does not strip a trailing slash either.
+
+## API options
+
+| Key | Default | Effect |
+|---|---|---|
+| `sequeless.api.json-ld.enabled` | `true` | Adds `@context`, `@id` and `@type` to object, page and type bodies, serves `GET /api/types/{type}/context` and accepts `Accept: text/turtle`. `false` removes all three, and `text/turtle` then answers 406. |
+| `sequeless.api.base-iri` | unset | Makes `@id` values and the `@context` of objects absolute, and sets the Turtle base. Unset gives path-only identifiers, and the Turtle base is the request URL. Set it for a deployment that serves RDF to other clients. |
+| `sequeless.ontology.require-if-match` | `false` | When `true`, `POST /api/ontology` without `If-Match` answers 428. |
+
+`GET /api/settings` shows a fixed subset of the settings, and never a credential; of the three keys above, only `sequeless.api.json-ld.enabled` appears.

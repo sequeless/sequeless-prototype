@@ -101,9 +101,9 @@ The edges come from the direct dependencies in each repository's `pom.xml` files
 
 This section reads from outside the snapshot. The 0.6.0 pins come from the `sequeless-bom` tag `sequeless-bom-v0.6.0` in `sequeless-build`. The tags and tag dates come from the GitHub tags API, read on 2026-12-02. Maven Central was not checked.
 
-The prototype imports `sequeless-bom` in its root `pom.xml` (lines 53 to 57). It pins sequeless-bom **0.6.0**. That is the BOM version the prototype uses.
+The prototype imports `sequeless-bom` in its root `pom.xml` (lines 52 to 58). It pins sequeless-bom **0.10.0**. That is the BOM version the prototype uses.
 
-The latest sequeless-bom tag is **sequeless-bom-v0.9.0**. The prototype does not use it. The table below compares the 0.6.0 pins with the highest tags, not with 0.9.0.
+On 2026-12-02 the latest sequeless-bom tag was **sequeless-bom-v0.9.0**. The table below is dated as of 0.6.0. It compares those pins with the highest tags on that date.
 
 The 0.6.0 artifact pins come from the BOM itself: `sequeless-bom/pom.xml` at tag `sequeless-bom-v0.6.0` in `sequeless-build`. The df7cb6b pom names only the BOM version.
 
