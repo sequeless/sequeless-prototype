@@ -1,20 +1,18 @@
 /**
- * Contract under test (lib/dynamic-field/fields/field-date.ts): `SqFieldDate` (selector
- * `sq-field-date`, datatype `DATE`) renders a `mat-form-field` with `<mat-label>` bound to
- * `property().label`, a native `<input matInput [matDatepicker]="picker">` tagged
- * `data-field="{{ property().name }}"`, a `mat-datepicker-toggle`, and the `mat-datepicker`
- * itself, per the dynamic-field field component contract in the ui-kit contract. The component
- * provides `provideNativeDateAdapter()` itself, so no date adapter needs wiring in the test.
+ * Contract under test (lib/dynamic-field/fields/field-date.ts): `SqFieldDate` (selector `sq-field-date`,
+ * datatype `DATE`) renders an `sq-field` labelled with `property().label` around a native `<input type="date">`
+ * tagged `data-field="{{ property().name }}"`, per the dynamic-field field component contract in the ui-kit
+ * contract. `dayText` (a Date as the box's `yyyy-mm-dd` text) and `parseDay` (the box's text as a local Date) are
+ * in `day-text.ts` and convert in both directions.
  *
- * Picking a date fires `dateChange`, bound to the component's own `setDate(date: Date | null)`,
- * which writes `toWireValue('DATE', date)` into the control — a `YYYY-MM-DD` string built from the
- * date's *local* calendar fields, never a `Date` instance and never the UTC date. The component
- * also exposes the currently-displayed date back out as a `date` signal/computed (`Date | null`),
- * which an external `control.setValue(...)` must keep in sync so the datepicker reflects a value
- * set programmatically (e.g. when seeding the form from a `BusinessObjectResponse`).
+ * Typing or picking a date in the box fires `input`, which the component turns into `setDate(date: Date | null)`.
+ * That writes `toWireValue('DATE', date)` into the control, a `YYYY-MM-DD` string built from the date's *local*
+ * calendar fields, never a `Date` instance and never the UTC date. The component also exposes the
+ * currently-displayed date back out as a `date` signal/computed (`Date | null`), which an external
+ * `control.setValue(...)` must keep in sync so the date box reflects a value set programmatically (e.g. when
+ * seeding the form from a `BusinessObjectResponse`).
  *
- * `SqFieldDate` never adds validators or disables the control itself; that is the host
- * `sq-dynamic-field`'s job.
+ * `SqFieldDate` never adds validators or disables the control itself; that is the host `sq-dynamic-field`'s job.
  */
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -23,6 +21,7 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import type { AttributePropertyResponse } from '@sequeless/core-api';
 import { toWireValue } from '../../util/wire-value';
+import { dayText, parseDay } from './day-text';
 import { SqFieldDate } from './field-date';
 
 const DUE_DATE_PROPERTY: AttributePropertyResponse = {
@@ -65,7 +64,12 @@ function inputEl(fixture: { nativeElement: HTMLElement }): HTMLInputElement {
 }
 
 function labelText(fixture: { nativeElement: HTMLElement }): string {
-  return fixture.nativeElement.querySelector('mat-label')?.textContent?.trim() ?? '';
+  return fixture.nativeElement.querySelector('label.sq-field-label')?.textContent?.trim() ?? '';
+}
+
+function typeInto(input: HTMLInputElement, value: string): void {
+  input.value = value;
+  input.dispatchEvent(new Event('input'));
 }
 
 function fieldInstance(fixture: {
@@ -92,19 +96,50 @@ describe('SqFieldDate', () => {
     expect(labelText(fixture)).toBe('Due Date');
   });
 
-  it('renders a mat-form-field containing a native input tagged data-field with the property name', async () => {
+  it('renders a native date input inside an sq-field, tagged data-field with the property name', async () => {
     const fixture = TestBed.createComponent(TestHost);
     await fixture.whenStable();
 
-    expect(fixture.nativeElement.querySelector('mat-form-field')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('sq-field')).not.toBeNull();
+    expect(inputEl(fixture).getAttribute('type')).toBe('date');
     expect(inputEl(fixture).getAttribute('data-field')).toBe('dueDate');
   });
 
-  it('renders a mat-datepicker-toggle', async () => {
+  it('shows the control value in the date box as yyyy-mm-dd', async () => {
     const fixture = TestBed.createComponent(TestHost);
     await fixture.whenStable();
 
-    expect(fixture.nativeElement.querySelector('mat-datepicker-toggle')).not.toBeNull();
+    fixture.componentInstance.control.setValue('2026-03-04');
+    await fixture.whenStable();
+
+    expect(inputEl(fixture).value).toBe('2026-03-04');
+  });
+
+  it('typing a date into the date box writes the wire value', async () => {
+    const fixture = TestBed.createComponent(TestHost);
+    await fixture.whenStable();
+
+    typeInto(inputEl(fixture), '2026-01-02');
+    await fixture.whenStable();
+
+    expect(fixture.componentInstance.control.value).toBe('2026-01-02');
+  });
+
+  it('clearing the date box sets the control to null', async () => {
+    const fixture = TestBed.createComponent(TestHost);
+    fixture.componentInstance.control.setValue('2026-01-02');
+    await fixture.whenStable();
+
+    typeInto(inputEl(fixture), '');
+    await fixture.whenStable();
+
+    expect(fixture.componentInstance.control.value).toBeNull();
+  });
+
+  it('dayText and parseDay convert a local calendar date to the box text and back', () => {
+    expect(dayText(parseDay('2026-03-04'))).toBe('2026-03-04');
+    expect(dayText(null)).toBe('');
+    expect(parseDay('')).toBeNull();
   });
 
   it('setDate writes the wire value, a YYYY-MM-DD string built from local calendar fields', async () => {
@@ -170,7 +205,7 @@ describe('SqFieldDate', () => {
     expect(fixture.componentInstance.control.disabled).toBe(false);
   });
 
-  it('leaves a host-disabled control disabled and keeps the native input in sync', async () => {
+  it('leaves a host-disabled control disabled and keeps the date box in sync', async () => {
     const fixture = TestBed.createComponent(TestHost);
     fixture.componentInstance.control.disable();
     await fixture.whenStable();

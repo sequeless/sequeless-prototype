@@ -1,18 +1,14 @@
 /**
- * `SqFieldDate` (selector `sq-field-date`, datatype `DATE`) renders a
- * `mat-form-field` with `<mat-label>` bound to `property().label`, a native
- * `<input matInput [matDatepicker]="picker">` tagged with
- * `data-field="{{ property().name }}"`, a `mat-datepicker-toggle`, and a
- * `mat-datepicker`, per the dynamic-field field component contract.
+ * `SqFieldDate` (selector `sq-field-date`, datatype `DATE`) renders an `sq-field` labelled with `property().label`
+ * around a native `<input type="date">` tagged `data-field="{{ property().name }}"`, per the dynamic-field field
+ * component contract.
  *
- * The control value is always the wire value — a `YYYY-MM-DD` string built from
- * the date's local calendar fields, or `null` when cleared. The component
- * exposes the currently-displayed date back out as a `date` signal
- * (`Date | null`) and stays in sync with external `control.setValue(...)`.
+ * The control value is always the wire value: a `YYYY-MM-DD` string built from the date's local calendar fields, or
+ * `null` when cleared. The component exposes the currently-displayed date back out as a `date` signal (`Date | null`)
+ * and stays in sync with external `control.setValue(...)`. `dayText` and `parseDay` convert between that Date and the
+ * text of the date box.
  *
- * `SqFieldDate` provides `provideNativeDateAdapter()` itself so no date
- * adapter needs wiring by the host, and never adds validators or disables the
- * control; that is the host `sq-dynamic-field`'s job.
+ * `SqFieldDate` never adds validators or disables the control; that is the host `sq-dynamic-field`'s job.
  */
 import {
   ChangeDetectionStrategy,
@@ -25,33 +21,20 @@ import {
   signal,
 } from '@angular/core';
 import type { FormControl } from '@angular/forms';
-import { provideNativeDateAdapter } from '@angular/material/core';
-import { MatDatepickerModule } from '@angular/material/datepicker';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
 import type { AttributePropertyResponse } from '@sequeless/core-api';
 import { fromWireValue, toWireValue } from '../../util/wire-value';
+import { SqField } from '../../components/field';
+import { dayText, parseDay } from './day-text';
 
 @Component({
   selector: 'sq-field-date',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [provideNativeDateAdapter()],
-  imports: [MatFormFieldModule, MatInputModule, MatDatepickerModule],
+  imports: [SqField],
   template: `
-    <mat-form-field appearance="outline">
-      <mat-label>{{ property().label }}</mat-label>
-      <input
-        matInput
-        [matDatepicker]="picker"
-        [value]="date()"
-        [disabled]="control().disabled"
-        [attr.data-field]="property().name"
-        (dateChange)="setDate($event.value)"
-      />
-      <mat-datepicker-toggle matIconSuffix [for]="picker" />
-      <mat-datepicker #picker />
-    </mat-form-field>
+    <sq-field [label]="property().label" [control]="control()">
+      <input type="date" [value]="dayText()" [disabled]="control().disabled" [attr.data-field]="property().name" (input)="onDayInput($event)" />
+    </sq-field>
   `,
 })
 export class SqFieldDate {
@@ -82,6 +65,13 @@ export class SqFieldDate {
     inject(DestroyRef).onDestroy(() => {
       sub?.unsubscribe();
     });
+  }
+
+  /** The date as the native date box wants it: local yyyy-mm-dd, or '' for none. */
+  protected readonly dayText = computed(() => dayText(this.date()));
+
+  protected onDayInput(event: Event): void {
+    this.setDate(parseDay((event.target as HTMLInputElement).value));
   }
 
   setDate(date: Date | null): void {

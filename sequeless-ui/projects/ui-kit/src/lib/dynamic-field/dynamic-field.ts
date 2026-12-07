@@ -15,35 +15,54 @@ import {
   type AbstractControl,
 } from '@angular/forms';
 import { NgComponentOutlet } from '@angular/common';
-import { MatFormFieldModule } from '@angular/material/form-field';
 import { FIELD_RENDERERS, type PropertyResponse } from '@sequeless/core-api';
 
 import { DEFAULT_FIELD_RENDERERS } from './default-field-renderers';
+import { fieldErrorText } from '../components/field';
 import { validatorsFor } from '../util/validators';
 
 @Component({
   selector: 'sq-dynamic-field',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, MatFormFieldModule, NgComponentOutlet],
+  imports: [ReactiveFormsModule, NgComponentOutlet],
   template: `
     @if (!property().hidden) {
       @if (items(); as list) {
-        @for (c of list; track $index) {
-          <div [attr.data-index]="$index">
-            <ng-container *ngComponentOutlet="renderer(); inputs: { property: property(), control: c }" />
-            <button type="button" data-action="remove" (click)="removeAt($index)">Remove</button>
+        <!-- A list of values: the label once, a row per value with its remove button, then Add. -->
+        <div class="sq-field" role="group" [class.invalid]="!!arrayError()" [attr.aria-label]="property().label">
+          <span class="sq-field-label">
+            {{ property().label }}
+            @if (property().cardinalityMin >= 1) {
+              <i class="req" title="Required" aria-hidden="true">*</i>
+            }
+            <small>{{ list.length === 0 ? 'no values yet' : list.length === 1 ? '1 value' : list.length + ' values' }}</small>
+          </span>
+          <div class="sq-multi">
+            @for (c of list; track c) {
+              <div class="item" [attr.data-index]="$index">
+                <ng-container *ngComponentOutlet="renderer(); inputs: { property: property(), control: c }" />
+                <button type="button" class="sq-btn icon" data-action="remove" [attr.aria-label]="'Remove value ' + ($index + 1)" [disabled]="control().disabled" (click)="removeAt($index)">×</button>
+              </div>
+            }
+            <button type="button" class="sq-btn" data-action="add" [disabled]="control().disabled" (click)="add()">+ Add a value</button>
           </div>
-        }
-        <button type="button" data-action="add" (click)="add()">Add</button>
+          @if (arrayError(); as e) {
+            <small class="err" role="alert" data-field-error>{{ e }}</small>
+          }
+        </div>
       } @else {
         <ng-container *ngComponentOutlet="renderer(); inputs: { property: property(), control: control() }" />
       }
 
       @if (property().readOnly && property().derivation) {
-        <mat-hint data-hint="derivation">{{ property().derivation!.summary }}</mat-hint>
+        <p class="sq-hint" data-hint="derivation">Worked out by the server: {{ property().derivation!.summary }}</p>
       }
     }
+  `,
+  styles: `
+    :host { display: block; min-width: 0; }
+    .sq-hint { margin-top: 4px; }
   `,
 })
 export class SqDynamicField {
@@ -75,7 +94,19 @@ export class SqDynamicField {
     return control instanceof FormArray ? [...control.controls] : null;
   });
 
+  /** Bumped on every event of the control, so an error set on the list itself (a server violation) shows. */
+  private readonly tick = signal(0);
+  protected readonly arrayError = computed(() => {
+    this.tick();
+    const control = this.control();
+    return control instanceof FormArray ? fieldErrorText(control) : '';
+  });
+
   constructor() {
+    effect((onCleanup) => {
+      const sub = this.control().events.subscribe(() => this.tick.update((n) => n + 1));
+      onCleanup(() => sub.unsubscribe());
+    });
     effect(() => {
       if (this.property().readOnly && this.control().enabled) {
         this.control().disable();

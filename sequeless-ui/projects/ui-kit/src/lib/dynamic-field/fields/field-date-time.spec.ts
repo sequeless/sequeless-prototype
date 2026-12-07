@@ -1,12 +1,9 @@
 /**
  * Contract under test (lib/dynamic-field/fields/field-date-time.ts): `SqFieldDateTime` (selector
- * `sq-field-date-time`, datatype `DATE_TIME`) renders a `mat-form-field` with `<mat-label>` bound
- * to `property().label`, a `matDatepicker`-backed native input tagged
- * `data-field="{{ property().name }}" data-part="date"`, and a native
- * `<input matInput type="time" step="1">` tagged
- * `data-field="{{ property().name }}" data-part="time"`, per the dynamic-field field component
- * contract in the ui-kit contract. The component provides `provideNativeDateAdapter()` itself, so no
- * date adapter needs wiring in the test.
+ * `sq-field-date-time`, datatype `DATE_TIME`) renders an `sq-field` labelled with `property().label`
+ * around two native boxes: a date box tagged `data-field="{{ property().name }}" data-part="date"` and a
+ * time box (`type="time" step="1"`) tagged `data-field="{{ property().name }}" data-part="time"`, per the
+ * dynamic-field field component contract in the ui-kit contract.
  *
  * The two parts are combined into a single wire value — the control's value is always exactly
  * what `toWireValue('DATE_TIME', raw)` from `../../util/wire-value` returns, an ISO-8601 instant
@@ -72,7 +69,7 @@ function timeInput(fixture: { nativeElement: HTMLElement }): HTMLInputElement {
 }
 
 function labelText(fixture: { nativeElement: HTMLElement }): string {
-  return fixture.nativeElement.querySelector('mat-label')?.textContent?.trim() ?? '';
+  return fixture.nativeElement.querySelector('label.sq-field-label')?.textContent?.trim() ?? '';
 }
 
 function typeInto(input: HTMLInputElement, value: string): void {
@@ -104,11 +101,11 @@ describe('SqFieldDateTime', () => {
     expect(labelText(fixture)).toBe('Created At');
   });
 
-  it('renders a mat-form-field containing the date part input tagged data-field and data-part="date"', async () => {
+  it('renders an sq-field containing the date part input tagged data-field and data-part="date"', async () => {
     const fixture = TestBed.createComponent(TestHost);
     await fixture.whenStable();
 
-    expect(fixture.nativeElement.querySelector('mat-form-field')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('sq-field')).not.toBeNull();
     expect(dateInput(fixture).getAttribute('data-field')).toBe('createdAt');
     expect(dateInput(fixture).getAttribute('data-part')).toBe('date');
   });

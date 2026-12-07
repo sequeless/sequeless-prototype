@@ -36,6 +36,7 @@ const ZERO: DurationParts = { days: 0, hours: 0, minutes: 0, seconds: 0 };
   selector: 'sq-duration-field',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'sq-duration' },
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -46,15 +47,16 @@ const ZERO: DurationParts = { days: 0, hours: 0, minutes: 0, seconds: 0 };
   template: `
     @for (part of partNames; track part) {
       <label class="sq-duration-part">
-        <span class="sq-duration-part-label">{{ labels[part] }}</span>
         <input
           type="number"
           min="0"
+          inputmode="numeric"
           [attr.data-part]="part"
           [value]="parts() !== null ? parts()![part] : ''"
           [disabled]="disabled()"
           (input)="onPart(part, $event)"
         />
+        <span class="sq-duration-part-label">{{ labels[part] }}</span>
       </label>
     }
   `,

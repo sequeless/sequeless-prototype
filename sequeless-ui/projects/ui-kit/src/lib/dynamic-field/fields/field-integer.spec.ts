@@ -1,8 +1,7 @@
 /**
  * Contract under test (lib/dynamic-field/fields/field-integer.ts): `SqFieldInteger` (selector
- * `sq-field-integer`, datatypes `INTEGER` and `LONG`) renders a `mat-form-field` with
- * `<mat-label>` bound to `property().label` and a native
- * `<input matInput type="number" step="1" [formControl]="control()">` tagged
+ * `sq-field-integer`, datatypes `INTEGER` and `LONG`) renders an `sq-field` labelled with
+ * `property().label` around a native `<input type="number" step="1">` tagged
  * `data-field="{{ property().name }}"`, per the dynamic-field field component contract in the
  * ui-kit contract. The control's value is always the wire value — i.e. exactly what
  * `toWireValue(property().datatype, raw)` from `../../util/wire-value` returns — so typing into
@@ -78,7 +77,7 @@ function inputEl(fixture: { nativeElement: HTMLElement }, fieldName: string): HT
 }
 
 function labelText(fixture: { nativeElement: HTMLElement }): string {
-  return fixture.nativeElement.querySelector('mat-label')?.textContent?.trim() ?? '';
+  return fixture.nativeElement.querySelector('label.sq-field-label')?.textContent?.trim() ?? '';
 }
 
 function typeInto(input: HTMLInputElement, value: string): void {

@@ -10,8 +10,8 @@
  *
  * `hidden: true` renders nothing at all, regardless of datatype or control shape. `readOnly: true`
  * force-disables the given control (independent of whether it already arrived disabled) and, when
- * `derivation` is non-null, renders a `<mat-hint data-hint="derivation">` with `derivation.summary`
- * as its exact text.
+ * `derivation` is non-null, renders a `p.sq-hint[data-hint="derivation"]` reading
+ * `Worked out by the server: ` followed by `derivation.summary`.
  *
  * When `control()` is a `FormArray` (a repeatable attribute — see `controlFor` in
  * `../util/validators`, which never produces a `FormArray` for a relationship regardless of
@@ -219,7 +219,7 @@ describe('SqDynamicField', () => {
     expect(control.disabled).toBe(true);
     const hint = fixture.nativeElement.querySelector('[data-hint="derivation"]');
     expect(hint?.textContent?.trim()).toBe(
-      "count(Task via belongsToProject where status ne 'done')",
+      "Worked out by the server: count(Task via belongsToProject where status ne 'done')",
     );
     expect(fixture.nativeElement.querySelector('sq-field-integer')).not.toBeNull();
   });
@@ -267,6 +267,31 @@ describe('SqDynamicField', () => {
 
       expect(array.length).toBe(1);
       expect(array.at(0).value).toBe('Artemis');
+    });
+
+    it('shows a server error set on the FormArray at the field', async () => {
+      const array = controlFor(TITLE, ['Apollo']) as FormArray;
+      const fixture = createFixture(TITLE, array);
+      await fixture.whenStable();
+
+      array.setErrors({ server: 'Title is already used in this project.' });
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      const errors = fixture.nativeElement.querySelectorAll('small.err');
+      expect(errors.length).toBe(1);
+      expect(errors[0].textContent?.trim()).toBe('Title is already used in this project.');
+    });
+
+    it('list rows keep an accessible name for each remove button', async () => {
+      const array = controlFor(TITLE, ['Apollo', 'Artemis']) as FormArray;
+      const fixture = createFixture(TITLE, array);
+      await fixture.whenStable();
+
+      const names = Array.from(
+        (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('button[data-action="remove"]'),
+      ).map((button) => button.getAttribute('aria-label'));
+      expect(names).toEqual(['Remove value 1', 'Remove value 2']);
     });
   });
 });

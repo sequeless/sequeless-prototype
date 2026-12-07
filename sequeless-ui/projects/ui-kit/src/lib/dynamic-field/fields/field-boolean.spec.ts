@@ -1,18 +1,17 @@
 /**
  * Contract under test (lib/dynamic-field/fields/field-boolean.ts): `SqFieldBoolean` (selector
- * `sq-field-boolean`, datatype `BOOLEAN`) renders a `mat-slide-toggle` — no `mat-form-field`,
- * unlike every other field component — whose projected text is `property().label` and which
- * carries `data-field="{{ property().name }}"` on the `mat-slide-toggle` element itself, per the
- * dynamic-field field component contract in the ui-kit contract. The control's value is always the
- * wire value — i.e. exactly what `toWireValue('BOOLEAN', raw)` from `../../util/wire-value`
- * returns — so clicking the toggle's inner switch button flips `control.value` through the
- * sequence null/false -> true -> false, always as a genuine boolean, never the strings `'true'`/
- * `'false'`. An external `control.setValue(true)` checks the toggle; `SqFieldBoolean` never adds
- * validators or disables the control itself; that is the host `sq-dynamic-field`'s job.
+ * `sq-field-boolean`, datatype `BOOLEAN`) renders a native checkbox inside a `label.sq-check`, whose text is
+ * `property().label` and which carries `data-field="{{ property().name }}"` on the checkbox itself, per the
+ * dynamic-field field component contract in the ui-kit contract. It has no field wrapper. The control's value is
+ * always the wire value, i.e. exactly what `toWireValue('BOOLEAN', raw)` from `../../util/wire-value` returns, so
+ * clicking the checkbox flips `control.value` through the sequence null/false -> true -> false, always as a genuine
+ * boolean, never the strings `'true'`/`'false'`. An external `control.setValue(true)` checks the checkbox.
+ * `SqFieldBoolean` never adds validators or disables the control itself; that is the host `sq-dynamic-field`'s job,
+ * and a mandatory control keeps the `Validators.required` its creator gave it.
  */
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { FormControl, ReactiveFormsModule, Validators, type ValidatorFn } from '@angular/forms';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import type { AttributePropertyResponse } from '@sequeless/core-api';
 import { toWireValue } from '../../util/wire-value';
@@ -47,20 +46,12 @@ class TestHost {
   control = new FormControl<unknown>(null);
 }
 
-function toggleEl(fixture: { nativeElement: HTMLElement }): HTMLElement {
-  const el = fixture.nativeElement.querySelector<HTMLElement>(
-    'mat-slide-toggle[data-field="urgent"]',
+function checkboxEl(fixture: { nativeElement: HTMLElement }): HTMLInputElement {
+  const el = fixture.nativeElement.querySelector<HTMLInputElement>(
+    'input[type=checkbox][data-field="urgent"]',
   );
   if (!el) {
-    throw new Error('no mat-slide-toggle found for data-field="urgent"');
-  }
-  return el;
-}
-
-function switchButton(fixture: { nativeElement: HTMLElement }): HTMLButtonElement {
-  const el = toggleEl(fixture).querySelector<HTMLButtonElement>('button[role="switch"]');
-  if (!el) {
-    throw new Error('no switch button found inside mat-slide-toggle');
+    throw new Error('no checkbox found for data-field="urgent"');
   }
   return el;
 }
@@ -72,18 +63,18 @@ describe('SqFieldBoolean', () => {
     });
   });
 
-  it('renders a mat-slide-toggle whose text is the label from property().label', async () => {
+  it('renders a checkbox whose label text is the label from property().label', async () => {
     const fixture = TestBed.createComponent(TestHost);
     await fixture.whenStable();
 
-    expect(toggleEl(fixture).textContent?.trim()).toBe('Urgent');
+    expect(checkboxEl(fixture).closest('label')?.textContent?.trim()).toBe('Urgent');
   });
 
-  it('tags the mat-slide-toggle with data-field set to the property name', async () => {
+  it('tags the checkbox with data-field set to the property name', async () => {
     const fixture = TestBed.createComponent(TestHost);
     await fixture.whenStable();
 
-    expect(toggleEl(fixture).getAttribute('data-field')).toBe('urgent');
+    expect(checkboxEl(fixture).getAttribute('data-field')).toBe('urgent');
   });
 
   it('does not render a mat-form-field', async () => {
@@ -97,55 +88,55 @@ describe('SqFieldBoolean', () => {
     const fixture = TestBed.createComponent(TestHost);
     await fixture.whenStable();
 
-    expect(switchButton(fixture).getAttribute('aria-checked')).toBe('false');
+    expect(checkboxEl(fixture).checked).toBe(false);
   });
 
-  it('clicking the switch from a null control sets control.value to true, as a boolean', async () => {
+  it('clicking the checkbox from a null control sets control.value to true, as a boolean', async () => {
     const fixture = TestBed.createComponent(TestHost);
     await fixture.whenStable();
 
-    switchButton(fixture).click();
+    checkboxEl(fixture).click();
     await fixture.whenStable();
 
     expect(fixture.componentInstance.control.value).toBe(toWireValue('BOOLEAN', true));
     expect(fixture.componentInstance.control.value).toBe(true);
   });
 
-  it('clicking the switch again flips control.value to false, never the string "false"', async () => {
+  it('clicking the checkbox again flips control.value to false, never the string "false"', async () => {
     const fixture = TestBed.createComponent(TestHost);
     await fixture.whenStable();
 
-    switchButton(fixture).click();
+    checkboxEl(fixture).click();
     await fixture.whenStable();
-    switchButton(fixture).click();
+    checkboxEl(fixture).click();
     await fixture.whenStable();
 
     expect(fixture.componentInstance.control.value).toBe(false);
     expect(typeof fixture.componentInstance.control.value).toBe('boolean');
   });
 
-  it('clicking the switch from a false control flips control.value to true', async () => {
+  it('clicking the checkbox from a false control flips control.value to true', async () => {
     const fixture = TestBed.createComponent(TestHost);
     fixture.componentInstance.control.setValue(false);
     await fixture.whenStable();
 
-    switchButton(fixture).click();
+    checkboxEl(fixture).click();
     await fixture.whenStable();
 
     expect(fixture.componentInstance.control.value).toBe(true);
   });
 
-  it('reflects an external control.setValue(true) by checking the toggle', async () => {
+  it('reflects an external control.setValue(true) by checking the checkbox', async () => {
     const fixture = TestBed.createComponent(TestHost);
     await fixture.whenStable();
 
     fixture.componentInstance.control.setValue(true);
     await fixture.whenStable();
 
-    expect(switchButton(fixture).getAttribute('aria-checked')).toBe('true');
+    expect(checkboxEl(fixture).checked).toBe(true);
   });
 
-  it('reflects an external control.setValue(false) by unchecking the toggle', async () => {
+  it('reflects an external control.setValue(false) by unchecking the checkbox', async () => {
     const fixture = TestBed.createComponent(TestHost);
     fixture.componentInstance.control.setValue(true);
     await fixture.whenStable();
@@ -153,7 +144,7 @@ describe('SqFieldBoolean', () => {
     fixture.componentInstance.control.setValue(false);
     await fixture.whenStable();
 
-    expect(switchButton(fixture).getAttribute('aria-checked')).toBe('false');
+    expect(checkboxEl(fixture).checked).toBe(false);
   });
 
   it('does not add validators to the control', async () => {
@@ -170,11 +161,32 @@ describe('SqFieldBoolean', () => {
     expect(fixture.componentInstance.control.disabled).toBe(false);
   });
 
-  it('leaves a host-disabled control disabled and keeps the switch button in sync', async () => {
+  it('leaves a host-disabled control disabled and keeps the checkbox in sync', async () => {
     const fixture = TestBed.createComponent(TestHost);
     fixture.componentInstance.control.disable();
     await fixture.whenStable();
 
-    expect(switchButton(fixture).disabled).toBe(true);
+    expect(checkboxEl(fixture).disabled).toBe(true);
+  });
+
+  it('keeps Validators.required on a mandatory control', async () => {
+    const fixture = TestBed.createComponent(TestHost);
+    fixture.componentInstance.control = new FormControl<unknown>(null, Validators.required);
+    await fixture.whenStable();
+
+    expect(fixture.componentInstance.control.hasValidator(Validators.required)).toBe(true);
+    expect(fixture.componentInstance.control.valid).toBe(false);
+  });
+
+  it('keeps a custom validator after the first render', async () => {
+    const notEmpty: ValidatorFn = (control) => (control.value === null ? { required: true } : null);
+    const fixture = TestBed.createComponent(TestHost);
+    fixture.componentInstance.control = new FormControl<unknown>(true, notEmpty);
+    await fixture.whenStable();
+
+    fixture.componentInstance.control.setValue(null);
+    await fixture.whenStable();
+
+    expect(fixture.componentInstance.control.hasError('required')).toBe(true);
   });
 });
