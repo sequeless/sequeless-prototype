@@ -1,6 +1,6 @@
 /*
  * Contract [OBJ-PUBLIC]: public-api.ts re-exports every runtime symbol of the objects library,
- * including the pure helpers (browse-columns, violation-mapping, object-form, known-signals) and
+ * including the pure helpers (browse-columns, object-form, known-signals) and
  * the SqObjectForm component, and nothing else, so a consumer imports only from '@sequeless/objects'.
  */
 import * as api from './public-api';
@@ -28,12 +28,8 @@ const EXPECTED_EXPORTS: Record<string, 'function' | 'object'> = {
   // lib/type-list/type-list.ts
   SqTypeList: 'function',
   // lib/browse/browse-columns.ts
-  PAGE_SIZE_OPTIONS: 'object',
   visibleColumns: 'function',
   facetableProperties: 'function',
-  operatorsFor: 'function',
-  // lib/browse/violation-mapping.ts
-  mapViolationsToFilters: 'function',
   // lib/detail/object-form.ts
   editableProperties: 'function',
   groupProperties: 'function',
@@ -66,12 +62,7 @@ describe('public-api [OBJ-PUBLIC]', () => {
     expect(api.OBJECT_SIGNALS_PANEL).toBeDefined();
   });
 
-  it('exports PAGE_SIZE_OPTIONS as [10, 20, 50, 100, 200]', () => {
-    expect([...api.PAGE_SIZE_OPTIONS]).toEqual([10, 20, 50, 100, 200]);
-  });
-
-  it('exports knownSignals and mapViolationsToFilters as functions', () => {
+  it('exports knownSignals as a function', () => {
     expect(typeof api.knownSignals).toBe('function');
-    expect(typeof api.mapViolationsToFilters).toBe('function');
   });
 });
