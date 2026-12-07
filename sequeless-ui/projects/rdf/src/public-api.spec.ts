@@ -39,7 +39,6 @@ const EXPECTED_EXPORTS: Record<string, 'function' | 'object' | 'string'> = {
   addAttributeProperty: 'function',
   addRelationshipProperty: 'function',
   setCardinality: 'function',
-  setDerivation: 'function',
   setTransitionTrigger: 'function',
   setGuard: 'function',
   // lib/journal.ts

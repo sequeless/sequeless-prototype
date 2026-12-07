@@ -1,9 +1,8 @@
 /**
  * Contract [ONT-ROUTES] (lib/ontology.routes.ts, `ontologyRoutes`): '' lands on the type list, `raw` on the raw
  * Turtle page (never captured by `:type`), `:type` on the type editor. One OntologySession, ControlRegistry and
- * ImportFlow are shared by all children. The ONTOLOGY_EDITOR_PANELS extension point accepts a stub panel.
+ * ImportFlow are shared by all children.
  */
-import { Component, input } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
@@ -12,8 +11,6 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { OntologyClient, TypesClient, TURTLE_EDITOR } from '@sequeless/core-api';
 import { of } from 'rxjs';
 
-import { provideOntologyEditorPanel } from './extension/editor-panels';
-import type { OntologyEditorPanelContext } from './extension/editor-panels';
 import { ControlRegistry } from './issues/control-registry';
 import { ontologyRoutes } from './ontology.routes';
 import { SqRawTurtlePage } from './raw/raw-turtle-page';
@@ -30,24 +27,21 @@ const noopEditor = () => ({
   dispose: () => undefined,
 });
 
-@Component({ selector: 'sq-stub-extra', template: `<p class="stub-extra">{{ context().typeIri }}</p>` })
-class StubExtra {
-  readonly context = input.required<OntologyEditorPanelContext>();
-}
-
-function configure(extra: unknown[] = []) {
+function configure() {
   TestBed.configureTestingModule({
     providers: [
       provideRouter(ontologyRoutes),
       provideNoopAnimations(),
-      { provide: OntologyClient, useValue: { load: () => of(FIXTURE_TTL) } },
+      {
+        provide: OntologyClient,
+        useValue: { load: () => of(FIXTURE_TTL), getWithEtag: () => of({ turtle: FIXTURE_TTL, etag: null }) },
+      },
       {
         provide: TypesClient,
         useValue: { list: () => of([{ iri: TASK, name: 'Task', label: 'Task', abstract: false, superTypes: [] }]) },
       },
       { provide: TURTLE_EDITOR, useValue: noopEditor },
       { provide: MatDialog, useValue: { open: vi.fn() } },
-      ...(extra as never[]),
     ],
   });
 }
@@ -75,7 +69,7 @@ describe('ontologyRoutes', () => {
     await harness.fixture.whenStable();
     await new Promise((r) => setTimeout(r));
     harness.detectChanges();
-    expect(harness.routeNativeElement?.querySelector('sq-class-form')).not.toBeNull();
+    expect(harness.routeNativeElement?.querySelector('sq-type-guided')).not.toBeNull();
   });
 
   it('shares one session, registry and import flow across children', async () => {
@@ -91,13 +85,4 @@ describe('ontologyRoutes', () => {
     expect(injector.registry).toBeInstanceOf(ControlRegistry);
   });
 
-  it('renders panels contributed through the extension point', async () => {
-    configure([provideOntologyEditorPanel({ id: 'extra', slot: 'type-extra', component: StubExtra })]);
-    const harness = await RouterTestingHarness.create();
-    await harness.navigateByUrl('/Task', SqTypeEditor);
-    await harness.fixture.whenStable();
-    await new Promise((r) => setTimeout(r));
-    harness.detectChanges();
-    expect(harness.routeNativeElement?.querySelector('.stub-extra')?.textContent).toBe(TASK);
-  });
 });
