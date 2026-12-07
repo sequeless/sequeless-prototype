@@ -10,6 +10,7 @@ import type { Route, Routes } from '@angular/router';
 import { SqAutomationSignalsPanel, SqGuardEditor, SqTriggerEditor, automationRoutes } from '@sequeless/automation';
 import { OBJECT_SIGNALS_PANEL } from '@sequeless/objects';
 import { ONTOLOGY_EDITOR_PANELS, panelsFor } from '@sequeless/ontology';
+import { SqDesignSystemPage } from '@sequeless/ui-kit/design-system';
 import { createEnvironmentInjector } from '@angular/core';
 
 import { routes } from './app.routes';
@@ -48,5 +49,13 @@ describe('routes [SHELL-AUTOMATION]', () => {
 
   it('still loads the automation routes', async () => {
     expect(await load('automation')).toBe(automationRoutes);
+  });
+
+  it('loads the design system page lazily', async () => {
+    const route = routes.find((r) => r.path === 'design-system') as Route;
+    const component = await runInInjectionContext(TestBed.inject(EnvironmentInjector), () =>
+      (route.loadComponent as () => Promise<unknown>)(),
+    );
+    expect(component).toBe(SqDesignSystemPage);
   });
 });

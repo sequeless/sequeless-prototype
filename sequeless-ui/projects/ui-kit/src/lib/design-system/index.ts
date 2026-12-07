@@ -1,2 +1,1 @@
-// Filled by U-DESIGN. Until then this barrel exports nothing.
-export {};
+export * from './design-system-page';

@@ -81,13 +81,29 @@ describe('App', () => {
     expect(sidenavOf(fixture).opened).toBe(false);
   });
 
-  it('lists the Objects, Ontology and Automation links', () => {
+  it('lists the Objects, Ontology, Automation and Design system links', () => {
     const fixture = render(false);
     const links = Array.from(
       (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLAnchorElement>('a[mat-list-item]'),
     );
 
-    expect(links.map((link) => link.getAttribute('href'))).toEqual(['/objects', '/ontology', '/automation']);
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      '/objects',
+      '/ontology',
+      '/automation',
+      '/design-system',
+    ]);
+  });
+
+  it('lists the design system link last', () => {
+    const fixture = render(false);
+    const links = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLAnchorElement>('a[mat-list-item]'),
+    );
+    const last = links[links.length - 1];
+
+    expect(last.getAttribute('href')).toBe('/design-system');
+    expect(last.textContent?.trim()).toContain('Design system');
   });
 
   it('shows five theme buttons and marks Amber pressed', () => {

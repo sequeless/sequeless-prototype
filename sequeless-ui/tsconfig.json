@@ -7,6 +7,7 @@
       "@sequeless/core-api": ["./projects/core-api/src/public-api.ts"],
       "@sequeless/rdf": ["./projects/rdf/src/public-api.ts"],
       "@sequeless/ui-kit": ["./projects/ui-kit/src/public-api.ts"],
+      "@sequeless/ui-kit/design-system": ["./projects/ui-kit/src/lib/design-system/index.ts"],
       "@sequeless/objects": ["./projects/objects/src/public-api.ts"],
       "@sequeless/ontology": ["./projects/ontology/src/public-api.ts"],
       "@sequeless/automation": ["./projects/automation/src/public-api.ts"],
