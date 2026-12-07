@@ -220,6 +220,28 @@ class TypesEndToEndTest extends PostgresTestcontainersSupport {
     }
 
     /**
+     * Every transition carries a display label. {@code reference.ttl} sets no {@code sq:label} on a
+     * transition, so each label is the humanised transition name ({@code autoClose} gives {@code
+     * Auto Close}).
+     */
+    @Test
+    void projectTransitionsCarryLabels() throws Exception {
+        JsonNode transitions =
+                fetchAsJson("/api/types/Project").get("stateMachine").get("transitions");
+
+        assertThat(findTransition(transitions, "activate").get("label").asText())
+                .isEqualTo("Activate");
+        assertThat(findTransition(transitions, "hold").get("label").asText()).isEqualTo("Hold");
+        assertThat(findTransition(transitions, "resume").get("label").asText()).isEqualTo("Resume");
+        assertThat(findTransition(transitions, "close").get("label").asText()).isEqualTo("Close");
+        assertThat(findTransition(transitions, "autoClose").get("label").asText())
+                .isEqualTo("Auto Close");
+        assertThat(findTransition(transitions, "expireHold").get("label").asText())
+                .isEqualTo("Expire Hold");
+        assertThat(findTransition(transitions, "reopen").get("label").asText()).isEqualTo("Reopen");
+    }
+
+    /**
      * {@code hold} has no guard, so {@code guard} and {@code guardMessage} are JSON {@code null} and
      * {@code actions} is an empty array, never omitted.
      */

@@ -174,6 +174,7 @@ class TransitionsEndToEndTest extends PostgresTestcontainersSupport {
         assertThat(transitions).hasSize(1);
         TransitionResponse activate = transitions.get(0);
         assertThat(activate.name()).isEqualTo("activate");
+        assertThat(activate.label()).isEqualTo("Activate");
         assertThat(activate.available()).isFalse();
         assertThat(activate.reason()).isEqualTo(GUARD_MESSAGE);
     }

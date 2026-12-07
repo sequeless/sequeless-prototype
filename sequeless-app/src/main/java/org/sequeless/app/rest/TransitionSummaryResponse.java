@@ -35,6 +35,8 @@ import java.util.List;
  *     null} when none is declared; never the generic fallback
  * @param actions the Side effects ({@code sq:action}) in the order the Ontology declares them; an
  *     empty list, never {@code null}, when the transition has none
+ * @param label the display label: the transition's {@code sq:label}, else its {@code rdfs:label},
+ *     else its humanised name; never {@code null} and never blank
  */
 public record TransitionSummaryResponse(
         String name,
@@ -47,4 +49,5 @@ public record TransitionSummaryResponse(
         List<String> watch,
         String guard,
         String guardMessage,
-        List<ActionResponse> actions) {}
+        List<ActionResponse> actions,
+        String label) {}

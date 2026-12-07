@@ -1,6 +1,8 @@
 package org.sequeless.app.rest;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import java.util.List;
@@ -162,6 +164,52 @@ class TypeResponseMapperTest {
         assertThat(detail.stateMachine().transitions())
                 .allSatisfy(transition -> assertThat(transition.actions()).isEmpty());
         assertThat(transitionNamed(detail, "activate").guard()).isEqualTo(OWNER_GUARD);
+    }
+
+    @Test
+    void transitionLabelUsesSqLabelWhenPresent() {
+        Transition labelled = transition("activate", Optional.of("Start the project"));
+
+        assertThat(TypeResponseMapper.transitionLabel(labelled)).isEqualTo("Start the project");
+    }
+
+    @Test
+    void transitionLabelFallsBackToHumanisedName() {
+        Transition sevenArgumentUnlabelled = transition("activate", Optional.empty());
+        Transition sixArgument = new Transition(
+                "autoClose", DRAFT_IRI, ACTIVE_IRI, new UserActionTrigger(), Optional.empty(), Optional.empty());
+
+        assertThat(TypeResponseMapper.transitionLabel(sevenArgumentUnlabelled)).isEqualTo("Activate");
+        assertThat(TypeResponseMapper.transitionLabel(sixArgument)).isEqualTo("Auto Close");
+    }
+
+    @Test
+    void blankSqLabelFallsBackToHumanisedName() {
+        // The released Transition constructor refuses a blank label, so this one is a stub.
+        Transition blank = mock(Transition.class);
+        when(blank.name()).thenReturn("autoClose");
+        when(blank.label()).thenReturn(Optional.of("   "));
+
+        assertThat(TypeResponseMapper.transitionLabel(blank)).isEqualTo("Auto Close");
+    }
+
+    @Test
+    void humaniseHandlesCamelCaseUnderscoresAndAcronyms() {
+        assertThat(TypeResponseMapper.transitionLabel(transition("activate", Optional.empty())))
+                .isEqualTo("Activate");
+        assertThat(TypeResponseMapper.transitionLabel(transition("autoClose", Optional.empty())))
+                .isEqualTo("Auto Close");
+        assertThat(TypeResponseMapper.transitionLabel(transition("expire_hold", Optional.empty())))
+                .isEqualTo("Expire Hold");
+        assertThat(TypeResponseMapper.transitionLabel(transition("SLAReview", Optional.empty())))
+                .isEqualTo("SLA Review");
+        assertThat(TypeResponseMapper.transitionLabel(transition("mark2Done", Optional.empty())))
+                .isEqualTo("Mark2 Done");
+    }
+
+    private static Transition transition(String name, Optional<String> label) {
+        return new Transition(
+                name, DRAFT_IRI, ACTIVE_IRI, new UserActionTrigger(), Optional.empty(), Optional.empty(), label);
     }
 
     private static TypeDescription lifecycleDescription() {

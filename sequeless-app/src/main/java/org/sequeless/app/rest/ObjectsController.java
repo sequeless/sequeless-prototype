@@ -533,9 +533,10 @@ public class ObjectsController {
         Behaviour behaviour = metaModelService.behaviour(scope);
         StateMachineInterpreter interpreter = new StateMachineInterpreter(expressionPort);
         Set<String> userActionTransitionNames = userActionTransitionNames(behaviour, object);
+        Map<String, String> labels = transitionLabels(behaviour, object);
         return interpreter.availableTransitions(scope, behaviour, toObjectState(object)).stream()
                 .filter(availability -> userActionTransitionNames.contains(availability.name()))
-                .map(TransitionResponse::from)
+                .map(availability -> TransitionResponse.from(availability, labels.get(availability.name())))
                 .toList();
     }
 
@@ -565,6 +566,27 @@ public class ObjectsController {
                 .filter(transition -> transition.trigger().kind() == TriggerKind.USER_ACTION)
                 .map(org.sequeless.ontology.behaviour.api.Transition::name)
                 .collect(Collectors.toSet());
+    }
+
+    /**
+     * @param behaviour the behaviour {@code object}'s type's state machine is read from; must not be
+     *     {@code null}
+     * @param object the object view whose type's state machine is consulted; must not be {@code null}
+     * @return the display label of every transition on {@code object}'s type's state machine, keyed
+     *     by transition name, as {@link TypeResponseMapper#transitionLabel} renders it; empty if the
+     *     type has no state machine
+     */
+    private static Map<String, String> transitionLabels(Behaviour behaviour, ObjectView object) {
+        Optional<StateMachineDefinition> machine =
+                behaviour.stateMachine(object.type().iri());
+        if (machine.isEmpty()) {
+            return Map.of();
+        }
+        return machine.get().transitions().stream()
+                .collect(Collectors.toMap(
+                        org.sequeless.ontology.behaviour.api.Transition::name,
+                        TypeResponseMapper::transitionLabel,
+                        (first, second) -> first));
     }
 
     /**
