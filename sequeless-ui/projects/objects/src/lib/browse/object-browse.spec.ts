@@ -1,46 +1,86 @@
-/**
- * Contract [OBJ-BROWSE] (lib/browse/object-browse.ts, `SqObjectBrowse`): facets are requested via
- * `facets=`; a change in the filter panel (selecting a facet bucket, removing a chip) is written as a
- * `filter[p][op]` clause to the URL; a 400 invalid-query violation is shown on the chip it refers to.
- * All state changes go through the URL, never local state. The filter behaviour itself (facet groups,
- * range, add-filter form, relationship picker) is specified in filter-panel.spec.ts.
+/*
+ * Contract [OBJ-BROWSE] (browse/object-browse.ts, `SqObjectBrowse`): the results page of one type. Every value comes
+ * from the API. The find box sets `q` after a pause; the where line sets `filter`; the Filters menu writes clauses;
+ * sort, columns, view, group and paging live in the URL. The seam members have neutral defaults.
  */
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { MatChipOption } from '@angular/material/chips';
-import { By } from '@angular/platform-browser';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, NavigationEnd, provideRouter, Router } from '@angular/router';
 import type {
   ApiError,
   BrowseQueryState,
+  BusinessObjectResponse,
+  FilterCompletionResponse,
   QueryResultResponse,
+  RangeResponse,
+  SuggestionsResponse,
   TypeDetailResponse,
 } from '@sequeless/core-api';
 import { ObjectsClient, TypesClient } from '@sequeless/core-api';
 import { PROJECT_TYPE_DETAIL } from '@sequeless/testing';
 import { provideUiKit, RELATIONSHIP_LOOKUP } from '@sequeless/ui-kit';
-import { BehaviorSubject, Observable, of, throwError } from 'rxjs';
+import { BehaviorSubject, Observable, of, Subject, throwError } from 'rxjs';
 
 import { SqObjectBrowse } from './object-browse';
 
 const TYPE: TypeDetailResponse = PROJECT_TYPE_DETAIL;
 
-const RESULT: QueryResultResponse = {
-  items: [],
-  page: 0,
-  size: 20,
-  totalItems: 0,
-  totalPages: 0,
-  facets: { status: [{ value: 'Open', count: 3 }, { value: 'Closed', count: 1 }] },
+const FACETS: QueryResultResponse['facets'] = {
+  status: [
+    { value: 'Open', count: 3 },
+    { value: 'Closed', count: 1 },
+  ],
 };
 
-function setup(initialParams: Record<string, string> = {}, browseError?: ApiError) {
-  const objects = {
-    browse: vi.fn<(type: string, state: BrowseQueryState) => Observable<QueryResultResponse>>(() =>
-      browseError ? throwError(() => browseError) : of(RESULT),
-    ),
+const NO_COMPLETION: FilterCompletionResponse = {
+  complete: true,
+  replaceFrom: 0,
+  replaceTo: 0,
+  suggestions: [],
+  error: null,
+};
+
+const NO_RANGE: RangeResponse = { property: 'x', min: null, max: null, approximate: false };
+const NO_SUGGESTIONS: SuggestionsResponse = { property: 'x', approximate: false, items: [] };
+
+/** A Project row whose owner points at a Person labelled Ann. */
+const ROW_WITH_OWNER = {
+  id: 'p1',
+  type: 'Project',
+  typeIri: TYPE.iri,
+  version: 1,
+  state: null,
+  properties: { owner: 'a1' },
+  audit: { createdAt: '', createdBy: '', modifiedAt: '', modifiedBy: '' },
+  references: { owner: { id: 'a1', type: 'Person', label: 'Ann' } },
+} as unknown as BusinessObjectResponse;
+
+interface SetupOptions {
+  params?: Record<string, string>;
+  browseError?: ApiError;
+  rows?: readonly BusinessObjectResponse[];
+}
+
+function setup({ params = {}, browseError, rows = [] }: SetupOptions = {}) {
+  const result: QueryResultResponse = {
+    items: rows,
+    page: 0,
+    size: 20,
+    totalItems: rows.length,
+    totalPages: rows.length ? 1 : 0,
+    facets: FACETS,
   };
-  const queryParamMap = new BehaviorSubject(convertToParamMap(initialParams));
+  const browse = vi.fn<(type: string, state: BrowseQueryState) => Observable<QueryResultResponse>>(() =>
+    browseError ? throwError(() => browseError) : of(result),
+  );
+  const objects = {
+    browse,
+    filterCompletion: vi.fn(() => of(NO_COMPLETION)),
+    range: vi.fn(() => of(NO_RANGE)),
+    suggestions: vi.fn(() => of(NO_SUGGESTIONS)),
+  };
+  const queryParamMap = new BehaviorSubject(convertToParamMap(params));
 
   TestBed.configureTestingModule({
     providers: [
@@ -52,131 +92,231 @@ function setup(initialParams: Record<string, string> = {}, browseError?: ApiErro
       { provide: RELATIONSHIP_LOOKUP, useValue: { search: () => of([]), targetType: () => of(TYPE) } },
       {
         provide: ActivatedRoute,
-        useValue: {
-          paramMap: of(convertToParamMap({ type: 'Project' })),
-          queryParamMap,
-        },
+        useValue: { paramMap: of(convertToParamMap({ type: 'Project' })), queryParamMap },
       },
     ],
   });
-
-  const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+  const router = TestBed.inject(Router);
+  const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+  // The router's events, driven by the test: the page listens to them for the results URL.
+  const events = new Subject<NavigationEnd>();
+  Object.defineProperty(router, 'events', { value: events.asObservable(), configurable: true });
   const fixture = TestBed.createComponent(SqObjectBrowse);
-  return { fixture, host: fixture.nativeElement as HTMLElement, objects, navigate };
+  fixture.detectChanges();
+  return { fixture, host: fixture.nativeElement as HTMLElement, browse, navigate, events, queryParamMap };
 }
 
-async function loaded(ctx: ReturnType<typeof setup>) {
-  ctx.fixture.detectChanges();
-  await ctx.fixture.whenStable();
+/** The query parameters of the n-th navigation the page asked for. */
+function queryOf(navigate: ReturnType<typeof setup>['navigate'], index = 0): Record<string, string | string[]> {
+  return (navigate.mock.calls[index][1] as { queryParams: Record<string, string | string[]> }).queryParams;
+}
+
+async function settle(fixture: { whenStable(): Promise<unknown>; detectChanges(): void }): Promise<void> {
+  await fixture.whenStable();
   await new Promise((resolve) => setTimeout(resolve));
-  ctx.fixture.detectChanges();
-  return ctx;
-}
-
-function clickOn(ctx: ReturnType<typeof setup>, selector: string) {
-  (ctx.host.querySelector(selector) as HTMLElement).click();
-}
-
-function queryParamsOfLastNavigation(ctx: ReturnType<typeof setup>): Record<string, unknown> {
-  const [, extras] = ctx.navigate.mock.calls.at(-1) as unknown as [unknown, { queryParams: Record<string, unknown> }];
-  return extras.queryParams;
+  fixture.detectChanges();
 }
 
 describe('SqObjectBrowse', () => {
   afterEach(() => {
     TestBed.resetTestingModule();
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+    sessionStorage.clear();
   });
 
-  it('requests facets for every facetable property', async () => {
-    const ctx = await loaded(setup());
+  it('describes the type and browses with facets', async () => {
+    const { fixture, host, browse } = setup();
+    await settle(fixture);
 
-    const state = ctx.objects.browse.mock.calls.at(-1)![1] as BrowseQueryState;
-
-    expect(state.facets).toEqual(['status']);
+    expect(host.querySelector('sq-page-header')?.textContent).toContain('Project');
+    expect(browse).toHaveBeenCalled();
+    const [type, state] = browse.mock.calls[0];
+    expect(type).toBe('Project');
+    expect(state.facets).toContain('status');
   });
 
-  it('selecting a facet bucket writes an eq filter clause to the URL', async () => {
-    const ctx = await loaded(setup());
+  it('the find box sets q after a pause, replacing the history entry', () => {
+    vi.useFakeTimers();
+    const { fixture, host, navigate } = setup();
+    fixture.detectChanges();
+    const find = host.querySelector<HTMLInputElement>('input[data-search]')!;
 
-    // selectViaInteraction is the user-originated path, which makes the listbox emit change.
-    const option = ctx.fixture.debugElement
-      .queryAll(By.directive(MatChipOption))
-      .map((d) => d.componentInstance as MatChipOption)
-      .find((o) => o.value === 'Open')!;
-    option.selectViaInteraction();
-    ctx.fixture.detectChanges();
+    find.value = '  alpha ';
+    find.dispatchEvent(new Event('input'));
+    vi.advanceTimersByTime(299);
+    expect(navigate).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(2);
 
-    expect(queryParamsOfLastNavigation(ctx)).toEqual(
-      expect.objectContaining({ 'filter[status][eq]': 'Open' }),
+    expect(navigate).toHaveBeenCalledWith([], expect.objectContaining({ replaceUrl: true }));
+    expect(queryOf(navigate)['q']).toBe('alpha');
+  });
+
+  it('a sortable header asks for an ascending sort on that column', async () => {
+    const { fixture, host, navigate } = setup();
+    await settle(fixture);
+    const header = host.querySelector<HTMLElement>('th.sortable')!;
+    const label = header.textContent?.trim().split(/\s+/)[0] ?? '';
+    const name = TYPE.properties.find((p) => p.label === label)?.name ?? label;
+
+    header.click();
+
+    expect(queryOf(navigate)['sort']).toBe(name);
+  });
+
+  it('a sortable header that is already ascending asks for descending', async () => {
+    const { fixture, host, navigate, queryParamMap } = setup();
+    await settle(fixture);
+    const label = host.querySelector<HTMLElement>('th.sortable')!.textContent?.trim().split(/\s+/)[0] ?? '';
+    const name = TYPE.properties.find((p) => p.label === label)?.name ?? label;
+
+    // The URL now names the column ascending, as a page reload would.
+    queryParamMap.next(convertToParamMap({ sort: name }));
+    fixture.detectChanges();
+    host.querySelector<HTMLElement>('th.sortable')!.click();
+
+    expect(queryOf(navigate)['sort']).toBe(`-${name}`);
+  });
+
+  it('group by forces size 200, and leaving the grouping restores the size it had', async () => {
+    const { fixture, host, navigate, queryParamMap } = setup({ params: { size: '50' } });
+    await settle(fixture);
+    const select = host.querySelector<HTMLSelectElement>('select[aria-label="Group by"]')!;
+    const option = [...select.options].find((o) => o.value !== '');
+    expect(option).toBeDefined();
+
+    select.value = option!.value;
+    select.dispatchEvent(new Event('change'));
+    expect(queryOf(navigate)['size']).toBe('200');
+
+    // The URL now names the grouping and the 200-row size, as a reload would; leaving the grouping restores 50.
+    queryParamMap.next(convertToParamMap({ size: '200', group: option!.value }));
+    fixture.detectChanges();
+    select.value = '';
+    select.dispatchEvent(new Event('change'));
+    expect(queryOf(navigate, 1)['size']).toBe('50');
+  });
+
+  it('view and cols come from the URL: cards, with the named columns only', async () => {
+    const { fixture, host } = setup({ params: { view: 'cards', cols: 'title' } });
+    await settle(fixture);
+
+    expect(host.querySelector('button[aria-label="Card view"]')?.classList).toContain('on');
+    expect(host.querySelector('table')).toBeNull();
+  });
+
+  it('cols limits the table to the named columns', async () => {
+    const { fixture, host } = setup({ params: { view: 'table', cols: 'title' } });
+    await settle(fixture);
+
+    expect(host.querySelectorAll('thead th').length).toBe(1);
+  });
+
+  it('a relationship column shows the label of the object it points to', async () => {
+    const { fixture, host } = setup({ params: { view: 'table', cols: 'owner' }, rows: [ROW_WITH_OWNER] });
+    await settle(fixture);
+
+    expect(host.querySelector('tbody td')?.textContent).toContain('Ann');
+  });
+
+  it('a facet bucket writes filter[status][eq] to the URL', async () => {
+    const { fixture, host, navigate } = setup();
+    await settle(fixture);
+    const bucket = [...host.querySelectorAll<HTMLInputElement>('label.bucket input')].find((input) =>
+      input.closest('label')?.textContent?.includes('Open'),
+    )!;
+
+    bucket.click();
+
+    expect(queryOf(navigate)['filter[status][eq]']).toBe('Open');
+  });
+
+  it('the seam defaults render no expand cell and no extra column', async () => {
+    const { fixture, host } = setup({ params: { view: 'table' } });
+    await settle(fixture);
+
+    expect(host.querySelector('th.x')).toBeNull();
+    expect(host.querySelector('tr.exp')).toBeNull();
+  });
+
+  it('a 400 invalid-filter shows each message under the where line and keeps the page', async () => {
+    const error = {
+      status: 400,
+      kind: 'problem',
+      slug: 'invalid-filter',
+      title: 'Invalid filter',
+      detail: null,
+      violations: [],
+      issues: [],
+      raw: { errors: [{ message: 'Unknown field nope', offset: 0, line: 1, column: 1, length: 4 }] },
+    } as unknown as ApiError;
+    const { fixture, host } = setup({ browseError: error });
+    await settle(fixture);
+
+    expect(host.querySelector('sq-where-bar')?.textContent).toContain('Unknown field nope');
+    expect(host.querySelector('sq-problem-banner')).toBeNull();
+  });
+
+  it('a failed browse that is not a filter error shows the problem banner', async () => {
+    const error = {
+      status: 500,
+      kind: 'problem',
+      slug: null,
+      title: 'Boom',
+      detail: null,
+      violations: [],
+      issues: [],
+      raw: null,
+    } as unknown as ApiError;
+    const { fixture, host } = setup({ browseError: error });
+    await settle(fixture);
+
+    expect(host.querySelector('sq-problem-banner')).not.toBeNull();
+  });
+
+  it('stores the results URL under the type when the page is navigated to', async () => {
+    const { fixture, events } = setup();
+    await settle(fixture);
+
+    events.next(new NavigationEnd(1, '/objects/Project?page=1', '/objects/Project?page=1'));
+
+    expect(sessionStorage.getItem('sq-results:Project')).toBe('/objects/Project?page=1');
+  });
+
+  it('calls onExpandRejected on a 400 invalid-query while expand names are given', async () => {
+    const error = {
+      status: 400,
+      kind: 'problem',
+      slug: 'invalid-query',
+      title: 'Bad expand',
+      detail: null,
+      violations: [],
+      issues: [],
+      raw: null,
+    } as unknown as ApiError;
+    const { fixture } = setup({ browseError: error });
+    // The seam's expand names are U-RES-2's to supply; the test supplies one to exercise the call.
+    Object.assign(fixture.componentInstance, { expandNames: signal(['owner']) });
+    const onExpandRejected = vi.spyOn(
+      fixture.componentInstance as unknown as { onExpandRejected(e: ApiError): void },
+      'onExpandRejected',
     );
+    await settle(fixture);
+
+    expect(onExpandRejected).toHaveBeenCalledWith(error);
   });
 
-  it('removing a filter chip removes its clause from the URL', async () => {
-    const ctx = await loaded(setup({ 'filter[status][eq]': 'Open' }));
-
-    clickOn(ctx, '[data-filter-index="0"] [data-remove]');
-
-    expect(queryParamsOfLastNavigation(ctx)).not.toHaveProperty('filter[status][eq]');
-  });
-
-  it('shows a 400 invalid-query violation on the chip it refers to', async () => {
-    const ctx = await loaded(
-      setup(
-        { 'filter[status][eq]': 'Open' },
-        {
-          status: 400,
-          kind: 'problem',
-          title: 'Invalid query',
-          detail: null,
-          slug: 'invalid-query',
-          violations: [{ property: 'status', propertyIri: null, message: 'bad operator' }],
-          issues: [],
-          expectedVersion: null,
-          transitionName: null,
-          typeIri: null,
-          signalName: null,
-          raw: null,
-        },
-      ),
-    );
-
-    const chip = ctx.host.querySelector('[data-filter-index="0"]') as HTMLElement;
-    expect(chip.textContent).toContain('bad operator');
-  });
-
-  describe('search box', () => {
-    function submitSearch(ctx: ReturnType<typeof setup>, term: string) {
-      const input = ctx.host.querySelector('[data-search]') as HTMLInputElement;
-      input.value = term;
-      (ctx.host.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));
-      ctx.fixture.detectChanges();
+  it('calls scrollPageToTop when it is created', async () => {
+    const content = document.createElement('mat-sidenav-content');
+    const scrollTo = vi.fn();
+    Object.assign(content, { scrollTo });
+    document.body.append(content);
+    try {
+      const { fixture } = setup();
+      await settle(fixture);
+      expect(scrollTo).toHaveBeenCalledWith({ top: 0 });
+    } finally {
+      content.remove();
     }
-
-    it('submitting a term writes q to the URL and resets the page', async () => {
-      const ctx = await loaded(setup({ page: '2' }));
-
-      submitSearch(ctx, 'cat');
-
-      const params = queryParamsOfLastNavigation(ctx);
-      expect(params).toEqual(expect.objectContaining({ q: 'cat' }));
-      expect(params).not.toHaveProperty('page', '2');
-      expect(params['page']).toBeUndefined();
-    });
-
-    it('submitting an empty box removes q from the URL', async () => {
-      const ctx = await loaded(setup({ q: 'cat' }));
-
-      submitSearch(ctx, '');
-
-      expect(queryParamsOfLastNavigation(ctx)).not.toHaveProperty('q');
-    });
-
-    it('the box shows the q from the initial URL', async () => {
-      const ctx = await loaded(setup({ q: 'cat' }));
-
-      const input = ctx.host.querySelector('[data-search]') as HTMLInputElement;
-
-      expect(input.value).toBe('cat');
-    });
   });
 });

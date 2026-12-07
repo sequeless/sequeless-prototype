@@ -245,4 +245,34 @@ describe('BrowseQueryStateService', () => {
       expect(state.facets).toEqual(['original']);
     });
   });
+
+  describe('layout and typed text', () => {
+    it('round-trips filter, view, group and cols', () => {
+      const { service, navigateSpy } = setup({
+        view: 'cards',
+        group: 'status',
+        cols: 'title,owner',
+        filter: "status is 'open'",
+      });
+
+      expect(service.layout()).toEqual({ view: 'cards', group: 'status', cols: ['title', 'owner'] });
+      expect(service.state().filter).toBe("status is 'open'");
+
+      void service.update({ view: 'table' });
+
+      expect(navigateSpy.mock.calls[0][1]).toMatchObject({
+        queryParams: { view: 'table', group: 'status', cols: 'title,owner', filter: "status is 'open'" },
+      });
+    });
+
+    it('replaces the history entry for typed text and pushes it for other changes', () => {
+      const { service, navigateSpy } = setup({});
+
+      void service.update({ q: 'a' }, { replace: true });
+      void service.update({ filters: [] });
+
+      expect(navigateSpy.mock.calls[0][1]).toMatchObject({ replaceUrl: true });
+      expect(navigateSpy.mock.calls[1][1]).toMatchObject({ replaceUrl: false });
+    });
+  });
 });
