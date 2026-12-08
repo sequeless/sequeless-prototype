@@ -11,6 +11,7 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import {
+  AutomationRunsClient,
   ObjectsClient,
   OntologyClient,
   SettingsClient,
@@ -18,6 +19,7 @@ import {
   VocabularyClient,
 } from '@sequeless/core-api';
 import type {
+  AutomationSummaryResponse,
   OntologyImportResponse,
   SettingsResponse,
   StateMachineResponse,
@@ -124,14 +126,23 @@ function settings(running: boolean): SettingsResponse {
   };
 }
 
+const EMPTY_SUMMARY: AutomationSummaryResponse = {
+  running: false,
+  states: [],
+  transitions: [],
+  waitingDerived: true,
+};
+
 interface Stubs {
   describe: () => Observable<TypeDetailResponse>;
   settings: () => Observable<SettingsResponse>;
+  summary: () => Observable<AutomationSummaryResponse>;
 }
 
 const DEFAULTS: Stubs = {
   describe: () => of(detail(TASK, 'Task', TASK_MACHINE)),
   settings: () => of(settings(false)),
+  summary: () => of(EMPTY_SUMMARY),
 };
 
 async function settle(harness: RouterTestingHarness): Promise<void> {
@@ -148,8 +159,26 @@ async function setup(url: string, stubs: Partial<Stubs> = {}) {
     providers: [
       provideNoopAnimations(),
       provideRouter([{ path: ':type', component: SqStateMachineView }]),
-      { provide: TypesClient, useValue: { list: () => of([]), describe: describeType } },
-      { provide: ObjectsClient, useValue: { transitions } },
+      {
+        provide: TypesClient,
+        useValue: {
+          list: () => of([]),
+          describe: describeType,
+          validateExpression: () => of({ valid: true, diagnostics: [], unknownProperties: [] }),
+          dryRun: vi.fn(),
+        },
+      },
+      {
+        provide: ObjectsClient,
+        useValue: { transitions, browse: () => of({ items: [], page: 0, size: 50, totalItems: 0, totalPages: 0, facets: {} }) },
+      },
+      {
+        provide: AutomationRunsClient,
+        useValue: {
+          summary: stubs.summary ?? DEFAULTS.summary,
+          runs: () => of({ items: [], page: 0, size: 20, totalItems: 0, totalPages: 0 }),
+        },
+      },
       {
         provide: OntologyClient,
         useValue: {
@@ -323,5 +352,36 @@ describe('SqStateMachineView', () => {
     const dirty = new Event('beforeunload', { cancelable: true });
     window.dispatchEvent(dirty);
     expect(dirty.defaultPrevented).toBe(true);
+  });
+
+  it('the inspector shows the Try it and Runs tabs after the three editing tabs', async () => {
+    const { host } = await setup('/Task');
+    const tabs = [...host.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent?.trim());
+    expect(tabs).toEqual(['Trigger', 'Condition', 'Actions', 'Try it', 'Runs']);
+  });
+
+  it('the condition tab shows the guard check, and the static hint is gone', async () => {
+    const { harness, host } = await setup('/Task');
+    byText<HTMLButtonElement>(host, '[role="tab"]', 'Condition').click();
+    await settle(harness);
+    expect(host.querySelector('sq-guard-check')).not.toBeNull();
+    expect(host.textContent).not.toContain('Checked by the server when the transition runs.');
+  });
+
+  it('object counts reach the diagram, keyed by state IRI', async () => {
+    const { host } = await setup('/Task', {
+      summary: () => of({ ...EMPTY_SUMMARY, states: [{ state: 'Draft', objects: 3 }] }),
+    });
+    expect(host.querySelector('sq-rule-diagram')?.textContent).toContain('3 objects');
+  });
+
+  it('shows the automation notice once, also with the Runs tab open', async () => {
+    const { harness, host } = await setup('/Task', { settings: () => of(settings(false)) });
+    byText<HTMLButtonElement>(host, '[role="tab"]', 'Runs').click();
+    await settle(harness);
+    const notices = [...host.querySelectorAll('sq-notice')].filter((notice) =>
+      notice.textContent?.includes('do not run'),
+    );
+    expect(notices).toHaveLength(1);
   });
 });
