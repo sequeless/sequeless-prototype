@@ -1,16 +1,15 @@
 /*
  * Contract [ONT-PREVIEW]: SqDiffPreview (`diff = input.required<OntologyDiff>()`) renders one
- * `mat-expansion-panel[data-subject]` per changed subject listing its removed and added lines, plus an
- * `sq-text-diff` of baseText vs workingText; with no changed subjects it says there are no changes.
- * openDiffPreview(dialog, diff, options?) opens SqDiffPreviewDialog and resolves true when the user picks
- * Import, false on Cancel or dismissal. With options the dialog data is the diff plus the options, and the
- * dialog shows the server check above the diff.
+ * `details[data-subject]` card per changed subject listing its removed and added lines, with the added and
+ * removed counts as badges, plus an `sq-text-diff` of baseText vs workingText; with no changed subjects it says
+ * there are no changes. openDiffPreview(dialog, diff, options?) opens SqDiffPreviewDialog and resolves true when
+ * the user picks Import, false on Cancel or dismissal. With options the dialog data is the diff plus the options,
+ * and the dialog shows the server check above the diff.
  */
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import type { MatDialog } from '@angular/material/dialog';
-import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { firstValueFrom, of } from 'rxjs';
 
 import type { OntologyDiff } from './ontology-diff';
@@ -37,25 +36,36 @@ class Host {
 }
 
 function providers() {
-  return [provideNoopAnimations(), { provide: TEXT_DIFF_VIEW, useValue: noopView }];
+  return [{ provide: TEXT_DIFF_VIEW, useValue: noopView }];
 }
 
 describe('SqDiffPreview', () => {
   afterEach(() => TestBed.resetTestingModule());
 
-  it('renders one panel per changed subject with its lines', () => {
+  it('renders one card per changed subject with its lines', () => {
     TestBed.configureTestingModule({ providers: providers() });
     const fixture = TestBed.createComponent(Host);
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
-    const panels = el.querySelectorAll('mat-expansion-panel[data-subject]');
-    expect([...panels].map((p) => p.getAttribute('data-subject'))).toEqual([
+    const cards = el.querySelectorAll('details[data-subject]');
+    expect([...cards].map((p) => p.getAttribute('data-subject'))).toEqual([
       'http://ex.org/A',
       'http://ex.org/B',
     ]);
-    expect(panels[0].querySelector('.sq-removed')?.textContent).toContain('"A"');
-    expect(panels[0].querySelector('.sq-added')?.textContent).toContain('"Alpha"');
-    expect(panels[1].querySelector('.sq-removed')).toBeNull();
+    expect(cards[0].querySelector('.sq-removed')?.textContent).toContain('"A"');
+    expect(cards[0].querySelector('.sq-added')?.textContent).toContain('"Alpha"');
+    expect(cards[1].querySelector('.sq-removed')).toBeNull();
+  });
+
+  it('renders the added and removed counts as badges', () => {
+    TestBed.configureTestingModule({ providers: providers() });
+    const fixture = TestBed.createComponent(Host);
+    fixture.detectChanges();
+    const summaries = fixture.nativeElement.querySelectorAll('details[data-subject] summary');
+    expect(summaries[0].querySelector('.sq-badge.accent')?.textContent?.trim()).toBe('+1');
+    expect(summaries[0].querySelector('.sq-badge.danger')?.textContent?.trim()).toBe('−1');
+    expect(summaries[1].querySelector('.sq-badge.accent')?.textContent?.trim()).toBe('+1');
+    expect(summaries[1].querySelector('.sq-badge.danger')?.textContent?.trim()).toBe('−0');
   });
 
   it('includes the text diff', () => {
@@ -71,7 +81,7 @@ describe('SqDiffPreview', () => {
     fixture.componentInstance.diff = { subjects: [], baseText: 'x', workingText: 'x' };
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('No changes');
-    expect(fixture.nativeElement.querySelector('mat-expansion-panel')).toBeNull();
+    expect(fixture.nativeElement.querySelector('details')).toBeNull();
   });
 });
 
@@ -104,7 +114,7 @@ describe('SqDiffPreviewDialog', () => {
     expect(close).toHaveBeenCalledWith(false);
   });
 
-  it('shows the server check above the diff when the data carries a check', () => {
+  it('the server check shows above the diff when options carry a check', () => {
     const close = vi.fn();
     TestBed.configureTestingModule({
       providers: [
@@ -116,8 +126,11 @@ describe('SqDiffPreviewDialog', () => {
     const fixture = TestBed.createComponent(SqDiffPreviewDialog);
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
-    expect(el.querySelector('sq-server-check [data-check]')?.textContent).toContain('4 types, consistent');
-    expect(el.querySelector('sq-diff-preview')).not.toBeNull();
+    const check = el.querySelector('sq-server-check [data-check]');
+    const diff = el.querySelector('sq-diff-preview');
+    expect(check?.textContent).toContain('4 types, consistent');
+    expect(diff).not.toBeNull();
+    expect(check!.compareDocumentPosition(diff!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
 

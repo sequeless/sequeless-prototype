@@ -1,14 +1,13 @@
 /*
  * Contract [ONT-IMPORT] (import-bar.ts): SqImportBar offers `data-action="undo" | "redo" | "import"`
- * buttons. Undo/redo are disabled when the session cannot undo/redo and call session.undo()/redo(); import
- * is disabled while the session is clean and runs ImportFlow.run(). After 'accepted' it opens the import
- * result dialog. ImportFlow.problems() are shown in an sq-problem-banner. A positioned issue gets a link to its
- * line in Edit as Turtle, except on the code view.
+ * buttons, each a `.sq-btn` with type button. Undo/redo are disabled when the session cannot undo/redo and call
+ * session.undo()/redo(); import is disabled while the session is clean and runs ImportFlow.run(). After
+ * 'accepted' it opens the import result dialog. ImportFlow.problems() are shown in an sq-problem-banner. A
+ * positioned issue gets a `.sq-btn.quiet` link to its line in Edit as Turtle, except on the code view.
  */
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
-import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter, Router } from '@angular/router';
 import type { OntologyIssue } from '@sequeless/core-api';
 
@@ -38,7 +37,6 @@ function setup(result: 'accepted' | 'rejected' | 'cancelled' | 'blocked' = 'acce
   const dialog = { open: vi.fn() };
   TestBed.configureTestingModule({
     providers: [
-      provideNoopAnimations(),
       provideRouter([{ path: '**', children: [] }]),
       { provide: OntologySession, useValue: session },
       { provide: ImportFlow, useValue: flow },
@@ -62,6 +60,16 @@ describe('SqImportBar', () => {
     expect(button('import').disabled).toBe(true);
   });
 
+  it('the buttons are .sq-btn and have type button', () => {
+    const { button } = setup();
+    for (const action of ['undo', 'redo', 'import']) {
+      expect(button(action).classList.contains('sq-btn')).toBe(true);
+      expect(button(action).getAttribute('type')).toBe('button');
+    }
+    expect(button('undo').classList.contains('quiet')).toBe(true);
+    expect(button('import').classList.contains('primary')).toBe(true);
+  });
+
   it('enables the buttons from the session state and delegates undo and redo', () => {
     const { fixture, button, canUndo, canRedo, dirty, session } = setup();
     canUndo.set(true);
@@ -82,7 +90,7 @@ describe('SqImportBar', () => {
     button('import').click();
     await fixture.whenStable();
     expect(flow.run).toHaveBeenCalled();
-    expect(dialog.open).toHaveBeenCalledWith(SqImportResult, { data: RESPONSE });
+    expect(dialog.open).toHaveBeenCalledWith(SqImportResult, { data: RESPONSE, width: '560px', maxWidth: '100vw' });
   });
 
   it('does not open the result dialog when the import is rejected', async () => {
@@ -108,6 +116,7 @@ describe('SqImportBar', () => {
     const link = fixture.nativeElement.querySelector('[data-action="show-in-turtle"]') as HTMLAnchorElement;
     expect(link.textContent?.replace(/\s+/g, ' ').trim()).toBe('Show line 3 in Edit as Turtle');
     expect(link.getAttribute('href')).toBe('/ontology/raw?view=code');
+    expect(link.classList.contains('sq-btn')).toBe(true);
   });
 
   it('hides it on the code view', async () => {

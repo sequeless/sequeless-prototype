@@ -1,12 +1,10 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import type { AbstractControl, ValidationErrors } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
-import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import type { MatDialog } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
 import type { AttributePropertySpec, Datatype, RelationshipPropertySpec } from '@sequeless/rdf';
+import { SqDialog, SqField } from '@sequeless/ui-kit';
 import { map } from 'rxjs';
 import type { Observable } from 'rxjs';
 
@@ -32,45 +30,44 @@ export function namespaceOf(iri: string): string {
 @Component({
   selector: 'sq-add-property-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, MatDialogModule, MatButtonModule, MatFormFieldModule, MatInputModule],
+  imports: [ReactiveFormsModule, SqDialog, SqField],
   template: `
-    <h2 mat-dialog-title>Add {{ data.kind }}</h2>
-    <mat-dialog-content [formGroup]="form">
-      <mat-form-field>
-        <mat-label>Name</mat-label>
-        <input matInput data-field="name" formControlName="name" />
-      </mat-form-field>
-      @if (form.controls.name.errors?.['duplicate']) {
-        <span class="sq-form-error" role="alert">A property with this name already exists.</span>
-      }
-      <mat-form-field>
-        <mat-label>Label</mat-label>
-        <input matInput data-field="label" formControlName="label" />
-      </mat-form-field>
-      @if (data.kind === 'attribute') {
-        <mat-form-field>
-          <mat-label>Datatype</mat-label>
-          <select matNativeControl data-field="datatype" formControlName="datatype">
-            @for (datatype of datatypes; track datatype) {
-              <option [value]="datatype">{{ datatype }}</option>
-            }
-          </select>
-        </mat-form-field>
-      } @else {
-        <mat-form-field>
-          <mat-label>Target type</mat-label>
-          <select matNativeControl data-field="target" formControlName="target">
-            @for (target of data.targets; track target.iri) {
-              <option [value]="target.iri">{{ target.label }}</option>
-            }
-          </select>
-        </mat-form-field>
-      }
-    </mat-dialog-content>
-    <mat-dialog-actions>
-      <button mat-button data-action="cancel" (click)="ref.close(undefined)">Cancel</button>
-      <button mat-flat-button data-action="add" [disabled]="form.invalid" (click)="add()">Add</button>
-    </mat-dialog-actions>
+    <sq-dialog [title]="'Add ' + data.kind" (dismiss)="ref.close(undefined)">
+      <form class="sq-form" [formGroup]="form" novalidate (submit)="$event.preventDefault(); form.valid && add()">
+        <sq-field
+          label="Name"
+          [control]="form.controls.name"
+          hint="The name in the API and in Turtle. Letters, digits, _ and -; it cannot be changed later."
+        >
+          <input data-field="name" formControlName="name" autocomplete="off" autocapitalize="none" spellcheck="false" />
+        </sq-field>
+        <sq-field label="Label" note="(optional)" hint="The name people see on forms, columns and filters.">
+          <input data-field="label" formControlName="label" />
+        </sq-field>
+        @if (data.kind === 'attribute') {
+          <sq-field label="Datatype" hint="What kind of value it holds.">
+            <select data-field="datatype" formControlName="datatype">
+              @for (datatype of datatypes; track datatype) {
+                <option [value]="datatype">{{ datatype }}</option>
+              }
+            </select>
+          </sq-field>
+        } @else {
+          <sq-field label="Target type" hint="The type of object it points to.">
+            <select data-field="target" formControlName="target">
+              @for (target of data.targets; track target.iri) {
+                <option [value]="target.iri">{{ target.label }}</option>
+              }
+            </select>
+          </sq-field>
+        }
+        <button type="submit" hidden></button>
+      </form>
+      <ng-container sqDialogActions>
+        <button type="button" class="sq-btn primary" data-action="add" [disabled]="form.invalid" (click)="add()">Add</button>
+        <button type="button" class="sq-btn" data-action="cancel" (click)="ref.close(undefined)">Cancel</button>
+      </ng-container>
+    </sq-dialog>
   `,
 })
 export class SqAddPropertyDialog {
@@ -114,7 +111,11 @@ export function openAddProperty(
   data: AddPropertyDialogData,
 ): Observable<AddPropertyResult | undefined> {
   return dialog
-    .open<SqAddPropertyDialog, AddPropertyDialogData, AddPropertyResult>(SqAddPropertyDialog, { data })
+    .open<SqAddPropertyDialog, AddPropertyDialogData, AddPropertyResult>(SqAddPropertyDialog, {
+      data,
+      width: '480px',
+      maxWidth: '100vw',
+    })
     .afterClosed()
     .pipe(map((result) => result ?? undefined));
 }
