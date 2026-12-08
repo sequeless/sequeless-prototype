@@ -10,12 +10,18 @@ import {
   untracked,
 } from '@angular/core';
 import { ObjectsClient, type FilterCompletionResponse, type ProblemErrorItem } from '@sequeless/core-api';
-import { SqNotice } from '@sequeless/ui-kit';
 import { firstValueFrom } from 'rxjs';
 
 /** How long typing waits before the completion is asked for. */
 const ASK_DELAY_MS = 250;
 const SUGGESTION_LIMIT = 20;
+
+/** A message about the filter, to be shown under the bar: the where line's own parse error, or a browse problem. */
+export interface WhereNotice {
+  readonly message: string;
+  /** True for the where line's own parse error. */
+  readonly parse: boolean;
+}
 
 /**
  * The "where" line: a filter expression typed in words. The API completes it (suggestions and error positions);
@@ -25,7 +31,6 @@ const SUGGESTION_LIMIT = 20;
 @Component({
   selector: 'sq-where-bar',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SqNotice],
   template: `
     <label class="where">
       <span>where</span>
@@ -55,13 +60,27 @@ const SUGGESTION_LIMIT = 20;
           </li>
         }
       </ul>
-    } @else {
-      @if (answer()?.error; as error) {
-        <sq-notice kind="error" data-where-error>{{ error.message }}</sq-notice>
-      }
-      @for (problem of errors(); track $index) {
-        <sq-notice kind="error">{{ problem.message }}</sq-notice>
-      }
+    }
+  `,
+  styles: `
+    :host { display: block; min-width: 0; }
+
+    /* The where half of the one bar: a label, its input and the clear button. A rule divides it from find. */
+    .where { display: flex; align-items: center; gap: 8px; padding: 0 12px; min-width: 0; border-top: 1px solid var(--sq-line); }
+    .where:focus-within { background: var(--sq-brand-50); }
+    .where span { font-weight: 600; font-size: var(--sq-text-sm); color: var(--sq-brand-700); }
+    .where input { flex: 1; min-width: 0; min-height: 40px; border: 0 !important; box-shadow: none !important; background: transparent; padding: 0; font-family: var(--sq-font-mono); }
+    .clear { border: 0 !important; background: none !important; font-size: var(--sq-text-lg); padding: 0 8px; }
+
+    /* What may come next while typing: hung under the whole bar, and taking no room in the flow. */
+    .suggest { list-style: none; margin: 4px 0 0; padding: 4px; border: 1px solid var(--sq-line); border-radius: var(--sq-radius-md); box-shadow: var(--sq-shadow-2); background: var(--sq-paper-0); max-height: 44vh; overflow: auto; position: absolute; top: 100%; left: 0; right: 0; z-index: 25; }
+    .suggest li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 12px; border-radius: var(--sq-radius-sm); cursor: pointer; }
+    .suggest li.active { background: var(--sq-brand-100); }
+    .suggest span { color: var(--sq-ink-500); font-size: var(--sq-text-sm); }
+
+    @media (min-width: 901px) {
+      .where { border-top: 0; border-left: 1px solid var(--sq-line); }
+      .suggest { right: auto; min-width: 440px; }
     }
   `,
 })
@@ -69,7 +88,7 @@ export class SqWhereBar {
   readonly type = input.required<string>();
   /** The filter text the URL holds. A change from outside the field replaces the text when the field is not focused. */
   readonly value = input('');
-  /** Problems the last browse reported for the filter, shown under the bar. */
+  /** Problems the last browse reported for the filter. They are shown under the bar, through `notices`. */
   readonly errors = input<readonly ProblemErrorItem[]>([]);
   /** The filter text to apply: complete, or empty. Emitted once per change. */
   readonly applied = output<string>();
@@ -83,6 +102,23 @@ export class SqWhereBar {
   protected readonly suggestionsOpen = computed(
     () => this.focused() && (this.answer()?.suggestions.length ?? 0) > 0,
   );
+
+  /**
+   * The messages to show under the bar: the where line's own parse error, then the browse's problems. None while
+   * suggestions are open. The page renders them, below the bar and outside its border.
+   */
+  readonly notices = computed<readonly WhereNotice[]>(() => {
+    if (this.suggestionsOpen()) {
+      return [];
+    }
+    const parse = this.answer()?.error;
+    return [
+      ...(parse ? [{ message: parse.message, parse: true }] : []),
+      ...this.errors().map((problem) => ({ message: problem.message, parse: false })),
+    ];
+  });
+  /** Whether the API reports that the text does not parse. The page marks the bar invalid while it is true. */
+  readonly invalid = computed(() => !!this.answer()?.error);
 
   private timer: ReturnType<typeof setTimeout> | undefined;
   private sequence = 0;

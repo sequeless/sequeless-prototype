@@ -159,6 +159,7 @@ const DATE_TIME = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', time
 
     @media (min-width: 901px) {
       .panel > .sq-h3 { margin-bottom: 16px; }
+      .editing { max-width: 720px; }
       dl.sq-kv.rows { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
       dl.sq-kv > .cell { display: block; padding: 0; border: 0; }
       dl.sq-kv > .cell.long { grid-column: 1 / -1; max-width: 80ch; }

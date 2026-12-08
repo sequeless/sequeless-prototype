@@ -79,22 +79,25 @@ interface Section {
     </sq-page-header>
 
     <div class="onebar">
-      <label class="find">
-        <span>find</span>
-        <input
-          type="search"
-          data-search
-          placeholder="any text"
-          [value]="query.state().q ?? ''"
-          (input)="search($any($event.target).value)"
+      <div class="combo" [class.bad]="filterErrors().length > 0 || where.invalid()">
+        <label class="find">
+          <span>find</span>
+          <input
+            type="search"
+            data-search
+            placeholder="any text"
+            [value]="query.state().q ?? ''"
+            (input)="search($any($event.target).value)"
+          />
+        </label>
+        <sq-where-bar
+          #where
+          [type]="typeName()"
+          [value]="query.state().filter ?? ''"
+          [errors]="filterErrors()"
+          (applied)="onWhere($event)"
         />
-      </label>
-      <sq-where-bar
-        [type]="typeName()"
-        [value]="query.state().filter ?? ''"
-        [errors]="filterErrors()"
-        (applied)="onWhere($event)"
-      />
+      </div>
       <div class="acts">
         <sq-browse-filters
           [type]="typeName()"
@@ -104,7 +107,7 @@ interface Section {
           (filtersChange)="onFilters($event)"
         />
 
-        <details class="sq-menu">
+        <details class="sq-menu end">
           <summary>{{ sortLabel() }}</summary>
           <div class="sq-pop">
             <label><input type="radio" name="sort" [checked]="!sort()" (change)="sortBy('')" /> Relevance</label>
@@ -120,7 +123,7 @@ interface Section {
           </div>
         </details>
 
-        <details class="sq-menu">
+        <details class="sq-menu end">
           <summary>Columns</summary>
           <div class="sq-pop">
             @for (c of visible(); track c.name) {
@@ -153,6 +156,9 @@ interface Section {
         </div>
       </div>
     </div>
+    @for (notice of where.notices(); track $index) {
+      <sq-notice kind="error" [attr.data-where-error]="notice.parse ? '' : null">{{ notice.message }}</sq-notice>
+    }
 
     <div class="strip">
       @if (tabFacet(); as facet) {
@@ -285,7 +291,7 @@ interface Section {
             </div>
           }
           @if (!collapsed().has(s.key)) {
-            <div class="cards">
+            <div class="cards" [class.grouped]="s.group">
               @for (row of s.rows; track row.id) {
                 <div class="sq-card card">
                   <a class="ctitle" [routerLink]="['/objects', typeName(), row.id]">
@@ -327,7 +333,7 @@ interface Section {
 
     <footer class="sq-pager pager">
       <label>
-        <span>Rows per page</span>
+        <span class="wide">Rows per page</span>
         <select aria-label="Rows per page" (change)="setSize(+$any($event.target).value)">
           @for (s of pageSizes; track s) {
             <option [value]="s" [selected]="s === query.state().size">{{ s }}</option>
@@ -336,31 +342,84 @@ interface Section {
       </label>
       <span>{{ from() }}–{{ to() }} of {{ total() }}</span>
       <span class="pages">
-        <button type="button" class="sq-btn icon" [disabled]="page() === 0" aria-label="First page" (click)="go(0)">«</button>
+        <button type="button" class="sq-btn icon wide" [disabled]="page() === 0" aria-label="First page" (click)="go(0)">«</button>
         <button type="button" class="sq-btn icon" [disabled]="page() === 0" aria-label="Previous page" (click)="go(page() - 1)">‹</button>
-        <span>Page {{ page() + 1 }} of {{ pages() }}</span>
+        <span class="wide">Page {{ page() + 1 }} of {{ pages() }}</span>
         <button type="button" class="sq-btn icon" [disabled]="page() >= pages() - 1" aria-label="Next page" (click)="go(page() + 1)">›</button>
-        <button type="button" class="sq-btn icon" [disabled]="page() >= pages() - 1" aria-label="Last page" (click)="go(pages() - 1)">»</button>
+        <button type="button" class="sq-btn icon wide" [disabled]="page() >= pages() - 1" aria-label="Last page" (click)="go(pages() - 1)">»</button>
       </span>
     </footer>
   `,
   styles: `
-    .onebar { display: grid; gap: 8px; margin-bottom: 12px; }
-    .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-    .strip { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 12px; }
-    .found { margin-left: auto; }
-    .loading { opacity: 0.6; }
+    /* Phone first; the wide layout is added at 901px. The look of the parts (header, menus, pills, table, cards,
+       badges, notices, pager) is the shared component set; what is here is this page's own layout. */
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .loading { opacity: 0.55; }
     .num { text-align: right; font-variant-numeric: tabular-nums; }
-    .exp > td { padding: 12px; background: var(--sq-paper-50); }
-    .pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; position: sticky; bottom: 0; }
-    .pages { display: inline-flex; align-items: center; gap: 4px; }
-    .ghead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; }
-    .ghead button { display: flex; align-items: center; gap: 8px; background: none; border: 0; cursor: pointer; }
+
+    /* The one bar: find and where, as two halves of one field. The where half and its suggestions are in where-bar. */
+    .onebar { position: relative; display: grid; gap: 8px; margin: 0 0 8px; }
+    .combo { display: grid; border: 2px solid var(--sq-brand-600); border-radius: var(--sq-radius-md); background: var(--sq-paper-0); overflow: hidden; }
+    /* Keyboard focus shows on the box, since the inputs have no outline of their own. */
+    .combo:focus-within { box-shadow: var(--sq-focus-ring); }
+    .combo.bad { border-color: var(--sq-danger); }
+    .combo label { display: flex; align-items: center; gap: 8px; padding: 0 12px; min-width: 0; }
+    .combo label:focus-within { background: var(--sq-brand-50); }
+    .combo span { font-weight: 600; font-size: var(--sq-text-sm); color: var(--sq-brand-700); }
+    .combo input { flex: 1; min-width: 0; min-height: 40px; border: 0 !important; box-shadow: none !important; background: transparent; padding: 0; }
+    /* On phones the popovers hang from the whole row, not from one narrow button, so none is cut off at the screen edge. */
+    .acts { position: relative; display: flex; gap: 8px; align-items: center; }
+    .acts .sq-menu { position: static; flex: 1; min-width: 0; }
+    .acts .sq-menu > summary { display: block; padding: 0 8px; line-height: 38px; text-align: center; overflow: hidden; text-overflow: ellipsis; }
+    .acts .end .sq-pop { left: auto; right: 0; }
+    .acts .sq-pop { max-height: 60vh; overflow: auto; }
+    .rel-head { margin: 8px 0 0; padding: 8px 8px 0; border-top: 1px solid var(--sq-line); font-size: var(--sq-text-sm); font-weight: 600; }
+
+    .strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 12px; }
+    .groupby { display: inline-flex; align-items: center; gap: 8px; min-width: 0; font-size: var(--sq-text-sm); color: var(--sq-ink-700); white-space: nowrap; }
+    .groupby select { width: auto; max-width: 180px; }
+    .found { margin-left: auto; font-size: var(--sq-text-md); white-space: nowrap; }
+
+    /* Table: sortable heads, the twisty column, group rows and the row opened in place. */
+    th.sortable { cursor: pointer; }
+    .arrow { color: var(--sq-brand-600); }
+    .tw { border: 0 !important; background: none !important; min-height: 0 !important; padding: 4px 8px; font-size: var(--sq-text-md); color: var(--sq-brand-700); }
+    .sq-table th.x, .sq-table td.x { width: 32px; padding: 4px 0 4px 8px; }
+    tr.grp td { background: var(--sq-paper-100); padding: 8px 12px 8px 4px; white-space: normal; }
+    .sq-table.pick tr.grp:hover { background: none; }
+    .gfact { display: inline-block; margin-left: 12px; font-size: var(--sq-text-sm); color: var(--sq-ink-700); }
+    .gfact i { font-style: normal; font-size: var(--sq-text-xs); color: var(--sq-ink-500); }
+    .count { margin-left: 12px; }
+    .open { margin-left: 12px; white-space: nowrap; }
+    .sq-table.pick tr.exp, .sq-table.pick tr.exp:hover { background: var(--sq-paper-50); cursor: default; }
+    tr.exp td { white-space: normal; padding: 12px 16px 16px 48px; }
+
+    /* Cards, and the heading of a group of them. */
     .cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .cards.grouped { margin-bottom: 16px; }
+    .card { overflow-wrap: anywhere; }
+    .card .sq-badge.state { float: right; }
+    .card dl { margin-top: 12px; }
     .ctitle { color: inherit; text-decoration: none; }
-    .relbtn { margin-top: 8px; }
+    .relbtn { margin-top: 12px; justify-content: flex-start; color: var(--sq-brand-700); }
+    .ghead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 12px 0 8px; padding: 4px 12px 4px 0; background: var(--sq-paper-100); border: 1px solid var(--sq-line); border-radius: var(--sq-radius-md); }
+    .ghead button { display: flex; align-items: center; gap: 8px; background: none; border: 0; cursor: pointer; }
+    .ghead .count, .ghead .open { margin-left: 0; flex: none; }
+
+    /* Pinned: sticks to the bottom of the scrolling page while the results pass under it, and comes to rest in its
+       own place after the last row. Below the popovers and the suggestions. */
+    .pager { position: sticky; bottom: 0; z-index: 20; flex-wrap: nowrap; margin-top: 12px; padding: 8px 0; background: var(--sq-paper-50); border-top: 1px solid var(--sq-line); box-shadow: 0 -6px 12px -8px rgb(from var(--sq-ink-900) r g b / 0.25); }
+    .pager .wide { display: none; }
+    .pages { display: inline-flex; align-items: center; gap: 4px; }
+
     @media (min-width: 901px) {
+      .onebar { grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; }
+      .combo { grid-template-columns: minmax(180px, 1fr) minmax(0, 2.4fr); }
+      .acts .sq-menu { position: relative; flex: none; }
+      .acts .sq-menu > summary { padding: 0 16px; line-height: 34px; }
       .cards { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+      .pager .wide { display: revert; }
+      .pager .sq-btn.wide { display: inline-flex; }
     }
   `,
 })
@@ -389,7 +448,7 @@ export class SqObjectBrowse implements OnInit, OnDestroy {
   readonly facets = signal<Record<string, readonly FacetBucketResponse[]>>({});
   readonly loading = signal(false);
   readonly error = signal<ApiError | null>(null);
-  /** Problems the last browse reported for the filter; the where line shows each one. */
+  /** Problems the last browse reported for the filter; the notices under the bar show each one. */
   readonly filterErrors = signal<readonly ProblemErrorItem[]>([]);
 
   protected readonly view = computed<BrowseView>(() => this.query.layout().view);

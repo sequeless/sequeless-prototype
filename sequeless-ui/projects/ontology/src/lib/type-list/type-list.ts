@@ -59,7 +59,12 @@ function localName(iri: string): string {
       <sq-landing-grid class="tree">
         @for (c of all; track c.iri) {
           <div class="node" [style.--depth]="c.depth" [class.nested]="c.depth > 0">
-            <sq-landing-card [title]="c.label" [link]="['/ontology', c.name]" [attr.data-type]="c.name">
+            <sq-landing-card
+              [title]="c.label"
+              [link]="['/ontology', c.name]"
+              [attr.data-type]="c.name"
+              [class.nested]="c.depth > 0"
+            >
               <code sqCardBadge class="sq-code bare">{{ c.name }}</code>
               @if (c.abstract) {
                 <span
@@ -78,7 +83,7 @@ function localName(iri: string): string {
                   A type of its own.
                 }
                 @if (c.abstract) {
-                  <span class="dim">Abstract: a shared set of fields; objects are created from the {{ c.children }} {{ c.children === 1 ? 'type' : 'types' }} under it.</span>
+                  <span class="sq-dim">Abstract: a shared set of fields; objects are created from the {{ c.children }} {{ c.children === 1 ? 'type' : 'types' }} under it.</span>
                 }
               </p>
               <dl class="sq-stats">
@@ -165,6 +170,8 @@ function localName(iri: string): string {
     }
   `,
   styles: `
+    :host { display: block; padding-bottom: 48px; }
+
     sq-landing-grid.tree {
       grid-template-columns: minmax(0, 1fr);
     }
@@ -175,8 +182,9 @@ function localName(iri: string): string {
       margin-left: calc(var(--depth, 0) * 16px);
     }
 
-    .node.nested {
-      padding-left: 12px;
+    /* The rule sits on the card's own box, the one with the rounded border. The host around it has no radius, so a
+       rule on the host would stand out square past the corners. The box is inside sq-landing-card's template. */
+    sq-landing-card.nested ::ng-deep article {
       border-left: 3px solid var(--sq-brand-200);
     }
 

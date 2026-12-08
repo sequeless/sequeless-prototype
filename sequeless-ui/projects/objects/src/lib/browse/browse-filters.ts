@@ -132,6 +132,32 @@ type Control = 'buckets' | 'picker' | 'range' | 'boolean' | 'contains' | 'eq';
       </div>
     </details>
   `,
+  styles: `
+    /* Phone first: the menu takes its share of the row, and its popover hangs from the whole row. */
+    :host { display: flex; flex: 1; min-width: 0; }
+    details.sq-menu { position: static; flex: 1; min-width: 0; }
+    details.sq-menu > summary { display: block; padding: 0 8px; line-height: 38px; text-align: center; overflow: hidden; text-overflow: ellipsis; }
+    .sq-pop { max-height: 60vh; overflow: auto; }
+    .sq-pop.rail { display: block; width: min(320px, 88vw); padding: 4px 12px; }
+
+    /* The filters popover: one section per field. */
+    section { padding: 12px 0; border-top: 1px solid var(--sq-line); }
+    section:first-child { border-top: 0; }
+    h4 { margin: 0 0 8px; display: flex; align-items: center; justify-content: space-between; font-size: var(--sq-text-sm); }
+    .bucket { display: grid; grid-template-columns: 20px 1fr 56px 28px; align-items: center; gap: 8px; font-size: var(--sq-text-md); padding: 4px 0; }
+    .meter { height: 6px; background: var(--sq-paper-200); border-radius: 3px; overflow: hidden; }
+    .meter i { display: block; height: 100%; background: var(--sq-brand-600); }
+    .bucket small { text-align: right; color: var(--sq-ink-500); }
+    .pair { display: flex; gap: 8px; align-items: center; }
+    .pair span { flex: none; }
+    .pair input, section select, section input[type='text'] { width: 100%; min-width: 0; box-sizing: border-box; padding: 8px; }
+
+    @media (min-width: 901px) {
+      :host { flex: none; }
+      details.sq-menu { position: relative; flex: none; }
+      details.sq-menu > summary { padding: 0 16px; line-height: 34px; }
+    }
+  `,
 })
 export class SqBrowseFilters {
   /** The type whose range and suggestions are asked for. */
