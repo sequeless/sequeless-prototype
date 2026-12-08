@@ -1,6 +1,7 @@
 /*
  * Contract (turtle-code-editor.ts): SqTurtleCodeEditor shows the session's Turtle in a code view. Valid text is applied
  * to the session 300 ms after the last edit. Invalid text changes nothing and shows as a diagnostic with a line.
+ * A positioned server issue marks the text only while the text equals the text the server checked.
  * Undo, Redo and other session changes replace the text, but the editor's own applied edit does not. Pending text is
  * flushed on destroy. The code view is a fake here, because CodeMirror never mounts in unit tests.
  */
@@ -9,7 +10,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { OntologyClient } from '@sequeless/core-api';
-import type { EditorDiagnostic } from '@sequeless/core-api';
+import type { EditorDiagnostic, OntologyIssue } from '@sequeless/core-api';
 import { parseOntology, readClasses } from '@sequeless/rdf';
 import { of } from 'rxjs';
 
@@ -26,6 +27,7 @@ class FakeCodeView implements CodeView {
   setValueCalls: string[] = [];
   inserted: string[] = [];
   lines: number[] = [];
+  columns: (number | undefined)[] = [];
   diagnostics: readonly EditorDiagnostic[] = [];
   disposed = false;
 
@@ -47,8 +49,9 @@ class FakeCodeView implements CodeView {
     this.type(this.value + text);
   }
 
-  gotoLine(line: number): void {
+  gotoLine(line: number, column?: number): void {
     this.lines.push(line);
+    this.columns.push(column);
   }
 
   setDiagnostics(diagnostics: readonly EditorDiagnostic[]): void {
@@ -68,6 +71,12 @@ class FakeCodeView implements CodeView {
 const flush = async (ms = 0) => {
   await vi.advanceTimersByTimeAsync(ms);
 };
+
+/** A server issue at line 2, column 3 of the fixture: it names no subject, so only its position marks the text. */
+const POSITIONED: OntologyIssue = { severity: 'error', subjectIri: null, message: 'Unexpected token', line: 2, column: 3 };
+
+const offsetOfLine = (text: string, line: number) =>
+  text.split('\n').slice(0, line - 1).reduce((offset, row) => offset + row.length + 1, 0);
 
 const labelOf = (session: OntologySession, iri: string) =>
   readClasses(session.store()!).find((c) => c.iri === iri)?.label;
@@ -271,5 +280,79 @@ describe('SqTurtleCodeEditor', () => {
 
     expect(words).toContain('ex:Task');
     expect(words).toContain('sq:label');
+  });
+
+  it('marks a positioned server issue while the text equals the sent text', async () => {
+    const { fixture, view, session } = await setup();
+    await session.prepareImport();
+
+    session.setRejection({ consistent: false, issues: [POSITIONED] });
+    fixture.detectChanges();
+    await flush(10);
+    fixture.detectChanges();
+
+    const marked = view.diagnostics.find((d) => d.message === 'Unexpected token');
+    expect(marked?.from).toBe(offsetOfLine(view.value, 2) + 2);
+  });
+
+  it('shows the sent text when it differs, once', async () => {
+    const { fixture, view, session } = await setup();
+    const sent = await session.currentText();
+    await session.prepareImport();
+    view.type(view.value.replace('"Task"', '"Ticket"'));
+
+    session.setRejection({ consistent: false, issues: [POSITIONED] });
+    fixture.detectChanges();
+    await flush(10);
+    fixture.detectChanges();
+    fixture.detectChanges();
+
+    expect(view.setValueCalls).toEqual([sent]);
+    expect(view.value).toBe(sent);
+    expect(view.lines.at(-1)).toBe(2);
+    expect(view.columns.at(-1)).toBe(3);
+  });
+
+  it('stops marking after an edit', async () => {
+    const { fixture, view, session } = await setup();
+    await session.prepareImport();
+    session.setRejection({ consistent: false, issues: [POSITIONED] });
+    fixture.detectChanges();
+    await flush(10);
+    fixture.detectChanges();
+    expect(view.diagnostics.some((d) => d.message === 'Unexpected token')).toBe(true);
+
+    view.type(view.value.replace('"Task"', '"Ticket"'));
+    fixture.detectChanges();
+    await flush(10);
+    fixture.detectChanges();
+
+    expect(view.diagnostics.some((d) => d.message === 'Unexpected token')).toBe(false);
+  });
+
+  it('the Go to button moves the cursor', async () => {
+    const { fixture, view, session } = await setup();
+    await session.prepareImport();
+    session.setRejection({ consistent: false, issues: [POSITIONED] });
+    fixture.detectChanges();
+    await flush(10);
+    fixture.detectChanges();
+
+    buttonNamed(fixture.nativeElement.querySelector('aside') as HTMLElement, 'Go to line 2, column 3')!.click();
+
+    expect(view.lines.at(-1)).toBe(2);
+    expect(view.columns.at(-1)).toBe(3);
+  });
+
+  it('the footer says the server checks again', async () => {
+    const { fixture, view } = await setup();
+    view.type('@prefix ex: <http://ex.org/> .\nex:A ex:p\n');
+    await flush(400);
+    fixture.detectChanges();
+
+    const footer = fixture.nativeElement.querySelector('footer') as HTMLElement;
+    expect(footer.textContent).toContain(
+      'Checked in the browser first. The server checks again when you review and import.',
+    );
   });
 });

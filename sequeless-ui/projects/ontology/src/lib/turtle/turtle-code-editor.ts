@@ -105,6 +105,9 @@ function tryParse(text: string): OntologyDocument | null {
           <h5 class="sq-label">Server rejected the last import</h5>
           @for (issue of session.lastRejection(); track $index) {
             <p class="del">{{ issue.severity }}: {{ issue.message }}</p>
+            @if (issue.line; as line) {
+              <button type="button" class="sq-btn" (click)="gotoLine(line, issue.column ?? 1)">Go to line {{ line }}, column {{ issue.column ?? 1 }}</button>
+            }
           }
         }
         <h5 class="sq-label">Tips</h5>
@@ -121,7 +124,7 @@ function tryParse(text: string): OntologyDocument | null {
         @if (p.line !== null) {
           <button type="button" class="sq-btn" (click)="gotoLine(p.line)">Go to line {{ p.line }}</button>
         }
-        <span>Checked in the browser only. The server has no validate-only call, and its own parse errors carry no line number.</span>
+        <span>Checked in the browser first. The server checks again when you review and import.</span>
       } @else {
         <span>Valid Turtle · {{ triples() }} triples · {{ diff().added.length }} added, {{ diff().removed.length }} removed since load</span>
       }
@@ -192,19 +195,28 @@ export class SqTurtleCodeEditor implements AfterViewInit {
     return doc && base ? changes(base.baseQuads, doc.baseQuads, doc.prefixes) : { added: [], removed: [] };
   });
 
-  /** The editor's diagnostics: the parse problem, and the server's last rejection located by subject IRI. */
+  /**
+   * The parse problem and the server's last rejection. A positioned issue marks only while the text is the one the
+   * server checked, because its line and column count that text.
+   */
   protected readonly diagnostics = computed<EditorDiagnostic[]>(() => {
     const problem = this.problem();
     const text = this.liveText();
-    return [
-      ...(problem ? [problemDiagnostic(text, problem)] : []),
-      ...issuesToDiagnostics(text, this.session.lastRejection()),
-    ];
+    const sameText = text === this.session.rejectedText();
+    const issues = this.session.lastRejection().filter((issue) => issue.line == null || sameText);
+    return [...(problem ? [problemDiagnostic(text, problem)] : []), ...issuesToDiagnostics(text, issues)];
   });
 
   constructor() {
     effect(() => {
       this.view()?.setDiagnostics(this.diagnostics());
+    });
+
+    effect(() => {
+      const sent = this.session.rejectedText();
+      if (sent !== null) {
+        untracked(() => this.showSentText(sent));
+      }
     });
 
     effect(() => {
@@ -241,8 +253,8 @@ export class SqTurtleCodeEditor implements AfterViewInit {
     }
   }
 
-  protected gotoLine(line: number): void {
-    this.view()?.gotoLine(line);
+  protected gotoLine(line: number, column = 1): void {
+    this.view()?.gotoLine(line, column);
   }
 
   private async mount(): Promise<void> {
@@ -288,6 +300,27 @@ export class SqTurtleCodeEditor implements AfterViewInit {
     }
     this.session.applyText(text);
     this.syncedRevision = this.session.revision();
+  }
+
+  /**
+   * The server rejected the text the session sent. When the editor shows other text, it shows the sent text once and
+   * moves to the first positioned issue. Setting the text reports no edit, so the session stays as it is.
+   */
+  private showSentText(sent: string): void {
+    const view = this.view();
+    if (!view || this.liveText() === sent) {
+      return;
+    }
+    clearTimeout(this.timer);
+    this.pending = null;
+    this.liveText.set(sent);
+    this.problem.set(null);
+    this.showDocument(tryParse(sent));
+    view.setValue(sent);
+    const first = this.session.positioned()[0];
+    if (first?.line != null) {
+      view.gotoLine(first.line, first.column ?? 1);
+    }
   }
 
   /** The session changed outside this editor: the editor shows the session's text, and a pending edit is dropped. */

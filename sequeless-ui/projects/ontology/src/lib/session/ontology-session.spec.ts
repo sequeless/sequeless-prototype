@@ -1,8 +1,8 @@
 /*
  * Contract [ONT-SESSION]: OntologySession owns the parsed document, its undo journal and the working
- * store. load() fetches via OntologyClient, apply/applyText/undo/redo bump `revision`, prepareImport()
- * refuses text that does not parse (D6), importSucceeded() rebases base := working and clears the
- * journal (D11), and setRejection() records the issues of a 422 report.
+ * store. load() fetches the text and its ETag via OntologyClient, apply/applyText/undo/redo bump `revision`,
+ * prepareImport() refuses text that does not parse (D6), importSucceeded() rebases base := working and clears
+ * the journal (D11), and setRejection() records the issues of a 422 report and the text it rejected.
  */
 import { TestBed } from '@angular/core/testing';
 import { OntologyClient } from '@sequeless/core-api';
@@ -17,7 +17,9 @@ const TTL = `@prefix owl: <http://www.w3.org/2002/07/owl#> .
 <${A}> a owl:Class ; rdfs:label "A" .
 `;
 
-function setup(client: Partial<OntologyClient> = { load: () => of(TTL) }) {
+function setup(
+  client: Partial<OntologyClient> = { load: () => of(TTL), getWithEtag: () => of({ turtle: TTL, etag: null }) },
+) {
   TestBed.configureTestingModule({
     providers: [OntologySession, { provide: OntologyClient, useValue: client }],
   });
@@ -51,11 +53,11 @@ describe('OntologySession', () => {
   });
 
   it('ensureLoaded() loads once and shares the in-flight request', async () => {
-    const load = vi.fn(() => of(TTL));
-    const session = setup({ load });
+    const getWithEtag = vi.fn(() => of({ turtle: TTL, etag: null }));
+    const session = setup({ getWithEtag });
     await Promise.all([session.ensureLoaded(), session.ensureLoaded()]);
     await session.ensureLoaded();
-    expect(load).toHaveBeenCalledTimes(1);
+    expect(getWithEtag).toHaveBeenCalledTimes(1);
   });
 
   it('ensureLoaded() keeps unsaved edits instead of reloading', async () => {
@@ -68,7 +70,12 @@ describe('OntologySession', () => {
 
   it('ensureLoaded() retries after a failed load', async () => {
     let fail = true;
-    const session = setup({ load: () => (fail ? throwError(() => ({ status: 503, kind: 'network', issues: [] })) : of(TTL)) });
+    const session = setup({
+      getWithEtag: () =>
+        fail
+          ? throwError(() => ({ status: 503, kind: 'network', issues: [] }))
+          : of({ turtle: TTL, etag: null }),
+    });
     await session.ensureLoaded();
     expect(session.store()).toBeNull();
     fail = false;
@@ -78,14 +85,14 @@ describe('OntologySession', () => {
 
   it('load() records an ApiError when the request fails', async () => {
     const error = { status: 503, kind: 'network', title: 'down', issues: [] };
-    const session = setup({ load: () => throwError(() => error) });
+    const session = setup({ getWithEtag: () => throwError(() => error) });
     await session.load();
     expect(session.loadError()).toBe(error);
     expect(session.store()).toBeNull();
   });
 
   it('load() records an error when the server text does not parse', async () => {
-    const session = setup({ load: () => of('ex:A ex:p') });
+    const session = setup({ getWithEtag: () => of({ turtle: 'ex:A ex:p', etag: null }) });
     await session.load();
     expect(session.loadError()?.title).toBe('Invalid ontology');
     expect(session.store()).toBeNull();
@@ -190,5 +197,63 @@ describe('OntologySession', () => {
     const issues = [{ severity: 'error', subjectIri: A, message: 'bad' }];
     session.setRejection({ consistent: false, issues });
     expect(session.lastRejection()).toEqual(issues);
+  });
+
+  it('load keeps the ETag', async () => {
+    const session = setup({ getWithEtag: () => of({ turtle: TTL, etag: '"3"' }) });
+    await session.load();
+    expect(session.etag()).toBe('"3"');
+  });
+
+  it('load without an ETag leaves it null', async () => {
+    const session = setup({ getWithEtag: () => of({ turtle: TTL, etag: null }) });
+    await session.load();
+    expect(session.etag()).toBeNull();
+  });
+
+  it('an accepted import stores the ETag of the outcome and does not call getWithEtag', async () => {
+    const getWithEtag = vi.fn(() => of({ turtle: TTL, etag: '"3"' }));
+    const session = setup({ getWithEtag });
+    await session.load();
+    session.apply(relabel(session.store()!, A, 'Alpha'));
+    await session.prepareImport();
+    session.importSucceeded({ accepted: true, typeCount: 1, consistent: true, issues: [] }, '"4"');
+    expect(session.etag()).toBe('"4"');
+    expect(getWithEtag).toHaveBeenCalledTimes(1);
+  });
+
+  it('a rejection with a line keeps the sent text', async () => {
+    const session = setup();
+    await session.load();
+    session.apply(relabel(session.store()!, A, 'Alpha'));
+    const sent = await session.prepareImport();
+    session.setRejection({
+      consistent: false,
+      issues: [{ severity: 'error', subjectIri: null, message: 'Unexpected token', line: 2, column: 3 }],
+    });
+    expect(session.rejectedText()).toBe(sent.ok ? sent.text : null);
+    expect(session.rejectedText()).not.toBeNull();
+  });
+
+  it('a rejection without a line keeps no sent text', async () => {
+    const session = setup();
+    await session.load();
+    session.apply(relabel(session.store()!, A, 'Alpha'));
+    await session.prepareImport();
+    session.setRejection({ consistent: false, issues: [{ severity: 'error', subjectIri: A, message: 'bad' }] });
+    expect(session.rejectedText()).toBeNull();
+  });
+
+  it('an edit clears the sent text', async () => {
+    const session = setup();
+    await session.load();
+    session.apply(relabel(session.store()!, A, 'Alpha'));
+    await session.prepareImport();
+    session.setRejection({
+      consistent: false,
+      issues: [{ severity: 'error', subjectIri: null, message: 'Unexpected token', line: 2, column: 3 }],
+    });
+    session.apply(relabel(session.store()!, A, 'Beta'));
+    expect(session.rejectedText()).toBeNull();
   });
 });

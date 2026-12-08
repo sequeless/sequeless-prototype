@@ -11,7 +11,7 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
 import { ObjectsClient, OntologyClient } from '@sequeless/core-api';
 import type { ApiError, OntologyImportResponse, QueryResultResponse } from '@sequeless/core-api';
-import { NEVER, Observable, of, throwError } from 'rxjs';
+import { map, NEVER, Observable, of, throwError } from 'rxjs';
 
 import { ImportFlow } from '../import-result/import-flow';
 import { OntologySession } from '../session/ontology-session';
@@ -68,7 +68,9 @@ interface Overrides {
 }
 
 async function setup(overrides: Overrides = {}) {
-  const browse = vi.fn(overrides.browse ?? ((type: string) => of(page(OBJECT_COUNTS[type] ?? 0))));
+  // The session reads the text through getWithEtag (U-ONT-SAVE), so that call follows the same load override.
+  const loadText = overrides.load ?? (() => of(TTL));
+  const browse =vi.fn(overrides.browse ?? ((type: string) => of(page(OBJECT_COUNTS[type] ?? 0))));
   TestBed.configureTestingModule({
     providers: [
       provideNoopAnimations(),
@@ -77,8 +79,8 @@ async function setup(overrides: Overrides = {}) {
       {
         provide: OntologyClient,
         useValue: {
-          load: vi.fn(overrides.load ?? (() => of(TTL))),
-          getWithEtag: () => of({ turtle: TTL, etag: null }),
+          load: vi.fn(loadText),
+          getWithEtag: () => loadText().pipe(map((turtle) => ({ turtle, etag: null }))),
         },
       },
       { provide: ObjectsClient, useValue: { browse } },

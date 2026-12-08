@@ -2,8 +2,9 @@
  * Contract [ONT-PREVIEW]: SqDiffPreview (`diff = input.required<OntologyDiff>()`) renders one
  * `mat-expansion-panel[data-subject]` per changed subject listing its removed and added lines, plus an
  * `sq-text-diff` of baseText vs workingText; with no changed subjects it says there are no changes.
- * openDiffPreview(dialog, diff) opens SqDiffPreviewDialog and resolves true when the user picks Import,
- * false on Cancel or dismissal.
+ * openDiffPreview(dialog, diff, options?) opens SqDiffPreviewDialog and resolves true when the user picks
+ * Import, false on Cancel or dismissal. With options the dialog data is the diff plus the options, and the
+ * dialog shows the server check above the diff.
  */
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -25,6 +26,8 @@ const DIFF: OntologyDiff = {
   baseText: 'base',
   workingText: 'working',
 };
+
+const CHECK = { accepted: true, typeCount: 4, consistent: true, issues: [], dryRun: true };
 
 const noopView = () => ({ update: () => undefined, dispose: () => undefined });
 
@@ -100,6 +103,22 @@ describe('SqDiffPreviewDialog', () => {
     fixture.nativeElement.querySelector('[data-action="cancel"]').click();
     expect(close).toHaveBeenCalledWith(false);
   });
+
+  it('shows the server check above the diff when the data carries a check', () => {
+    const close = vi.fn();
+    TestBed.configureTestingModule({
+      providers: [
+        ...providers(),
+        { provide: MAT_DIALOG_DATA, useValue: { ...DIFF, check: CHECK } },
+        { provide: MatDialogRef, useValue: { close } },
+      ],
+    });
+    const fixture = TestBed.createComponent(SqDiffPreviewDialog);
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('sq-server-check [data-check]')?.textContent).toContain('4 types, consistent');
+    expect(el.querySelector('sq-diff-preview')).not.toBeNull();
+  });
 });
 
 describe('openDiffPreview', () => {
@@ -113,5 +132,17 @@ describe('openDiffPreview', () => {
   it('resolves true when the dialog closes with true', async () => {
     const open = vi.fn().mockReturnValue({ afterClosed: () => of(true) });
     expect(await firstValueFrom(openDiffPreview({ open } as unknown as MatDialog, DIFF))).toBe(true);
+  });
+
+  it('without options passes the diff as data', () => {
+    const open = vi.fn().mockReturnValue({ afterClosed: () => of(true) });
+    openDiffPreview({ open } as unknown as MatDialog, DIFF);
+    expect(open.mock.calls[0][1].data).toBe(DIFF);
+  });
+
+  it('with options passes the diff plus the options', () => {
+    const open = vi.fn().mockReturnValue({ afterClosed: () => of(true) });
+    openDiffPreview({ open } as unknown as MatDialog, DIFF, { check: CHECK, stale: false, currentVersion: 3 });
+    expect(open.mock.calls[0][1].data).toEqual({ ...DIFF, check: CHECK, stale: false, currentVersion: 3 });
   });
 });

@@ -11,7 +11,7 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { OntologyClient, TypesClient } from '@sequeless/core-api';
-import { NEVER, Observable, of, throwError } from 'rxjs';
+import { map, NEVER, Observable, of, throwError } from 'rxjs';
 
 import { ImportFlow } from '../import-result/import-flow';
 import { ControlRegistry } from '../issues/control-registry';
@@ -45,7 +45,11 @@ async function setup(load: () => Observable<string> = () => of(FIXTURE_TTL)) {
       ControlRegistry,
       {
         provide: OntologyClient,
-        useValue: { load: vi.fn(load), getWithEtag: () => of({ turtle: FIXTURE_TTL, etag: null }) },
+        // The session reads the text through getWithEtag (U-ONT-SAVE), so that call follows the same load override.
+        useValue: {
+          load: vi.fn(load),
+          getWithEtag: () => load().pipe(map((turtle) => ({ turtle, etag: null }))),
+        },
       },
       { provide: TypesClient, useValue: types },
       { provide: ImportFlow, useValue: { problems: signal(null), run: vi.fn() } },

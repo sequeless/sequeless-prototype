@@ -53,10 +53,13 @@ test('an edited property label reaches the objects view after import', async ({ 
 test('a 422 report shows the matched issue on the Owner editor and the unmatched one in the banner', async ({ page }) => {
   const matched = 'Owner must not be blank';
   const unmatched = 'Problem with no editor';
-  await page.route('**/api/ontology', (route) => {
+  const posts: string[] = [];
+  // The dry run adds ?mode=dryRun, and a glob without the query would not match it, so the pattern takes both.
+  await page.route('**/api/ontology{,?*}', (route) => {
     if (route.request().method() !== 'POST') {
       return route.continue();
     }
+    posts.push(route.request().url());
     return route.fulfill({
       status: 422,
       contentType: 'application/json',
@@ -81,8 +84,8 @@ test('a 422 report shows the matched issue on the Owner editor and the unmatched
   await ownerLabel.press('Tab');
 
   await page.locator('[data-action="import"]').click();
-  await page.getByRole('dialog').locator('[data-action="import"]').click();
 
   await expect(ownerField(page).locator('[data-field-error]')).toHaveText(matched);
   await expect(page.locator('sq-problem-banner')).toContainText(unmatched);
+  expect(posts[0]).toMatch(/mode=dryRun$/);
 });

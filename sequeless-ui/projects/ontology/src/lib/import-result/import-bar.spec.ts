@@ -2,12 +2,15 @@
  * Contract [ONT-IMPORT] (import-bar.ts): SqImportBar offers `data-action="undo" | "redo" | "import"`
  * buttons. Undo/redo are disabled when the session cannot undo/redo and call session.undo()/redo(); import
  * is disabled while the session is clean and runs ImportFlow.run(). After 'accepted' it opens the import
- * result dialog. ImportFlow.problems() are shown in an sq-problem-banner.
+ * result dialog. ImportFlow.problems() are shown in an sq-problem-banner. A positioned issue gets a link to its
+ * line in Edit as Turtle, except on the code view.
  */
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { provideRouter, Router } from '@angular/router';
+import type { OntologyIssue } from '@sequeless/core-api';
 
 import { OntologySession } from '../session/ontology-session';
 import { ImportFlow } from './import-flow';
@@ -20,10 +23,12 @@ function setup(result: 'accepted' | 'rejected' | 'cancelled' | 'blocked' = 'acce
   const canUndo = signal(false);
   const canRedo = signal(false);
   const dirty = signal(false);
+  const positioned = signal<OntologyIssue[]>([]);
   const session = {
     canUndo,
     canRedo,
     dirty,
+    positioned,
     lastImport: signal(RESPONSE),
     undo: vi.fn(() => true),
     redo: vi.fn(() => true),
@@ -34,6 +39,7 @@ function setup(result: 'accepted' | 'rejected' | 'cancelled' | 'blocked' = 'acce
   TestBed.configureTestingModule({
     providers: [
       provideNoopAnimations(),
+      provideRouter([{ path: '**', children: [] }]),
       { provide: OntologySession, useValue: session },
       { provide: ImportFlow, useValue: flow },
       { provide: MatDialog, useValue: dialog },
@@ -43,7 +49,7 @@ function setup(result: 'accepted' | 'rejected' | 'cancelled' | 'blocked' = 'acce
   fixture.detectChanges();
   const button = (action: string) =>
     fixture.nativeElement.querySelector(`[data-action="${action}"]`) as HTMLButtonElement;
-  return { fixture, session, flow, dialog, problems, button, canUndo, canRedo, dirty };
+  return { fixture, session, flow, dialog, problems, positioned, button, canUndo, canRedo, dirty };
 }
 
 describe('SqImportBar', () => {
@@ -93,5 +99,30 @@ describe('SqImportBar', () => {
     problems.set([{ severity: 'error', subjectIri: null, message: 'Unexpected token' }]);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('sq-problem-banner')?.textContent).toContain('Unexpected token');
+  });
+
+  it('shows the link to Edit as Turtle when a positioned issue exists and the view is not code', () => {
+    const { fixture, positioned } = setup();
+    positioned.set([{ severity: 'error', subjectIri: null, message: 'Unexpected token', line: 3, column: 2 }]);
+    fixture.detectChanges();
+    const link = fixture.nativeElement.querySelector('[data-action="show-in-turtle"]') as HTMLAnchorElement;
+    expect(link.textContent?.replace(/\s+/g, ' ').trim()).toBe('Show line 3 in Edit as Turtle');
+    expect(link.getAttribute('href')).toBe('/ontology/raw?view=code');
+  });
+
+  it('hides it on the code view', async () => {
+    const { fixture, positioned } = setup();
+    positioned.set([{ severity: 'error', subjectIri: null, message: 'Unexpected token', line: 3, column: 2 }]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-action="show-in-turtle"]')).not.toBeNull();
+    await TestBed.inject(Router).navigateByUrl('/ontology/raw?view=code');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-action="show-in-turtle"]')).toBeNull();
+  });
+
+  it('hides the link when no issue has a line', () => {
+    const { fixture } = setup();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-action="show-in-turtle"]')).toBeNull();
   });
 });

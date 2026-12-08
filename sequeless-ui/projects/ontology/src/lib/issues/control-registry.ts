@@ -75,12 +75,45 @@ function severityOf(value: string): EditorDiagnostic['severity'] {
   return lower === 'warning' || lower === 'info' ? lower : 'error';
 }
 
-/** Turns issues into editor diagnostics located at the first occurrence of the subject IRI in `text`. */
+const clamp = (value: number, min: number, max: number): number => Math.min(Math.max(value, min), max);
+
+/**
+ * Turns issues into editor diagnostics. An issue with a line sits at that line and column. Other issues sit
+ * at the first occurrence of their subject IRI in `text`, or at offset 0.
+ */
 export function issuesToDiagnostics(text: string, issues: readonly OntologyIssue[]): EditorDiagnostic[] {
+  const lines = text.split('\n');
   return issues.map((issue) => {
-    const at = issue.subjectIri ? text.indexOf(issue.subjectIri) : -1;
-    const from = at >= 0 ? at : 0;
-    const to = at >= 0 && issue.subjectIri ? at + issue.subjectIri.length : 0;
+    const { from, to } =
+      issue.line != null
+        ? spanAt(text, lines, issue.line, issue.column ?? 1)
+        : subjectSpan(text, issue.subjectIri);
     return { from, to, message: issue.message, severity: severityOf(issue.severity) };
   });
+}
+
+function subjectSpan(text: string, subjectIri: string | null): { from: number; to: number } {
+  const at = subjectIri ? text.indexOf(subjectIri) : -1;
+  return at >= 0 && subjectIri ? { from: at, to: at + subjectIri.length } : { from: 0, to: 0 };
+}
+
+/**
+ * The span of the word at a 1-based line and column. The span clamps the line to the last line and the column to
+ * the line length. A word is a run of non-space characters, or the one space at the column. An empty line gives
+ * an empty span.
+ */
+function spanAt(text: string, lines: readonly string[], line: number, column: number): { from: number; to: number } {
+  const row = clamp(line, 1, lines.length) - 1;
+  let lineStart = 0;
+  for (let i = 0; i < row; i++) {
+    lineStart += lines[i].length + 1;
+  }
+  const content = lines[row];
+  const from = lineStart + clamp(column, 1, Math.max(content.length, 1)) - 1;
+  const lineEnd = lineStart + content.length;
+  let to = from;
+  while (to < lineEnd && !/\s/.test(text[to])) {
+    to++;
+  }
+  return { from, to: to === from && from < lineEnd ? from + 1 : to };
 }
