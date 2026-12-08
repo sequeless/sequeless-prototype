@@ -41,6 +41,7 @@ import type { SqCrumb } from '@sequeless/ui-kit';
 import { catchError, firstValueFrom, of } from 'rxjs';
 
 import { EXTRA_TABS, GUARD_CHECK, stateCounts } from './extension-slots';
+import { AutomationSummary } from '../runs/automation-summary';
 import { InspectorSheet } from './inspector-sheet';
 import { SqRuleDiagram } from './rule-diagram';
 import { planEdit, readableProperties, watchableProperties } from './rule-edits';
@@ -103,7 +104,7 @@ function readOptions(
     SqRuleInspector,
     SqRuleSentences,
   ],
-  providers: [OntologySession, ControlRegistry, ImportFlow],
+  providers: [OntologySession, ControlRegistry, ImportFlow, AutomationSummary],
   template: `
     <sq-page-header [title]="title()" [crumbs]="crumbs()" [lead]="lead()">
       <span sqActions class="sq-seg" role="group" aria-label="View">
@@ -333,7 +334,7 @@ export class SqStateMachineView {
   protected readonly descriptor = signal<TypeDetailResponse | null>(null);
   private readonly describeError = signal<ApiError | null>(null);
   protected readonly problem = computed(() => this.describeError() ?? this.session.loadError());
-  /** Object counts per state; always null until the run seams are filled. */
+  /** Object counts per state, from the automation summary of this type; null when they are not known. */
   protected readonly counts = stateCounts(this.descriptor);
   protected readonly extraTabs = EXTRA_TABS;
   protected readonly guardCheck = GUARD_CHECK;
