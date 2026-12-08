@@ -21,6 +21,7 @@ import { buildSections, Cell, Chip, CHIP_LIMIT, Section } from './object-cells';
 import { buildObjectForm, formToProperties, SqObjectForm } from './object-form';
 import { ObjectDetailStore } from './object-detail.store';
 import { objectTitle } from './object-title';
+import { SqObjectRelated } from './related/object-related';
 import { resultsLink, ResultsLink, savedResultsUrl } from './results-link';
 import { SqTransitionsPanel } from './transitions-panel';
 
@@ -33,7 +34,15 @@ const DATE_TIME = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', time
  */
 @Component({
   selector: 'sq-object-detail',
-  imports: [NgComponentOutlet, RouterLink, SqObjectForm, SqPageHeader, SqProblemBanner, SqTransitionsPanel],
+  imports: [
+    NgComponentOutlet,
+    RouterLink,
+    SqObjectForm,
+    SqObjectRelated,
+    SqPageHeader,
+    SqProblemBanner,
+    SqTransitionsPanel,
+  ],
   providers: [ObjectDetailStore],
   template: `
     @if (store.error(); as error) {
@@ -114,7 +123,7 @@ const DATE_TIME = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', time
           }
         }
 
-        <section id="sq-object-related" class="related-slot"></section>
+        <sq-object-related id="sq-object-related" [typeName]="typeName()" [objectId]="object.id" />
 
         <details class="sq-card sq-more more">
           <summary>More <small>signals and delete</small></summary>
