@@ -361,7 +361,9 @@ describe('SqObjectBrowse', () => {
     const { fixture, host } = setup({ browseError: error });
     await settle(fixture);
 
-    expect(host.querySelector('sq-where-bar')?.textContent).toContain('Unknown field nope');
+    // The notice sits below the bar, outside its bordered box.
+    expect(host.querySelector('.onebar + sq-notice')?.textContent).toContain('Unknown field nope');
+    expect(host.querySelector('.combo sq-notice')).toBeNull();
     expect(host.querySelector('sq-problem-banner')).toBeNull();
   });
 

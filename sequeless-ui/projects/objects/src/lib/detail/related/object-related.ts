@@ -33,7 +33,7 @@ function isWide(): boolean {
   imports: [RouterLink, SqNotice, SqObjectRelatedGraph],
   template: `
     <section class="related">
-      <h3 class="sq-h3">
+      <h3 class="sq-h2">
         Related
         @if (status() === 'ready') {
           <small>{{ groups().length }} {{ groups().length === 1 ? 'relationship' : 'relationships' }}</small>
@@ -116,7 +116,7 @@ function isWide(): boolean {
   styles: `
     :host { display: block; min-width: 0; }
     .related { margin: 0 0 24px; }
-    .related > .sq-h3 small { font-weight: 400; font-size: var(--sq-text-sm); color: var(--sq-ink-500); margin-left: 8px; }
+    .related > .sq-h2 small { font-weight: 400; font-size: var(--sq-text-sm); color: var(--sq-ink-500); margin-left: 8px; }
     .both { display: flex; flex-direction: column; gap: 12px; }
     .group { margin-bottom: 12px; overflow-wrap: anywhere; }
     .head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 0 4px; font: 600 var(--sq-text-md) / 1.4 var(--sq-font-body); }
@@ -126,9 +126,9 @@ function isWide(): boolean {
     .dot.in { background: var(--sq-accent-700); }
     .dot.more { background: var(--sq-paper-0); border: 2px dashed var(--sq-ink-500); box-sizing: border-box; }
     ul { list-style: none; margin: 0; padding: 0; }
-    li { padding: 8px 0; border-top: 1px solid var(--sq-line); }
+    li { padding: 12px 0; border-top: 1px solid var(--sq-line); }
     li:first-child { border-top: 0; }
-    li a { font-weight: 500; }
+    li a { display: block; margin-bottom: 4px; font-weight: 500; }
     .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 0 0; font-size: var(--sq-text-xs); color: var(--sq-ink-500); }
     @media (min-width: 901px) {
       .graph { order: -1; }

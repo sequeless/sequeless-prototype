@@ -110,6 +110,8 @@ async function runBounded<T>(
     }
   `,
   styles: `
+    :host { display: block; padding-bottom: 48px; }
+
     .foot {
       margin-top: 16px;
       max-width: 70ch;
