@@ -2,7 +2,7 @@
  * Contract [ONT-REGISTRY]: ControlRegistry maps subject IRIs to form controls. routeIssues sets
  * `{server: message}` on controls registered for an issue's subjectIri and returns the first matched
  * control plus the issues with no match (null/empty/unregistered subjectIri). issuesToDiagnostics turns
- * issues into editor diagnostics located by the first occurrence of the subject IRI in the text.
+ * issues into editor diagnostics. An issue with a line sits at that line and column; others by their subject IRI.
  */
 import { FormControl } from '@angular/forms';
 import type { OntologyIssue } from '@sequeless/core-api';
@@ -121,5 +121,33 @@ describe('issuesToDiagnostics', () => {
       issue(A, 'c', 'weird'),
     ]);
     expect(diagnostics.map((d) => d.severity)).toEqual(['warning', 'info', 'error']);
+  });
+
+  it('an issue with a line is placed at that line and column', () => {
+    const multi = 'ex:A a owl:Class .\nex:B a owl:Class ;';
+    const [d] = issuesToDiagnostics(multi, [{ ...issue(null, 'bad'), line: 2, column: 8 }]);
+    const start = multi.indexOf('owl:Class', multi.indexOf('\n'));
+    expect(d).toEqual({ from: start, to: start + 'owl:Class'.length, message: 'bad', severity: 'error' });
+  });
+
+  it('line and column are clamped', () => {
+    const multi = 'ex:A a owl:Class .\nex:B a owl:Class ;';
+    const [past] = issuesToDiagnostics(multi, [{ ...issue(null), line: 99, column: 99 }]);
+    expect([past.from, past.to]).toEqual([multi.length - 1, multi.length]);
+    const [before] = issuesToDiagnostics(multi, [{ ...issue(null), line: 0, column: 0 }]);
+    expect([before.from, before.to]).toEqual([0, 'ex:A'.length]);
+  });
+
+  it('an issue without a line keeps the subject rule', () => {
+    const [d] = issuesToDiagnostics(text, [{ ...issue(B), line: null, column: 3 }]);
+    expect([d.from, d.to]).toEqual([text.indexOf(B), text.indexOf(B) + B.length]);
+  });
+
+  it('the span covers the word at the column', () => {
+    const line = 'ex:A a owl:Class .';
+    const [word] = issuesToDiagnostics(line, [{ ...issue(null), line: 1, column: 8 }]);
+    expect(line.slice(word.from, word.to)).toBe('owl:Class');
+    const [letter] = issuesToDiagnostics(line, [{ ...issue(null), line: 1, column: 6 }]);
+    expect(line.slice(letter.from, letter.to)).toBe('a');
   });
 });

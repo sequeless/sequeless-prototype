@@ -48,7 +48,7 @@ async function setup(summary = vi.fn(() => of(SUMMARY))) {
     providers: [
       AutomationSummary,
       OntologySession,
-      { provide: OntologyClient, useValue: { load: () => of('') } },
+      { provide: OntologyClient, useValue: { load: () => of(''), getWithEtag: () => of({ turtle: '', etag: null }) } },
       { provide: AutomationRunsClient, useValue: runs },
     ],
   });

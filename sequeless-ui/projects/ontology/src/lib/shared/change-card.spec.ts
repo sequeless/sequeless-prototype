@@ -20,7 +20,10 @@ async function setup() {
     providers: [
       provideNoopAnimations(),
       OntologySession,
-      { provide: OntologyClient, useValue: { load: () => of(FIXTURE_TTL) } },
+      {
+        provide: OntologyClient,
+        useValue: { load: () => of(FIXTURE_TTL), getWithEtag: () => of({ turtle: FIXTURE_TTL, etag: null }) },
+      },
       { provide: ImportFlow, useValue: { problems: signal(null), run: vi.fn() } },
       { provide: MatDialog, useValue: { open: vi.fn() } },
     ],

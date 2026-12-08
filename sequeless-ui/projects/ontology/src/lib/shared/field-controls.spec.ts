@@ -24,7 +24,11 @@ ex:total sq:hidden true .
 
 async function setup() {
   TestBed.configureTestingModule({
-    providers: [OntologySession, ControlRegistry, { provide: OntologyClient, useValue: { load: () => of(TTL) } }],
+    providers: [
+      OntologySession,
+      ControlRegistry,
+      { provide: OntologyClient, useValue: { load: () => of(TTL), getWithEtag: () => of({ turtle: TTL, etag: null }) } },
+    ],
   });
   const session = TestBed.inject(OntologySession);
   await session.load();

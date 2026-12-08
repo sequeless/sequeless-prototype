@@ -46,7 +46,10 @@ ex:choreB a owl:DatatypeProperty ; rdfs:domain ex:Chore ; rdfs:range xsd:string 
 
 async function setup() {
   TestBed.configureTestingModule({
-    providers: [OntologySession, { provide: OntologyClient, useValue: { load: () => of(TTL) } }],
+    providers: [
+      OntologySession,
+      { provide: OntologyClient, useValue: { load: () => of(TTL), getWithEtag: () => of({ turtle: TTL, etag: null }) } },
+    ],
   });
   const session = TestBed.inject(OntologySession);
   await session.load();

@@ -52,6 +52,8 @@ export class OntologySession {
   private readonly _canRedo = signal(false);
   private readonly _lastImport = signal<OntologyImportResponse | null>(null);
   private readonly _lastRejection = signal<readonly OntologyIssue[]>([]);
+  private readonly _etag = signal<string | null>(null);
+  private readonly _rejectedText = signal<string | null>(null);
 
   readonly store = this._store.asReadonly();
   /** Bumps on every apply, undo and redo; views depending on the (mutable) store read it. */
@@ -65,6 +67,12 @@ export class OntologySession {
   /** The response of the most recent accepted import. */
   readonly lastImport = this._lastImport.asReadonly();
   readonly lastRejection = this._lastRejection.asReadonly();
+  /** The ETag of the loaded version, quotes kept. Null when the server sent none. */
+  readonly etag = this._etag.asReadonly();
+  /** The text the server rejected with a positioned issue. Null after any edit. */
+  readonly rejectedText = this._rejectedText.asReadonly();
+  /** The rejected issues that have a line. The import bar links the first one to the code view. */
+  readonly positioned = computed(() => this._lastRejection().filter((item) => item.line != null));
 
   /** Loads the ontology unless it is loaded (or loading); never discards edits. */
   ensureLoaded(): Promise<void> {
@@ -78,8 +86,8 @@ export class OntologySession {
   async load(): Promise<void> {
     this._loadError.set(null);
     try {
-      const text = await firstValueFrom(this.client.load());
-      this.install(text);
+      const { turtle, etag } = await firstValueFrom(this.client.getWithEtag());
+      this.install(turtle, etag);
     } catch (error) {
       this._store.set(null);
       this._loadError.set(this.toLoadError(error));
@@ -153,8 +161,11 @@ export class OntologySession {
     return { ok: true, text };
   }
 
-  /** D11: rebases base := working and clears the journal. The caller must not also reload types. */
-  importSucceeded(response: OntologyImportResponse): void {
+  /**
+   * D11: rebases base := working and clears the journal. The caller must not also reload types. The
+   * etag is the version the server stored; without one the version is unknown, so it becomes null.
+   */
+  importSucceeded(response: OntologyImportResponse, etag?: string | null): void {
     if (!this.journal) {
       return;
     }
@@ -167,30 +178,38 @@ export class OntologySession {
     this.pendingImportText = null;
     this.journal.clear();
     this._lastRejection.set([]);
+    this._rejectedText.set(null);
+    this._etag.set(etag ?? null);
     this._canUndo.set(false);
     this._canRedo.set(false);
     this._lastImport.set(response);
     this._importRevision.update((n) => n + 1);
   }
 
+  /** Records a 422 report. Keeps the sent text when some issue has a line, so the editor can mark it. */
   setRejection(report: OntologyReportResponse): void {
     this._lastRejection.set(report.issues);
+    const positioned = report.issues.some((issue) => issue.line != null);
+    this._rejectedText.set(positioned ? this.pendingImportText : null);
   }
 
-  private install(text: string): void {
+  private install(text: string, etag: string | null): void {
     const document = parseOntology(text);
     this.document = document;
     this.journal = new DeltaJournal(document.store);
     this.base = text;
     this.cachedText = null;
     this._store.set(document.store);
+    this._etag.set(etag);
     this._lastRejection.set([]);
+    this._rejectedText.set(null);
     this._revision.update((n) => n + 1);
     this.syncFlags();
     this._revision.set(0);
   }
 
   private changed(): void {
+    this._rejectedText.set(null);
     this._revision.update((n) => n + 1);
     this.syncFlags();
   }
