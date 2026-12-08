@@ -2,11 +2,11 @@
  * Contract [ONT-PROPLIST] (add dialog): SqAddPropertyDialog collects the minimum for addAttributeProperty /
  * addRelationshipProperty. It takes `{kind, typeIri, targets, existingIris}`; the new property's IRI is the
  * class's namespace plus the typed name, which must be an identifier and not already exist. "Add" closes with
- * the spec, "Cancel" with undefined. namespaceOf() is the part of an IRI up to and including the last '#' or '/'.
+ * the spec, "Cancel" with undefined. Enter in the form adds only when the form is valid. The title is "Add
+ * attribute" or "Add relationship". namespaceOf() is the part of an IRI up to and including the last '#' or '/'.
  */
 import { TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { provideNoopAnimations } from '@angular/platform-browser/animations';
 
 import { namespaceOf, SqAddPropertyDialog } from './add-property-dialog';
 import type { AddPropertyDialogData } from './add-property-dialog';
@@ -22,7 +22,6 @@ function open(data: AddPropertyDialogData) {
   const close = vi.fn();
   TestBed.configureTestingModule({
     providers: [
-      provideNoopAnimations(),
       { provide: MAT_DIALOG_DATA, useValue: data },
       { provide: MatDialogRef, useValue: { close } },
     ],
@@ -101,5 +100,46 @@ describe('SqAddPropertyDialog', () => {
     const { click, close } = open(DATA('attribute'));
     click('cancel');
     expect(close).toHaveBeenCalledWith(undefined);
+  });
+
+  // Typing marks the control dirty, and the field shows its error once it is dirty or touched, so the
+  // error does not wait for blur. The test checks the error and aria-invalid, not the blur itself.
+  it('an invalid name shows a field error and sets aria-invalid on the input', () => {
+    const { fixture, el, set } = open(DATA('attribute'));
+    set('name', '1bad name');
+    const input = el.querySelector('[data-field="name"]') as HTMLInputElement;
+    fixture.detectChanges();
+    expect(el.querySelector('[data-field-error]')).not.toBeNull();
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+  });
+
+  it('a duplicate name shows a field error', () => {
+    const { el, set } = open(DATA('attribute'));
+    set('name', 'title');
+    const input = el.querySelector('[data-field="name"]') as HTMLInputElement;
+    expect(el.querySelector('[data-field-error]')).not.toBeNull();
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+  });
+
+  it('Enter in a valid form adds; in an invalid one it does not', () => {
+    const { el, close, set } = open(DATA('attribute'));
+    // Enter activates the form's hidden submit button; jsdom does not simulate the key itself.
+    const submit = el.querySelector('form button[type="submit"]') as HTMLButtonElement;
+    set('name', '1bad name');
+    submit.click();
+    expect(close).not.toHaveBeenCalled();
+    set('name', 'fresh');
+    submit.click();
+    expect(close).toHaveBeenCalledWith({ iri: 'http://ex.org/fresh', domainIri: 'http://ex.org/Task', datatype: 'STRING' });
+  });
+
+  it('the title says Add attribute', () => {
+    const { el } = open(DATA('attribute'));
+    expect(el.querySelector('header strong')?.textContent?.trim()).toBe('Add attribute');
+  });
+
+  it('the title says Add relationship', () => {
+    const { el } = open(DATA('relationship'));
+    expect(el.querySelector('header strong')?.textContent?.trim()).toBe('Add relationship');
   });
 });

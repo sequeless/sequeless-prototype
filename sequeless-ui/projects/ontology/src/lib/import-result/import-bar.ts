@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { NavigationEnd, Router } from '@angular/router';
 import { SqProblemBanner } from '@sequeless/ui-kit';
@@ -17,29 +16,26 @@ import { openImportResult } from './import-result';
 @Component({
   selector: 'sq-import-bar',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, SqProblemBanner],
+  imports: [SqProblemBanner],
   template: `
-    <div class="sq-import-bar">
-      <button mat-button data-action="undo" [disabled]="!session.canUndo()" (click)="session.undo()">
-        Undo
-      </button>
-      <button mat-button data-action="redo" [disabled]="!session.canRedo()" (click)="session.redo()">
-        Redo
-      </button>
-      <button mat-flat-button data-action="import" [disabled]="!session.dirty()" (click)="review()">
-        Review &amp; import
-      </button>
+    <div class="sq-actions sq-import-bar">
+      <button type="button" class="sq-btn quiet" data-action="undo" [disabled]="!session.canUndo()" (click)="session.undo()">Undo</button>
+      <button type="button" class="sq-btn quiet" data-action="redo" [disabled]="!session.canRedo()" (click)="session.redo()">Redo</button>
+      <button type="button" class="sq-btn primary" data-action="import" [disabled]="!session.dirty()" (click)="review()">Review &amp; import</button>
     </div>
     @if (flow.problems(); as problems) {
       <sq-problem-banner [problems]="problems" />
     }
     @if (turtleLine(); as line) {
       <p class="sq-import-link">
-        <a class="sq-link" data-action="show-in-turtle" [href]="turtleUrl" (click)="openTurtle($event)">
+        <a class="sq-btn quiet" data-action="show-in-turtle" [href]="turtleUrl" (click)="openTurtle($event)">
           Show line {{ line }} in Edit as Turtle
         </a>
       </p>
     }
+  `,
+  styles: `
+    sq-problem-banner { display: block; margin-top: 8px; }
   `,
 })
 export class SqImportBar {
