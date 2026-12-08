@@ -16,15 +16,17 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import type {
   ApiError,
   BusinessObjectResponse,
+  NeighbourhoodResponse,
   TransitionResponse,
   TypeDetailResponse,
 } from '@sequeless/core-api';
-import { ObjectsClient, TypesClient } from '@sequeless/core-api';
+import { isRelationshipProperty, ObjectsClient, TypesClient } from '@sequeless/core-api';
 import { provideUiKit, SqConfirmDialog } from '@sequeless/ui-kit';
 import { PROJECT_TYPE_DETAIL } from '@sequeless/testing';
 import { BehaviorSubject, of, throwError } from 'rxjs';
 
 import { OBJECT_SIGNALS_PANEL } from '../signals/object-signals';
+import { OTHER_SIDE_MARKER } from './object-cells';
 import { SqObjectDetail } from './object-detail.component';
 
 @Component({ selector: 'sq-stub-panel', template: 'stub' })
@@ -33,6 +35,11 @@ class StubPanel {}
 const OBJECT_ID = '0b6f5c1e-7a0d-4d3e-9a51-2f8e4c6b9d10';
 
 const TYPE: TypeDetailResponse = PROJECT_TYPE_DETAIL;
+
+/** The Task side of the Project's `hasTask`, as the fixture declares it (`belongsToProject`). */
+const BELONGS_TO_PROJECT_IRI = TYPE.properties
+  .filter(isRelationshipProperty)
+  .find((property) => property.name === 'hasTask')!.inverseIri!;
 
 function objectBody(version: number, status = 'Open'): BusinessObjectResponse {
   return {
@@ -71,6 +78,29 @@ function problem(slug: string, extra: Partial<ApiError> = {}): ApiError {
 
 const START: TransitionResponse = { name: 'close', available: true, reason: null };
 
+/** The neighbourhood of the object with nothing related to it: the section renders its "no relationships" line. */
+const EMPTY: NeighbourhoodResponse = {
+  object: { id: OBJECT_ID, type: 'Project', label: 'Apollo', state: 'Open' },
+  outgoing: [],
+  incoming: [],
+};
+
+/** One task on the inverse of `hasTask`, with `hasTask` itself empty: the task shows on that field from the other side. */
+const TASK_FROM_OTHER_SIDE: NeighbourhoodResponse = {
+  ...EMPTY,
+  incoming: [
+    {
+      relationship: 'belongsToProject',
+      relationshipIri: BELONGS_TO_PROJECT_IRI,
+      sourceType: 'Task',
+      label: 'Belongs to project',
+      total: 1,
+      complete: true,
+      items: [{ id: 't-9', type: 'Task', label: 'Write spec', state: 'Open' }],
+    },
+  ],
+};
+
 /** Answers each dialog by its component: the confirm dialog with `confirmAnswer`, the conflict dialog with `dialogResult`. */
 function setup(dialogResult: unknown = undefined, confirmAnswer = false) {
   const objects = {
@@ -79,6 +109,7 @@ function setup(dialogResult: unknown = undefined, confirmAnswer = false) {
     transitions: vi.fn(() => of([START])),
     fireTransition: vi.fn(() => of(objectBody(2))),
     delete: vi.fn(() => of(undefined)),
+    neighbourhood: vi.fn(() => of(EMPTY)),
   };
   const dialog = {
     open: vi.fn((component: unknown) => ({
@@ -378,7 +409,7 @@ describe('SqObjectDetail', () => {
     const host: HTMLElement = ctx.fixture.nativeElement;
     const sections = host.querySelectorAll('section.sq-card.panel');
     const lastSection = sections[sections.length - 1];
-    const slot = host.querySelector('section#sq-object-related.related-slot') as HTMLElement;
+    const slot = host.querySelector('sq-object-related#sq-object-related') as HTMLElement;
     const more = host.querySelector('details.more') as HTMLElement;
     expect(sections.length).toBeGreaterThan(0);
     expect(slot).not.toBeNull();
@@ -393,5 +424,37 @@ describe('SqObjectDetail', () => {
     const more = ctx.fixture.nativeElement.querySelector('details.more') as HTMLElement;
     expect(more.querySelector('sq-object-signals')).not.toBeNull();
     expect(more.querySelector('[data-action="delete"]')).not.toBeNull();
+  });
+
+  it('the related slot hosts sq-object-related', async () => {
+    const ctx = await loaded(setup());
+    ctx.fixture.detectChanges();
+
+    const host: HTMLElement = ctx.fixture.nativeElement;
+    expect(host.querySelector('sq-object-related#sq-object-related')).not.toBeNull();
+    expect(ctx.objects.neighbourhood).toHaveBeenCalledWith('Project', OBJECT_ID, { limit: 12 });
+  });
+
+  it('derived values render as chips marked from the other side', async () => {
+    const ctx = setup();
+    ctx.objects.neighbourhood.mockReturnValue(of(TASK_FROM_OTHER_SIDE));
+    await loaded(ctx);
+    // The related section loads the neighbourhood once it is on the page, and writes the derived values the fields read.
+    for (let attempt = 0; attempt < 50; attempt++) {
+      ctx.fixture.detectChanges();
+      await ctx.fixture.whenStable();
+      await new Promise((resolve) => setTimeout(resolve));
+      if (ctx.fixture.nativeElement.querySelector('a.sq-chip')) {
+        break;
+      }
+    }
+
+    const host: HTMLElement = ctx.fixture.nativeElement;
+    const marked = Array.from(host.querySelectorAll('dt')).find((dt) => dt.textContent?.includes(OTHER_SIDE_MARKER));
+    expect(marked).toBeDefined();
+    const chip = marked!.closest('.cell')!.querySelector('a.sq-chip') as HTMLAnchorElement | null;
+    expect(chip).not.toBeNull();
+    expect(chip!.textContent).toContain('Write spec');
+    expect(chip!.getAttribute('href')).toBe('/objects/Task/t-9');
   });
 });
