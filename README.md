@@ -142,6 +142,7 @@ steps are in [docs/e2e-tests.md](docs/e2e-tests.md).
 - [Writing an adapter](docs/writing-an-adapter.md): the five steps to add an adapter.
 - [Module map](docs/module-map.md): the module and the released artifacts it depends on.
 - [Build notes](docs/build-notes.md): the parent POM, the dependency analysis and the version pins.
+- [sequeless-mcp](sequeless-mcp/README.md): prototype MCP server over the Hydra API.
 
 ## Related repositories
 
