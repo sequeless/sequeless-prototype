@@ -1,0 +1,100 @@
+{
+  "@context": {
+    "hydra": "http://www.w3.org/ns/hydra/core#",
+    "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+    "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+    "api": "https://sequeless.dev/ns/api#",
+    "ref": "https://sequeless.dev/ns/ref#"
+  },
+  "@type": "hydra:ApiDocumentation",
+  "hydra:title": "Sequeless API",
+  "hydra:entrypoint": {"@id": "/api/entrypoint"},
+  "hydra:supportedClass": [
+    {
+      "@id": "api:EntryPoint",
+      "@type": "hydra:Class",
+      "hydra:title": "Sequeless API entry point",
+      "hydra:supportedProperty": [
+        {
+          "@type": "hydra:SupportedProperty",
+          "hydra:title": "Edit a Node",
+          "hydra:readable": true,
+          "hydra:writable": false,
+          "hydra:property": {
+            "@id": "api:Node.edit",
+            "@type": "hydra:TemplatedLink",
+            "hydra:supportedOperation": [
+              {
+                "@type": "hydra:Operation",
+                "api:name": "Node.edit",
+                "hydra:title": "Edit a Node",
+                "hydra:description": "Edit the Node.",
+                "hydra:method": "PUT",
+                "hydra:expects": {"@id": "api:Node.EditRequest"}
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "@id": "api:Node.EditRequest",
+      "@type": "hydra:Class",
+      "hydra:title": "Node edit request",
+      "hydra:supportedProperty": [
+        {
+          "@type": "hydra:SupportedProperty",
+          "api:name": "version",
+          "hydra:title": "Version",
+          "hydra:required": true,
+          "hydra:writable": true,
+          "hydra:property": {"@id": "api:Node.EditRequest.version", "@type": "rdf:Property", "rdfs:range": {"@id": "xsd:long"}}
+        },
+        {
+          "@type": "hydra:SupportedProperty",
+          "api:name": "properties",
+          "hydra:title": "Properties",
+          "hydra:required": true,
+          "hydra:writable": true,
+          "hydra:property": {"@id": "api:Node.EditRequest.properties", "@type": "rdf:Property", "rdfs:range": {"@id": "api:Node.Properties"}}
+        }
+      ]
+    },
+    {
+      "@id": "api:Node.Properties",
+      "@type": "hydra:Class",
+      "hydra:title": "Node properties",
+      "hydra:supportedProperty": [
+        {
+          "@type": "hydra:SupportedProperty",
+          "api:name": "parent",
+          "hydra:title": "Parent",
+          "hydra:writable": true,
+          "hydra:property": {"@id": "ref:parent", "@type": "rdf:Property", "rdfs:range": {"@id": "api:Node.Properties"}}
+        },
+        {
+          "@type": "hydra:SupportedProperty",
+          "api:name": "peer",
+          "hydra:title": "Peer",
+          "hydra:writable": true,
+          "hydra:property": {"@id": "ref:peer", "@type": "rdf:Property", "rdfs:range": {"@id": "api:Peer.Properties"}}
+        }
+      ]
+    },
+    {
+      "@id": "api:Peer.Properties",
+      "@type": "hydra:Class",
+      "hydra:title": "Peer properties",
+      "hydra:supportedProperty": [
+        {
+          "@type": "hydra:SupportedProperty",
+          "api:name": "back",
+          "hydra:title": "Back",
+          "hydra:writable": true,
+          "hydra:property": {"@id": "ref:back", "@type": "rdf:Property", "rdfs:range": {"@id": "api:Node.Properties"}}
+        }
+      ]
+    }
+  ]
+}

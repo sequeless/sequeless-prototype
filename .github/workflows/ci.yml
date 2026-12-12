@@ -26,6 +26,23 @@ jobs:
 
       - run: npm run ci:ui
 
+  mcp:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: sequeless-mcp/package-lock.json
+
+      - run: npm ci
+        working-directory: sequeless-mcp
+
+      - run: npm test
+        working-directory: sequeless-mcp
+
   combined:
     if: ${{ vars.CI_COMBINED_JOB == 'true' }}
     runs-on: ubuntu-latest

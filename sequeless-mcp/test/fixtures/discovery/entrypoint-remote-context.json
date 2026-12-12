@@ -1,0 +1,5 @@
+{
+  "@context": "https://example.invalid/ctx",
+  "@type": "hydra:Resource",
+  "hydra:apiDocumentation": {"@id": "/api/doc"}
+}
