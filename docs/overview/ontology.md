@@ -2,7 +2,7 @@
 
 Status: this page shows origin/main at df7cb6b.
 
-This page explains the business concepts of Sequeless. It maps each concept to the type that the code uses, or says that no type exists. The glossary defines each business term. See [GLOSSARY.md](../../GLOSSARY.md).
+This page explains the business concepts of Sequeless. It maps each concept to the type that the code uses, or says that no type exists. The glossary defines each business term. See [GLOSSARY.md](https://github.com/sequeless/sequeless-home/blob/main/GLOSSARY.md).
 
 Line references such as `GLOSSARY.md:9-10` point to files at df7cb6b.
 
@@ -10,14 +10,14 @@ Line references such as `GLOSSARY.md:9-10` point to files at df7cb6b.
 
 The glossary groups the terms in four sections. Each link opens its section in the glossary.
 
-**Ontology and what is compiled from it.** See the [glossary section](../../GLOSSARY.md#ontology-and-what-is-compiled-from-it).
+**Ontology and what is compiled from it.** See the [glossary section](https://github.com/sequeless/sequeless-home/blob/main/GLOSSARY.md#ontology-and-what-is-compiled-from-it).
 
 - **Ontology**: The authored OWL and SHACL source. It defines a tenant's types, their rules and their automation. (`GLOSSARY.md:9-10`)
 - **Ontology version**: One numbered activation of an Ontology. The Schema and the Behaviour carry its number. (`GLOSSARY.md:13-14`)
 - **Schema**: The object types compiled from the active Ontology, with their properties, relationships and query and display hints. (`GLOSSARY.md:17-18`)
 - **Behaviour**: The state machines, derivations and automation definitions compiled from the active Ontology. (`GLOSSARY.md:21-22`)
 
-**Reading and changing state.** See the [glossary section](../../GLOSSARY.md#reading-and-changing-state).
+**Reading and changing state.** See the [glossary section](https://github.com/sequeless/sequeless-home/blob/main/GLOSSARY.md#reading-and-changing-state).
 
 - **Browse**: Asks for the set of objects of a type that match a filter, with their facets, sort order and page. (`GLOSSARY.md:27-28`)
 - **Read**: Asks for one object by its identity. (`GLOSSARY.md:31-32`)
@@ -31,7 +31,7 @@ The glossary groups the terms in four sections. Each link opens its section in t
 - **Store Command**: A Command to a Store. It adds, edits or deletes an object, or fires a transition. (`GLOSSARY.md:63-64`)
 - **Command side**: Everything that accepts Store Commands and changes a Store. (`GLOSSARY.md:67-68`)
 
-**Automation.** See the [glossary section](../../GLOSSARY.md#automation).
+**Automation.** See the [glossary section](https://github.com/sequeless/sequeless-home/blob/main/GLOSSARY.md#automation).
 
 - **Observable**: A named stream of Domain events. All its events share one Event type. (`GLOSSARY.md:73-74`)
 - **Domain event**: A record of something that happened. An Event type shapes it. (`GLOSSARY.md:77-78`)
@@ -41,7 +41,7 @@ The glossary groups the terms in four sections. Each link opens its section in t
 - **Integration flow**: A definition that connects to a Source and turns what it receives into an Observable. (`GLOSSARY.md:93-94`)
 - **Side effect**: An action that automation does in reaction to an event. It can send a Command to a Store or to something outside Sequeless. (`GLOSSARY.md:97-98`)
 
-**Expressions.** See the [glossary section](../../GLOSSARY.md#expressions).
+**Expressions.** See the [glossary section](https://github.com/sequeless/sequeless-home/blob/main/GLOSSARY.md#expressions).
 
 - **Expression**: A small formula authored in the Ontology. It produces one value. (`GLOSSARY.md:103-104`)
 - **Template**: Authored text with Expressions embedded in it. It renders into one output of a declared format. (`GLOSSARY.md:107-108`)

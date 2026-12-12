@@ -27,4 +27,4 @@ npm run ng -- lint ontology
 ## Documentation
 
 - [Ontology](../../../docs/overview/ontology.md): the business concepts and how they map to technical terms.
-- [Glossary](../../../GLOSSARY.md): the shared terms, such as Ontology and Schema.
+- [Glossary](https://github.com/sequeless/sequeless-home/blob/main/GLOSSARY.md): the shared terms, such as Ontology and Schema.

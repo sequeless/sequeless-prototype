@@ -26,4 +26,4 @@ npm run ng -- lint objects
 
 ## Documentation
 
-- [Glossary](../../../GLOSSARY.md): the shared terms, such as Browse, Read and Object view.
+- [Glossary](https://github.com/sequeless/sequeless-home/blob/main/GLOSSARY.md): the shared terms, such as Browse, Read and Object view.

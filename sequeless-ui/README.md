@@ -57,6 +57,6 @@ Unit tests run with Vitest through the Angular unit-test builder.
 ## Documentation
 
 - [Architecture index](../docs/architecture/index.md): the index of the architecture docs and their glossary.
-- [Glossary](../GLOSSARY.md): the shared terms, such as Browse, Read and Object view.
+- [Glossary](https://github.com/sequeless/sequeless-home/blob/main/GLOSSARY.md): the shared terms, such as Browse, Read and Object view.
 - [Decision records](../docs/architecture/02-decision-records.md): the architecture decisions.
 - [Angular CLI reference](https://angular.dev/tools/cli): the `ng` commands that this workspace uses.
