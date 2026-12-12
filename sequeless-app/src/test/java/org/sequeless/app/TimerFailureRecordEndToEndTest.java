@@ -61,8 +61,8 @@ class TimerFailureRecordEndToEndTest extends TemporalTestcontainersSupport {
 
     private static final Scope SCOPE = new Scope(new TenantId("tenant-1"), new Principal("user-1", Set.of()));
     private static final Instant OCCURRED_AT = Instant.parse("2026-01-01T00:00:00Z");
-    private static final String TYPE_IRI = "https://sequeless.dev/ns/test#Thing";
-    private static final String STATE_IRI = "https://sequeless.dev/ns/test#Waiting";
+    private static final String TYPE_IRI = "https://sequeless.org/ns/test#Thing";
+    private static final String STATE_IRI = "https://sequeless.org/ns/test#Waiting";
     private static final String TRANSITION = "expire";
 
     /** The task queue the application's Temporal worker polls, the default of {@code sequeless.automation.temporal}. */

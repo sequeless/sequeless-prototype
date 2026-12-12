@@ -26,7 +26,7 @@ import { SqFieldDate } from './field-date';
 
 const DUE_DATE_PROPERTY: AttributePropertyResponse = {
   kind: 'attribute',
-  iri: 'https://sequeless.dev/ns/ref#dueDate',
+  iri: 'https://sequeless.org/ns/ref#dueDate',
   name: 'dueDate',
   label: 'Due Date',
   order: 1,

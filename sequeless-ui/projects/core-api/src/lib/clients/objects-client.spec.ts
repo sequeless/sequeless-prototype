@@ -193,7 +193,7 @@ describe('ObjectsClient', () => {
     const result = firstValueFrom(client.update('Task', TASK_ID, { title: 'Renamed' }));
     controller.expectOne(`/api/objects/Task/${TASK_ID}`).flush(
       {
-        type: 'https://sequeless.dev/problems/stale-object',
+        type: 'https://sequeless.org/problems/stale-object',
         title: 'Stale object',
         detail: 'The object was modified concurrently.',
       },
@@ -329,7 +329,7 @@ describe('ObjectsClient', () => {
     setup([{ provide: SEQUELESS_ERROR_MAPPER, useValue: mapper }]);
     const failure = { status: 400, statusText: 'Bad Request' };
     const problem = {
-      type: 'https://sequeless.dev/problems/invalid-filter',
+      type: 'https://sequeless.org/problems/invalid-filter',
       title: 'Invalid filter',
       errors: [{ message: 'Unexpected end of input', offset: 9 }],
     };

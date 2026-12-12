@@ -42,7 +42,7 @@ class ApiExceptionAdviceTest {
                 false,
                 List.of(new OntologyIssue(
                         Severity.ERROR,
-                        Optional.of("https://sequeless.dev/ns/ref#Cyborg"),
+                        Optional.of("https://sequeless.org/ns/ref#Cyborg"),
                         "ex:Cyborg is both a Machine and a Person, which are disjoint")));
 
         ResponseEntity<OntologyReportResponse> response = advice.handleOntologyException(new OntologyException(report));
@@ -51,7 +51,7 @@ class ApiExceptionAdviceTest {
         assertThat(response.getBody()).isNotNull();
         assertThat(response.getBody().consistent()).isFalse();
         assertThat(response.getBody().issues()).hasSize(1);
-        assertThat(response.getBody().issues().get(0).subjectIri()).isEqualTo("https://sequeless.dev/ns/ref#Cyborg");
+        assertThat(response.getBody().issues().get(0).subjectIri()).isEqualTo("https://sequeless.org/ns/ref#Cyborg");
     }
 
     @Test
@@ -76,11 +76,11 @@ class ApiExceptionAdviceTest {
         ProblemDetail released = advice.handleReleasedInvalidQuery(
                 new org.sequeless.query.api.InvalidQueryException(List.of("sort on 'title' is not sortable")));
         ProblemDetail core = advice.handleInvalidQuery(new InvalidQueryException(
-                List.of(new Violation("https://sequeless.dev/ns/ref#title", "sort on 'title' is not sortable"))));
+                List.of(new Violation("https://sequeless.org/ns/ref#title", "sort on 'title' is not sortable"))));
 
         assertThat(released.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST.value());
         assertThat(released.getStatus()).isEqualTo(core.getStatus());
-        assertThat(released.getType()).isEqualTo(URI.create("https://sequeless.dev/problems/invalid-query"));
+        assertThat(released.getType()).isEqualTo(URI.create("https://sequeless.org/problems/invalid-query"));
         assertThat(released.getType()).isEqualTo(core.getType());
         assertThat(released.getProperties())
                 .containsEntry(
@@ -94,7 +94,7 @@ class ApiExceptionAdviceTest {
 
         assertThat(detail.getStatus()).isEqualTo(HttpStatus.CONFLICT.value());
         assertThat(detail.getDetail()).isEqualTo("Project must have an owner before it can be activated");
-        assertThat(detail.getType()).isEqualTo(URI.create("https://sequeless.dev/problems/transition-not-available"));
+        assertThat(detail.getType()).isEqualTo(URI.create("https://sequeless.org/problems/transition-not-available"));
         assertThat(detail.getTitle()).isEqualTo("Transition not available");
         assertThat(detail.getProperties()).containsEntry("transitionName", "activate");
     }
@@ -102,15 +102,15 @@ class ApiExceptionAdviceTest {
     @Test
     void unknownSignalExceptionMapsTo400WithTypeIriAndSignalName() {
         ProblemDetail detail =
-                advice.handleUnknownSignal(new UnknownSignalException("https://sequeless.dev/ns/ref#Project", "bogus"));
+                advice.handleUnknownSignal(new UnknownSignalException("https://sequeless.org/ns/ref#Project", "bogus"));
 
         assertThat(detail.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST.value());
         assertThat(detail.getDetail())
-                .isEqualTo("No transition on type 'https://sequeless.dev/ns/ref#Project' declares signal" + " 'bogus'");
-        assertThat(detail.getType()).isEqualTo(URI.create("https://sequeless.dev/problems/unknown-signal"));
+                .isEqualTo("No transition on type 'https://sequeless.org/ns/ref#Project' declares signal" + " 'bogus'");
+        assertThat(detail.getType()).isEqualTo(URI.create("https://sequeless.org/problems/unknown-signal"));
         assertThat(detail.getTitle()).isEqualTo("Unknown signal");
         assertThat(detail.getProperties())
-                .containsEntry("typeIri", "https://sequeless.dev/ns/ref#Project")
+                .containsEntry("typeIri", "https://sequeless.org/ns/ref#Project")
                 .containsEntry("signalName", "bogus");
     }
 
@@ -120,7 +120,7 @@ class ApiExceptionAdviceTest {
                 new InvalidFilterException(List.of(new FilterProblem("Unknown field path: 'foo'", 0, 1, 1, 3))));
 
         assertThat(detail.getStatus()).isEqualTo(400);
-        assertThat(detail.getType()).isEqualTo(URI.create("https://sequeless.dev/problems/invalid-filter"));
+        assertThat(detail.getType()).isEqualTo(URI.create("https://sequeless.org/problems/invalid-filter"));
         assertThat(detail.getProperties().get("errors"))
                 .isEqualTo(List.of(new FilterErrorResponse("Unknown field path: 'foo'", 0, 1, 1, 3)));
     }

@@ -53,7 +53,7 @@ import org.sequeless.store.spi.Violation;
  */
 class DefaultObjectQueryServiceStateTest {
 
-    private static final String NS = "https://sequeless.dev/ns/lifecycle#";
+    private static final String NS = "https://sequeless.org/ns/lifecycle#";
     private static final String PROJECT_IRI = NS + "Project";
     private static final String TASK_IRI = NS + "Task";
     private static final String TICKET_IRI = NS + "Ticket";

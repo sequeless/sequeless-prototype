@@ -19,7 +19,7 @@ import { SqFieldBoolean } from './field-boolean';
 
 const URGENT_PROPERTY: AttributePropertyResponse = {
   kind: 'attribute',
-  iri: 'https://sequeless.dev/ns/ref#urgent',
+  iri: 'https://sequeless.org/ns/ref#urgent',
   name: 'urgent',
   label: 'Urgent',
   order: 1,

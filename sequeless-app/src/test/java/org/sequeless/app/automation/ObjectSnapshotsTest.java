@@ -13,9 +13,9 @@ import org.sequeless.kernel.values.Value;
 /** Pins the Q1 mapping from the Command side's view to the released snapshot. */
 class ObjectSnapshotsTest {
 
-    private static final String TYPE = "https://sequeless.dev/ns/test#Thing";
-    private static final String STATE = "https://sequeless.dev/ns/test#Open";
-    private static final String NAME = "https://sequeless.dev/ns/test#name";
+    private static final String TYPE = "https://sequeless.org/ns/test#Thing";
+    private static final String STATE = "https://sequeless.org/ns/test#Open";
+    private static final String NAME = "https://sequeless.org/ns/test#name";
 
     @Test
     void carriesTheTypeIriTheStateIriAndThePropertiesKeyedByIri() {

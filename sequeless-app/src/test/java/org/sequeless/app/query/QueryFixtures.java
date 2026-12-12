@@ -43,7 +43,7 @@ import org.sequeless.store.spi.Operator;
 /** Shared fixtures for the query adapter tests: a tenant, a schema, hand-built released scopes and fakes. */
 final class QueryFixtures {
 
-    static final String NS = "https://sequeless.dev/ns/query#";
+    static final String NS = "https://sequeless.org/ns/query#";
     static final String WORK_ITEM_IRI = NS + "WorkItem";
     static final String TASK_IRI = NS + "Task";
     static final String PROJECT_IRI = NS + "Project";

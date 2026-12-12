@@ -13,7 +13,7 @@ import org.sequeless.spi.query.FacetBucket;
 
 class StateNamesTest {
 
-    private static final String NS = "https://sequeless.dev/ns/state#";
+    private static final String NS = "https://sequeless.org/ns/state#";
     private static final String PROJECT = NS + "Project";
     private static final String DRAFT = NS + "Draft";
     private static final String ACTIVE = NS + "Active";

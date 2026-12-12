@@ -77,7 +77,7 @@ class StateQueryEndToEndTest extends PostgresTestcontainersSupport {
     void unknownStateIs400() {
         JsonNode problem = fetchProblemAsJson("/api/objects/Project?filter[state][eq]=Archived");
 
-        assertThat(problem.get("type").asText()).isEqualTo("https://sequeless.dev/problems/invalid-query");
+        assertThat(problem.get("type").asText()).isEqualTo("https://sequeless.org/problems/invalid-query");
         assertThat(hasViolation(problem, "state", "Unknown state 'Archived'")).isTrue();
     }
 
@@ -85,7 +85,7 @@ class StateQueryEndToEndTest extends PostgresTestcontainersSupport {
     void unknownStateInFilterTextIsInvalidFilter() {
         JsonNode problem = fetchProblemAsJson("/api/objects/Project?filter={filter}", "state is 'Archived'");
 
-        assertThat(problem.get("type").asText()).isEqualTo("https://sequeless.dev/problems/invalid-filter");
+        assertThat(problem.get("type").asText()).isEqualTo("https://sequeless.org/problems/invalid-filter");
         assertThat(problem.get("errors").toString()).contains("Unknown state 'Archived'");
     }
 

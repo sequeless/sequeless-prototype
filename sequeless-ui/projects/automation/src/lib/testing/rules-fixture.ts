@@ -15,7 +15,7 @@ export const SUBTASK = `${EX}Subtask`;
  * assignments), and `reopen` with none. `Subtask` has a relationship `parent` to `Task`.
  */
 export const RULES_TURTLE = `@prefix ex: <${EX}> .
-@prefix sq: <https://sequeless.dev/ns/meta#> .
+@prefix sq: <https://sequeless.org/ns/meta#> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .

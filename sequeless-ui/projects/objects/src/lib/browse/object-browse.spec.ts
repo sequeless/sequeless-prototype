@@ -65,7 +65,7 @@ const NO_NEIGHBOURHOOD: NeighbourhoodResponse = {
   incoming: [],
 };
 
-const PERSON_IRI = 'https://sequeless.dev/ns/ref#Person';
+const PERSON_IRI = 'https://sequeless.org/ns/ref#Person';
 const AUDIT = { createdAt: '', createdBy: '', updatedAt: '', updatedBy: '' };
 
 function attribute(name: string): PropertyResponse {

@@ -43,11 +43,11 @@ import org.springframework.test.web.servlet.client.RestTestClient;
 class OntologyEndToEndTest extends PostgresTestcontainersSupport {
 
     private static final String INCONSISTENT_TURTLE = """
-            @prefix ex:  <https://sequeless.dev/ns/ref#> .
+            @prefix ex:  <https://sequeless.org/ns/ref#> .
             @prefix owl: <http://www.w3.org/2002/07/owl#> .
             @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 
-            <https://sequeless.dev/ns/ref-inconsistent>
+            <https://sequeless.org/ns/ref-inconsistent>
                 a owl:Ontology .
 
             ex:Machine
@@ -68,7 +68,7 @@ class OntologyEndToEndTest extends PostgresTestcontainersSupport {
 
     /** A triple with no object and no terminating dot: a syntax error on its last line. */
     private static final String MALFORMED_TURTLE = """
-            @prefix ex: <https://sequeless.dev/ns/ref#> .
+            @prefix ex: <https://sequeless.org/ns/ref#> .
             ex:a ex:b
             """;
 
@@ -288,7 +288,7 @@ class OntologyEndToEndTest extends PostgresTestcontainersSupport {
                 .isEqualTo(409)
                 .expectBody()
                 .jsonPath("$.type")
-                .isEqualTo("https://sequeless.dev/problems/stale-ontology")
+                .isEqualTo("https://sequeless.org/problems/stale-ontology")
                 .jsonPath("$.currentVersion")
                 .value(version -> assertThat(((Number) version).longValue()).isEqualTo(current));
     }
@@ -326,7 +326,7 @@ class OntologyEndToEndTest extends PostgresTestcontainersSupport {
                 .isBadRequest()
                 .expectBody()
                 .jsonPath("$.type")
-                .isEqualTo("https://sequeless.dev/problems/bad-request");
+                .isEqualTo("https://sequeless.org/problems/bad-request");
     }
 
     @Test
@@ -341,7 +341,7 @@ class OntologyEndToEndTest extends PostgresTestcontainersSupport {
                 .isBadRequest()
                 .expectBody()
                 .jsonPath("$.type")
-                .isEqualTo("https://sequeless.dev/problems/bad-request");
+                .isEqualTo("https://sequeless.org/problems/bad-request");
     }
 
     @Test

@@ -25,7 +25,7 @@ public class OntologyApiExceptionAdvice {
     @ExceptionHandler(StaleOntologyException.class)
     public ProblemDetail handleStaleOntology(StaleOntologyException exception) {
         ProblemDetail detail = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
-        detail.setType(URI.create("https://sequeless.dev/problems/stale-ontology"));
+        detail.setType(URI.create("https://sequeless.org/problems/stale-ontology"));
         detail.setTitle("Stale ontology");
         detail.setProperty("currentVersion", exception.currentVersion());
         return detail;
@@ -39,7 +39,7 @@ public class OntologyApiExceptionAdvice {
     public ProblemDetail handlePreconditionRequired(OntologyPreconditionRequiredException exception) {
         ProblemDetail detail =
                 ProblemDetail.forStatusAndDetail(HttpStatus.PRECONDITION_REQUIRED, exception.getMessage());
-        detail.setType(URI.create("https://sequeless.dev/problems/precondition-required"));
+        detail.setType(URI.create("https://sequeless.org/problems/precondition-required"));
         detail.setTitle("Precondition required");
         return detail;
     }
@@ -51,7 +51,7 @@ public class OntologyApiExceptionAdvice {
     @ExceptionHandler(InvalidOntologyRequestException.class)
     public ProblemDetail handleInvalidRequest(InvalidOntologyRequestException exception) {
         ProblemDetail detail = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, exception.getMessage());
-        detail.setType(URI.create("https://sequeless.dev/problems/bad-request"));
+        detail.setType(URI.create("https://sequeless.org/problems/bad-request"));
         detail.setTitle("Invalid ontology request");
         return detail;
     }

@@ -39,7 +39,7 @@ import org.springframework.test.web.servlet.client.RestTestClient;
 @SpringBootTest(webEnvironment = RANDOM_PORT, properties = "spring.application.name=sequeless-app-jsonld")
 class JsonLdEndToEndTest extends PostgresTestcontainersSupport {
 
-    private static final String NS = "https://sequeless.dev/ns/ref#";
+    private static final String NS = "https://sequeless.org/ns/ref#";
     private static final String HYDRA = "http://www.w3.org/ns/hydra/core#";
     private static final String RDF_TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
     private static final String TURTLE = "text/turtle";
@@ -191,7 +191,7 @@ class JsonLdEndToEndTest extends PostgresTestcontainersSupport {
 
         assertThat(result.getStatus().value()).isEqualTo(406);
         assertThat(result.getResponseHeaders().getContentType().toString()).startsWith("application/problem+json");
-        assertThat(json(result).get("type").asText()).isEqualTo("https://sequeless.dev/problems/not-acceptable");
+        assertThat(json(result).get("type").asText()).isEqualTo("https://sequeless.org/problems/not-acceptable");
     }
 
     @Test

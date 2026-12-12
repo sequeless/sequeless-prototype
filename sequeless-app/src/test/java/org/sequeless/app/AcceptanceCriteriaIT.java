@@ -329,7 +329,7 @@ class AcceptanceCriteriaIT extends PostgresTestcontainersSupport {
             }
         }
         assertThat(violation).as("violation naming openTaskCount").isNotNull();
-        assertThat(violation.get("propertyIri").asText()).isEqualTo("https://sequeless.dev/ns/ref#openTaskCount");
+        assertThat(violation.get("propertyIri").asText()).isEqualTo("https://sequeless.org/ns/ref#openTaskCount");
         assertThat(violation.get("message").asText()).contains("is a derived property and cannot be set directly");
     }
 

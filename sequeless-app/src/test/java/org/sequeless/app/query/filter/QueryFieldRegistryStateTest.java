@@ -19,7 +19,7 @@ import org.sequeless.ontology.schema.api.TypeDefinition;
 
 class QueryFieldRegistryStateTest {
 
-    private static final String NS = "https://sequeless.dev/ns/lifecycle#";
+    private static final String NS = "https://sequeless.org/ns/lifecycle#";
     private static final String PROJECT_IRI = NS + "Project";
     private static final String TICKET_IRI = NS + "Ticket";
     private static final String TITLE_IRI = NS + "title";

@@ -3,7 +3,7 @@
  * consumers branch on `status` + `kind` + lifted context instead of sniffing bodies. The shapes
  * mirror sequeless-app's ApiExceptionAdvice exactly, and they are deliberately heterogeneous:
  *
- * - ProblemDetail (`application/problem+json`, `type: https://sequeless.dev/problems/<slug>`) for
+ * - ProblemDetail (`application/problem+json`, `type: https://sequeless.org/problems/<slug>`) for
  *   ObjectsController's handlers: validation, invalid-query, object-not-found, stale-object,
  *   precondition-required, bad-request (PreconditionMismatchException!), transition-not-available,
  *   unknown-signal — each with its own extension properties;
@@ -23,7 +23,7 @@ import { ApiError, toApiError } from './api-error';
 const PROBLEM_JSON = 'application/problem+json';
 const JSON_TYPE = 'application/json';
 const PROJECT_ID = '0b9e8f7a-6c5d-4e3f-8a1b-2c3d4e5f6a7b';
-const PROJECT_IRI = 'https://sequeless.dev/ns/ref#Project';
+const PROJECT_IRI = 'https://sequeless.org/ns/ref#Project';
 
 function httpError(
   status: number,
@@ -49,7 +49,7 @@ function problem(
   extensions: Record<string, unknown> = {},
 ): Record<string, unknown> {
   return {
-    type: `https://sequeless.dev/problems/${slug}`,
+    type: `https://sequeless.org/problems/${slug}`,
     title,
     status,
     detail,
@@ -146,7 +146,7 @@ describe('toApiError', () => {
       const violations: ViolationResponse[] = [
         {
           property: 'estimatedHours',
-          propertyIri: 'https://sequeless.dev/ns/ref#estimatedHours',
+          propertyIri: 'https://sequeless.org/ns/ref#estimatedHours',
           message: 'Value 2000 is greater than the maximum 1000',
         },
         { property: null, propertyIri: null, message: 'Object-level constraint failed' },
@@ -175,7 +175,7 @@ describe('toApiError', () => {
       const violations: ViolationResponse[] = [
         {
           property: 'totalEstimatedHours',
-          propertyIri: 'https://sequeless.dev/ns/ref#totalEstimatedHours',
+          propertyIri: 'https://sequeless.org/ns/ref#totalEstimatedHours',
           message: 'Derived property is not materialised and cannot be filtered or sorted',
         },
       ];
@@ -250,7 +250,7 @@ describe('toApiError', () => {
 
     it('normalises PreconditionMismatchException faithfully as a 400 problem with slug "bad-request", never "precondition-mismatch"', () => {
       // ApiExceptionAdvice#handlePreconditionMismatch sets
-      // type = https://sequeless.dev/problems/bad-request (title "Conflicting version") for a PUT
+      // type = https://sequeless.org/problems/bad-request (title "Conflicting version") for a PUT
       // whose body `version` disagrees with its If-Match header. There is no
       // `precondition-mismatch` slug on the wire: the mapper must report what the server sent,
       // and consumers must identify this case from status 400 + request context (a PUT carrying
@@ -368,7 +368,7 @@ describe('toApiError', () => {
       const issues: OntologyIssue[] = [
         {
           severity: 'ERROR',
-          subjectIri: 'https://sequeless.dev/ns/ref#Task',
+          subjectIri: 'https://sequeless.org/ns/ref#Task',
           message: 'Class is unsatisfiable (owl:disjointWith ex:Project)',
         },
         { severity: 'WARNING', subjectIri: null, message: 'Ontology declares no owl:imports' },

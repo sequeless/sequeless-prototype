@@ -32,11 +32,11 @@ import org.sequeless.store.spi.Violation;
  */
 class BusinessObjectStoreCommandPortTest {
 
-    private static final String TYPE = "https://sequeless.dev/ns/test#Thing";
-    private static final String NAME = "https://sequeless.dev/ns/test#name";
-    private static final String COUNT = "https://sequeless.dev/ns/test#count";
-    private static final String TOTAL = "https://sequeless.dev/ns/test#total";
-    private static final String TAGS = "https://sequeless.dev/ns/test#tags";
+    private static final String TYPE = "https://sequeless.org/ns/test#Thing";
+    private static final String NAME = "https://sequeless.org/ns/test#name";
+    private static final String COUNT = "https://sequeless.org/ns/test#count";
+    private static final String TOTAL = "https://sequeless.org/ns/test#total";
+    private static final String TAGS = "https://sequeless.org/ns/test#tags";
     private static final ObjectId OBJECT = new ObjectId(UUID.fromString("00000000-0000-0000-0000-0000000000b1"));
     private static final ObjectId NEW_OBJECT = new ObjectId(UUID.fromString("00000000-0000-0000-0000-0000000000b2"));
     private static final CommandProvenance PROVENANCE =

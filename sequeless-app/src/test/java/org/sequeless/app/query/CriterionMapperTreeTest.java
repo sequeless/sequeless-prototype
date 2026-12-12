@@ -16,9 +16,9 @@ import org.sequeless.store.spi.Operator;
 
 class CriterionMapperTreeTest {
 
-    private static final String STATUS = "https://sequeless.dev/ns/ft#status";
-    private static final String PRIORITY = "https://sequeless.dev/ns/ft#priority";
-    private static final String NAME = "https://sequeless.dev/ns/ft#name";
+    private static final String STATUS = "https://sequeless.org/ns/ft#status";
+    private static final String PRIORITY = "https://sequeless.org/ns/ft#priority";
+    private static final String NAME = "https://sequeless.org/ns/ft#name";
 
     private static final Criterion FLAT = new Criterion(NAME, Operator.EQ, Optional.of(new TextValue("ada")));
     private static final CriterionTree.Leaf OPEN =

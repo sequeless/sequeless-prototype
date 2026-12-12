@@ -15,13 +15,13 @@ import org.sequeless.ontology.schema.api.Cardinality;
  */
 class ShapeCoercionTest {
 
-    private static final String TYPE = "https://sequeless.dev/ns/test#Thing";
-    private static final String OTHER_TYPE = "https://sequeless.dev/ns/test#Other";
-    private static final String NAME = "https://sequeless.dev/ns/test#name";
-    private static final String TAGS = "https://sequeless.dev/ns/test#tags";
-    private static final String LABELS = "https://sequeless.dev/ns/test#labels";
-    private static final String UNDECLARED = "https://sequeless.dev/ns/test#undeclared";
-    private static final String NEVER = "https://sequeless.dev/ns/test#never";
+    private static final String TYPE = "https://sequeless.org/ns/test#Thing";
+    private static final String OTHER_TYPE = "https://sequeless.org/ns/test#Other";
+    private static final String NAME = "https://sequeless.org/ns/test#name";
+    private static final String TAGS = "https://sequeless.org/ns/test#tags";
+    private static final String LABELS = "https://sequeless.org/ns/test#labels";
+    private static final String UNDECLARED = "https://sequeless.org/ns/test#undeclared";
+    private static final String NEVER = "https://sequeless.org/ns/test#never";
 
     /**
      * Unbounded (no maximum), above-one and zero maximums are wrapped; only a maximum of exactly one is single-valued.

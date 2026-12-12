@@ -61,9 +61,9 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE, properties = "sequeless.ontology.reasoner=owl")
 class ReleasedNullParityIT extends PostgresTestcontainersSupport {
 
-    private static final String TASK = "https://sequeless.dev/ns/ref#Task";
-    private static final String STATUS = "https://sequeless.dev/ns/ref#status";
-    private static final String PRIORITY = "https://sequeless.dev/ns/ref#priority";
+    private static final String TASK = "https://sequeless.org/ns/ref#Task";
+    private static final String STATUS = "https://sequeless.org/ns/ref#status";
+    private static final String PRIORITY = "https://sequeless.org/ns/ref#priority";
 
     @Autowired
     @Qualifier("sequelessPersistenceDataSource")

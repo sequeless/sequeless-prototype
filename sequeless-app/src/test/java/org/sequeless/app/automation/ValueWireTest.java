@@ -40,12 +40,12 @@ class ValueWireTest {
     @Test
     void keepsEveryKeyOfAPropertyMap() {
         Map<String, Object> raw = ValueWire.toRawProperties(Map.of(
-                "https://sequeless.dev/ns/test#name", Value.text("n"),
-                "https://sequeless.dev/ns/test#count", Value.integer(2)));
+                "https://sequeless.org/ns/test#name", Value.text("n"),
+                "https://sequeless.org/ns/test#count", Value.integer(2)));
 
         assertThat(raw)
-                .containsEntry("https://sequeless.dev/ns/test#name", "n")
-                .containsEntry("https://sequeless.dev/ns/test#count", 2L)
+                .containsEntry("https://sequeless.org/ns/test#name", "n")
+                .containsEntry("https://sequeless.org/ns/test#count", 2L)
                 .hasSize(2);
     }
 }

@@ -185,7 +185,7 @@ describe('OntologyClient', () => {
     const result = firstValueFrom(client.import(TURTLE, { ifMatch: '6' }));
     controller.expectOne('/api/ontology').flush(
       {
-        type: 'https://sequeless.dev/problems/stale-ontology',
+        type: 'https://sequeless.org/problems/stale-ontology',
         title: 'Stale ontology',
         detail: 'The ontology changed.',
         currentVersion: 7,

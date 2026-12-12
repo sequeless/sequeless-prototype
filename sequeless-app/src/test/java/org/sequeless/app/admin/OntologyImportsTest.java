@@ -152,7 +152,7 @@ class OntologyImportsTest {
     private static Schema schemaAt(int version) {
         return new Schema(
                 new OntologyVersion(version),
-                "https://sequeless.dev/ns/imports",
+                "https://sequeless.org/ns/imports",
                 Optional.empty(),
                 Map.of(),
                 List.of());

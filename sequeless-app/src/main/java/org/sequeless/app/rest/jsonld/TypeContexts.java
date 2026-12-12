@@ -18,7 +18,7 @@ import org.sequeless.ontology.schema.api.TypeDefinition;
  */
 public final class TypeContexts {
 
-    private static final String API = "https://sequeless.dev/ns/api#";
+    private static final String API = "https://sequeless.org/ns/api#";
     private static final String XSD = "http://www.w3.org/2001/XMLSchema#";
 
     /** Envelope terms a property may not shadow. {@code label} is not here: a property named {@code label} wins. */

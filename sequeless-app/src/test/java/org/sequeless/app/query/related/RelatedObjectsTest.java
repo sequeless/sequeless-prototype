@@ -38,7 +38,7 @@ import org.sequeless.store.core.api.InvalidQueryException;
  */
 class RelatedObjectsTest {
 
-    private static final String NS = "https://sequeless.dev/ns/bo#";
+    private static final String NS = "https://sequeless.org/ns/bo#";
     private static final String TASK_IRI = NS + "Task";
     private static final String PROJECT_IRI = NS + "Project";
     private static final String PERSON_IRI = NS + "Person";

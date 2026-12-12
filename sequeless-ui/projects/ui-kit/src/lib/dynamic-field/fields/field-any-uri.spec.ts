@@ -21,7 +21,7 @@ import { SqFieldAnyUri } from './field-any-uri';
 
 const WEBSITE_PROPERTY: AttributePropertyResponse = {
   kind: 'attribute',
-  iri: 'https://sequeless.dev/ns/ref#website',
+  iri: 'https://sequeless.org/ns/ref#website',
   name: 'website',
   label: 'Website',
   order: 1,

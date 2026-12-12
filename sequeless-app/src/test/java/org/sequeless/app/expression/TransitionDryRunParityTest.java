@@ -43,7 +43,7 @@ import org.sequeless.store.core.statemachine.TransitionAvailability;
  */
 class TransitionDryRunParityTest {
 
-    private static final String NS = "https://sequeless.dev/ns/ref#";
+    private static final String NS = "https://sequeless.org/ns/ref#";
     private static final String TYPE_IRI = NS + "Project";
     private static final String MACHINE_IRI = NS + "ProjectLifecycle";
     private static final String DRAFT = NS + "Draft";

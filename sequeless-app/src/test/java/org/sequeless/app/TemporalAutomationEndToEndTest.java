@@ -119,12 +119,12 @@ class TemporalAutomationEndToEndTest extends TemporalTestcontainersSupport {
     /** The task queue the application's Temporal worker polls, the default of {@code sequeless.automation.temporal}. */
     private static final String TASK_QUEUE = "sequeless-actions";
 
-    private static final String TASK_TYPE_IRI = "https://sequeless.dev/ns/ref#Task";
-    private static final String TITLE_PROPERTY_IRI = "https://sequeless.dev/ns/ref#title";
+    private static final String TASK_TYPE_IRI = "https://sequeless.org/ns/ref#Task";
+    private static final String TITLE_PROPERTY_IRI = "https://sequeless.org/ns/ref#title";
     private static final int ONTOLOGY_VERSION = 1;
-    private static final String MACHINE_IRI = "https://sequeless.dev/ns/test#TestLifecycle";
-    private static final String FROM_STATE_IRI = "https://sequeless.dev/ns/test#Draft";
-    private static final String TO_STATE_IRI = "https://sequeless.dev/ns/test#Active";
+    private static final String MACHINE_IRI = "https://sequeless.org/ns/test#TestLifecycle";
+    private static final String FROM_STATE_IRI = "https://sequeless.org/ns/test#Draft";
+    private static final String TO_STATE_IRI = "https://sequeless.org/ns/test#Active";
 
     /**
      * Registers the test-only {@code @Primary} {@link AutomationSource} this class's rows resolve their

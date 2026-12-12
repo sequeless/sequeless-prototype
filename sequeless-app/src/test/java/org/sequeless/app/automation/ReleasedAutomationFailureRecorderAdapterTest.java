@@ -24,7 +24,7 @@ class ReleasedAutomationFailureRecorderAdapterTest {
 
     private static final Scope SCOPE = new Scope(new TenantId("tenant-1"), new Principal("user-1", Set.of()));
     private static final TransitionRef TRANSITION = new TransitionRef(
-            "https://sequeless.dev/ns/test#Lifecycle", "https://sequeless.dev/ns/test#Draft", "activate");
+            "https://sequeless.org/ns/test#Lifecycle", "https://sequeless.org/ns/test#Draft", "activate");
 
     @Test
     void theStoreRecorderGetsTheSameFieldsAsTheReleasedRecord() {

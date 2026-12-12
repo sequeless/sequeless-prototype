@@ -16,7 +16,7 @@ import org.sequeless.ontology.schema.api.TypeDefinition;
 
 class TypeContextsTest {
 
-    private static final String NS = "https://sequeless.dev/ns/ref#";
+    private static final String NS = "https://sequeless.org/ns/ref#";
     private static final String TITLE_IRI = NS + "title";
     private static final String OWNER_IRI = NS + "owner";
     private static final String PROJECT_IRI = NS + "Project";
@@ -80,7 +80,7 @@ class TypeContextsTest {
 
         assertThat(context.get("@version")).isEqualTo(1.1);
         assertThat(context.get("xsd")).isEqualTo("http://www.w3.org/2001/XMLSchema#");
-        assertThat(context.get("api")).isEqualTo("https://sequeless.dev/ns/api#");
+        assertThat(context.get("api")).isEqualTo("https://sequeless.org/ns/api#");
         assertThat(context.get("id")).isEqualTo("api:id");
         assertThat(context.get("type")).isEqualTo("api:type");
         assertThat(context.get("typeIri")).isEqualTo("api:typeIri");

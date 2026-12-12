@@ -21,7 +21,7 @@ import { SqFieldTime } from './field-time';
 
 const REMINDER_TIME_PROPERTY: AttributePropertyResponse = {
   kind: 'attribute',
-  iri: 'https://sequeless.dev/ns/ref#reminderTime',
+  iri: 'https://sequeless.org/ns/ref#reminderTime',
   name: 'reminderTime',
   label: 'Reminder Time',
   order: 1,

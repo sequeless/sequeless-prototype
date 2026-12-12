@@ -31,7 +31,7 @@ import org.sequeless.ontology.schema.api.DisplayHints;
 public final class VocabularyCatalogue {
 
     /** The namespace of every {@code sq:} term. */
-    private static final String META = "https://sequeless.dev/ns/meta#";
+    private static final String META = "https://sequeless.org/ns/meta#";
 
     /** The placeholder IRI of the probe attribute that asks {@link PropertyOperators} for operators. */
     private static final String PROBE_IRI = "urn:sequeless:vocabulary-probe";
@@ -428,7 +428,7 @@ public final class VocabularyCatalogue {
      * One parameter of a kind.
      *
      * @param name the parameter name, which is also the term name in the {@code sq:} namespace
-     * @param iri the term IRI, {@code https://sequeless.dev/ns/meta#} followed by the name
+     * @param iri the term IRI, {@code https://sequeless.org/ns/meta#} followed by the name
      * @param label the English label
      * @param description the English description
      * @param valueType the parameter's value type, for example {@code text} or {@code choice}

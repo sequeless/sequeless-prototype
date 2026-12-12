@@ -263,7 +263,7 @@ attribute/relationship property. The value is `null` for an ordinary property, o
 ```json
 {
   "name": "openTaskCount",
-  "iri": "https://sequeless.dev/ns/ref#openTaskCount",
+  "iri": "https://sequeless.org/ns/ref#openTaskCount",
   "readOnly": true,
   "derivation": { "kind": "rollup", "summary": "count(Task via belongsToProject where status ne 'done')" }
 }
@@ -295,7 +295,7 @@ Nothing is ever present in `props` for a derived property's IRI. Browsing or rea
   "violations": [
     {
       "property": "openTaskCount",
-      "propertyIri": "https://sequeless.dev/ns/ref#openTaskCount",
+      "propertyIri": "https://sequeless.org/ns/ref#openTaskCount",
       "message": "Property 'openTaskCount' is a derived property and cannot be set directly"
     }
   ]

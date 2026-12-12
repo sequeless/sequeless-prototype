@@ -46,7 +46,7 @@ The `fireTransition` row omits 400, because its annotations do not list it. A ve
 
 Every endpoint can return the global codes below. `ApiExceptionAdvice` is a global `@RestControllerAdvice` (`sequeless-app/src/main/java/org/sequeless/app/rest/ApiExceptionAdvice.java:67`).
 
-Each `ProblemDetail` row names its problem type as a suffix of `https://sequeless.dev/problems/`. Most exception classes come from released artifacts and are not in this snapshot. The handler mapping is in the tree.
+Each `ProblemDetail` row names its problem type as a suffix of `https://sequeless.org/problems/`. Most exception classes come from released artifacts and are not in this snapshot. The handler mapping is in the tree.
 
 | Exception | Status | Body | Handler |
 |---|---|---|---|
@@ -198,7 +198,7 @@ Example, for the Person `Ann` with one incoming `owner` relationship, abridged:
 ```json
 {"object":{"id":"9a0d7c34-1b2e-4f6a-8c55-02e4b7d1a933","type":"Person","label":"Ann","state":null},
  "outgoing":[],
- "incoming":[{"relationship":"owner","relationshipIri":"https://sequeless.dev/ns/ref#owner","label":"Owner",
+ "incoming":[{"relationship":"owner","relationshipIri":"https://sequeless.org/ns/ref#owner","label":"Owner",
    "sourceType":"Project","total":1,"complete":true,
    "items":[{"id":"3f6b2c1e-5a47-4e0b-9c52-8d1f0e7a6b11","type":"Project","label":"Alpha","state":"Active"}]}]}
 ```
@@ -361,9 +361,9 @@ Example, a Project object in JSON, abridged, with no base IRI and base path `/ap
 ```json
 {"@context":"/api/types/Project/context",
  "@id":"/api/objects/Project/3f6b2c1e-5a47-4e0b-9c52-8d1f0e7a6b11",
- "@type":"https://sequeless.dev/ns/ref#Project",
+ "@type":"https://sequeless.org/ns/ref#Project",
  "id":"3f6b2c1e-5a47-4e0b-9c52-8d1f0e7a6b11","type":"Project",
- "typeIri":"https://sequeless.dev/ns/ref#Project","version":3,"state":"Active",
+ "typeIri":"https://sequeless.org/ns/ref#Project","version":3,"state":"Active",
  "properties":{"title":"Alpha","status":"open"},
  "references":{"owner":{"@id":"/api/objects/Person/9a0d7c34-1b2e-4f6a-8c55-02e4b7d1a933",
    "id":"9a0d7c34-1b2e-4f6a-8c55-02e4b7d1a933","type":"Person","label":"Ann"}}}

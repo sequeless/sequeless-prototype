@@ -19,8 +19,8 @@ import org.sequeless.store.core.AuthorizationException;
 /** Unit tests for {@link BusinessObjectReadPort}: absent is empty, present is a snapshot, a denial is thrown. */
 class BusinessObjectReadPortTest {
 
-    private static final String TYPE = "https://sequeless.dev/ns/test#Thing";
-    private static final String NAME = "https://sequeless.dev/ns/test#name";
+    private static final String TYPE = "https://sequeless.org/ns/test#Thing";
+    private static final String NAME = "https://sequeless.org/ns/test#name";
     private static final ObjectId ID = new ObjectId(UUID.fromString("00000000-0000-0000-0000-0000000000aa"));
 
     private final RecordingObjects objects = new RecordingObjects();

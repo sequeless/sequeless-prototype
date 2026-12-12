@@ -31,7 +31,7 @@ import type { Rule, RuleReadOptions } from './rule-model';
 
 const EX = 'http://ex.org/';
 const TASK = `${EX}Task`;
-const VOCAB = 'http://sequeless.dev/vocab/';
+const VOCAB = 'http://sequeless.org/vocab/';
 
 const VOCABULARY: VocabularyResponse = {
   datatypes: [],

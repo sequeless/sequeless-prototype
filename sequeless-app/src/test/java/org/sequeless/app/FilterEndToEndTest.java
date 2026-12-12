@@ -138,7 +138,7 @@ class FilterEndToEndTest extends PostgresTestcontainersSupport {
     void unknownFieldIs400InvalidFilter() {
         JsonNode problem = problem("foo is 1");
 
-        assertThat(problem.get("type").asText()).isEqualTo("https://sequeless.dev/problems/invalid-filter");
+        assertThat(problem.get("type").asText()).isEqualTo("https://sequeless.org/problems/invalid-filter");
         assertThat(problem.get("errors").get(0).get("offset").asInt()).isZero();
         assertThat(problem.get("errors").get(0).get("message").asText()).isEqualTo("Unknown field path: 'foo'");
     }
@@ -147,7 +147,7 @@ class FilterEndToEndTest extends PostgresTestcontainersSupport {
     void isLikeIs400() {
         JsonNode problem = problem("status is like 'x'");
 
-        assertThat(problem.get("type").asText()).isEqualTo("https://sequeless.dev/problems/invalid-filter");
+        assertThat(problem.get("type").asText()).isEqualTo("https://sequeless.org/problems/invalid-filter");
         assertThat(problem.get("errors").get(0).get("offset").isNull()).isTrue();
     }
 

@@ -50,7 +50,7 @@ class OntologyRequireIfMatchEndToEndTest extends PostgresTestcontainersSupport {
                 .isEqualTo(428)
                 .expectBody()
                 .jsonPath("$.type")
-                .isEqualTo("https://sequeless.dev/problems/precondition-required")
+                .isEqualTo("https://sequeless.org/problems/precondition-required")
                 .jsonPath("$.detail")
                 .isEqualTo("An If-Match header with the current Ontology version is required.");
     }

@@ -17,7 +17,7 @@ export interface ApiError {
   raw: unknown;
 }
 
-const PROBLEM_PREFIX = 'https://sequeless.dev/problems/';
+const PROBLEM_PREFIX = 'https://sequeless.org/problems/';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;

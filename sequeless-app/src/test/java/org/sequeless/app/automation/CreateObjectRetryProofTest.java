@@ -121,7 +121,7 @@ class CreateObjectRetryProofTest extends PostgresTestcontainersSupport {
     /** The two types the automation creates. They declare no properties, so the structural checks have nothing to reject. */
     private static final Schema SCHEMA = new Schema(
             new OntologyVersion(1),
-            "https://sequeless.dev/ns/test",
+            "https://sequeless.org/ns/test",
             Optional.empty(),
             Map.of(),
             List.of(

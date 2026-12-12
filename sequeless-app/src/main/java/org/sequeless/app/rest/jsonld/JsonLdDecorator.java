@@ -31,7 +31,7 @@ public final class JsonLdDecorator {
     private static final Map<String, Object> PAGE_CONTEXT = ordered(
             "@version", 1.1,
             "hydra", "http://www.w3.org/ns/hydra/core#",
-            "api", "https://sequeless.dev/ns/api#",
+            "api", "https://sequeless.org/ns/api#",
             "items", ordered("@id", "hydra:member", "@container", "@set"),
             "totalItems", "hydra:totalItems",
             "page", "api:page",
@@ -41,8 +41,8 @@ public final class JsonLdDecorator {
 
     private static final Map<String, Object> TYPE_DETAIL_CONTEXT = ordered(
             "@version", 1.1,
-            "@vocab", "https://sequeless.dev/ns/api#",
-            "api", "https://sequeless.dev/ns/api#",
+            "@vocab", "https://sequeless.org/ns/api#",
+            "api", "https://sequeless.org/ns/api#",
             "rdfs", "http://www.w3.org/2000/01/rdf-schema#",
             "iri", "@id",
             "label", "rdfs:label");

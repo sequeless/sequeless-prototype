@@ -45,7 +45,7 @@ import tools.jackson.databind.json.JsonMapper;
 final class JsonLdTurtleConverter implements HttpMessageConverter<Object> {
 
     private static final MediaType TURTLE = MediaType.parseMediaType("text/turtle");
-    private static final String API = "https://sequeless.dev/ns/api#";
+    private static final String API = "https://sequeless.org/ns/api#";
     private static final String HYDRA = "http://www.w3.org/ns/hydra/core#";
     private static final String XSD = "http://www.w3.org/2001/XMLSchema#";
 

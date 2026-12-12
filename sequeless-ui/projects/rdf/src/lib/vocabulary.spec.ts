@@ -120,7 +120,7 @@ const DATATYPE_XSD_IRIS: Readonly<Record<Datatype, string>> = {
 
 describe('SQ_NS', () => {
   it('is the sq: namespace IRI from docs/architecture/sq-vocabulary.md', () => {
-    expect(SQ_NS).toBe('https://sequeless.dev/ns/meta#');
+    expect(SQ_NS).toBe('https://sequeless.org/ns/meta#');
   });
 });
 

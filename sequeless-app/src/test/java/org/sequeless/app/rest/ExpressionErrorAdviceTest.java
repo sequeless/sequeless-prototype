@@ -24,7 +24,7 @@ class ExpressionErrorAdviceTest {
         ProblemDetail detail = advice.handleExpression(new ExpressionException("divide by zero"));
 
         assertThat(detail.getStatus()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY.value());
-        assertThat(detail.getType()).isEqualTo(URI.create("https://sequeless.dev/problems/invalid-expression"));
+        assertThat(detail.getType()).isEqualTo(URI.create("https://sequeless.org/problems/invalid-expression"));
         assertThat(detail.getTitle()).isEqualTo("Invalid expression");
         assertThat(detail.getProperties().get("errors"))
                 .isEqualTo(List.of(new ExpressionErrorAdvice.ExpressionError("divide by zero", null, null)));
@@ -36,7 +36,7 @@ class ExpressionErrorAdviceTest {
                 new TransitionNotFoundException("No transition named 'launch' on type 'Project'"));
 
         assertThat(detail.getStatus()).isEqualTo(HttpStatus.NOT_FOUND.value());
-        assertThat(detail.getType()).isEqualTo(URI.create("https://sequeless.dev/problems/transition-not-found"));
+        assertThat(detail.getType()).isEqualTo(URI.create("https://sequeless.org/problems/transition-not-found"));
         assertThat(detail.getTitle()).isEqualTo("Transition not found");
         assertThat(detail.getDetail()).contains("launch");
     }
@@ -46,7 +46,7 @@ class ExpressionErrorAdviceTest {
         ProblemDetail detail = advice.handleBadRequest(new BadRequestException("Unknown state 'Archived'"));
 
         assertThat(detail.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST.value());
-        assertThat(detail.getType()).isEqualTo(URI.create("https://sequeless.dev/problems/bad-request"));
+        assertThat(detail.getType()).isEqualTo(URI.create("https://sequeless.org/problems/bad-request"));
         assertThat(detail.getDetail()).isEqualTo("Unknown state 'Archived'");
     }
 }

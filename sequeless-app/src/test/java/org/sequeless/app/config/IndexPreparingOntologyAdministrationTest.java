@@ -39,7 +39,7 @@ class IndexPreparingOntologyAdministrationTest {
     private static final Scope SCOPE = new Scope(TenantId.DEFAULT, Principal.ANONYMOUS);
 
     private static final Schema ACTIVATED_SCHEMA = new Schema(
-            new OntologyVersion(2), "https://sequeless.dev/ns/activated", Optional.empty(), Map.of(), List.of());
+            new OntologyVersion(2), "https://sequeless.org/ns/activated", Optional.empty(), Map.of(), List.of());
 
     @Test
     void importPreparesIndexesOnceForTheVersionOfTheSchemaActivatedByTheImport() {
