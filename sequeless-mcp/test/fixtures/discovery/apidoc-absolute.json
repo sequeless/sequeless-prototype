@@ -1,0 +1,52 @@
+{
+  "@context": {
+    "hydra": "http://www.w3.org/ns/hydra/core#",
+    "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+    "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+    "api": "https://sequeless.dev/ns/api#",
+    "ref": "https://sequeless.dev/ns/ref#"
+  },
+  "@type": "hydra:ApiDocumentation",
+  "hydra:title": "Sequeless API",
+  "hydra:entrypoint": {"@id": "__BASE__/api/entrypoint"},
+  "hydra:supportedClass": [
+    {
+      "@id": "ref:Project",
+      "@type": "hydra:Class",
+      "hydra:title": "Project",
+      "hydra:supportedProperty": []
+    },
+    {
+      "@id": "api:EntryPoint",
+      "@type": "hydra:Class",
+      "hydra:title": "Sequeless API entry point",
+      "hydra:supportedProperty": [
+        {
+          "@type": "hydra:SupportedProperty",
+          "hydra:title": "Read a Project",
+          "hydra:readable": true,
+          "hydra:writable": false,
+          "hydra:property": {
+            "@id": "api:Project.read",
+            "@type": "hydra:TemplatedLink",
+            "hydra:supportedOperation": [
+              {
+                "@type": "hydra:Operation",
+                "api:name": "Project.read",
+                "hydra:title": "Read a Project",
+                "hydra:description": "Read the Project.",
+                "hydra:method": "GET",
+                "hydra:returns": {"@id": "ref:Project"},
+                "hydra:possibleStatus": [
+                  {"@type": "hydra:Status", "hydra:statusCode": 200, "hydra:title": "The matching object"},
+                  {"@type": "hydra:Status", "hydra:statusCode": 404, "hydra:title": "No such type, or no such object"}
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
