@@ -35,7 +35,7 @@ public class ExpressionErrorAdvice {
     public ProblemDetail handleExpression(ExpressionException exception) {
         ProblemDetail detail =
                 ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_ENTITY, exception.getMessage());
-        detail.setType(URI.create("https://sequeless.dev/problems/invalid-expression"));
+        detail.setType(URI.create("https://sequeless.org/problems/invalid-expression"));
         detail.setTitle("Invalid expression");
         detail.setProperty("errors", List.of(new ExpressionError(exception.getMessage(), null, null)));
         return detail;
@@ -48,7 +48,7 @@ public class ExpressionErrorAdvice {
     @ExceptionHandler(TransitionNotFoundException.class)
     public ProblemDetail handleTransitionNotFound(TransitionNotFoundException exception) {
         ProblemDetail detail = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
-        detail.setType(URI.create("https://sequeless.dev/problems/transition-not-found"));
+        detail.setType(URI.create("https://sequeless.org/problems/transition-not-found"));
         detail.setTitle("Transition not found");
         return detail;
     }
@@ -60,7 +60,7 @@ public class ExpressionErrorAdvice {
     @ExceptionHandler(BadRequestException.class)
     public ProblemDetail handleBadRequest(BadRequestException exception) {
         ProblemDetail detail = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, exception.getMessage());
-        detail.setType(URI.create("https://sequeless.dev/problems/bad-request"));
+        detail.setType(URI.create("https://sequeless.org/problems/bad-request"));
         detail.setTitle("Bad request");
         return detail;
     }

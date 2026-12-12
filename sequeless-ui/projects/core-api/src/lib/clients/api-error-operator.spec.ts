@@ -16,7 +16,7 @@ function problemError(): HttpErrorResponse {
     statusText: 'Conflict',
     url: '/api/objects/Task/abc',
     error: {
-      type: 'https://sequeless.dev/problems/version-conflict',
+      type: 'https://sequeless.org/problems/version-conflict',
       title: 'Version conflict',
       detail: 'The object was modified concurrently.',
     },

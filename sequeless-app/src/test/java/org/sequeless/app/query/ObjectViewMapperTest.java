@@ -26,7 +26,7 @@ class ObjectViewMapperTest {
 
     private static final Instant NOW = Instant.parse("2026-01-01T00:00:00Z");
     private static final TenantId MAPPER_TENANT = new TenantId("acme");
-    private static final String MAPPER_TASK_IRI = "https://sequeless.dev/ns/mapper-test#Task";
+    private static final String MAPPER_TASK_IRI = "https://sequeless.org/ns/mapper-test#Task";
     private static final org.sequeless.spi.object.PropertyRef MAPPER_TITLE =
             new org.sequeless.spi.object.PropertyRef(MAPPER_TASK_IRI + "/title");
 

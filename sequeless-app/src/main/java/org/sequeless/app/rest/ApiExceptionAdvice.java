@@ -109,7 +109,7 @@ public class ApiExceptionAdvice {
     @ExceptionHandler(ValidationException.class)
     public ProblemDetail handleValidation(ValidationException exception) {
         ProblemDetail detail = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, exception.getMessage());
-        detail.setType(URI.create("https://sequeless.dev/problems/validation"));
+        detail.setType(URI.create("https://sequeless.org/problems/validation"));
         detail.setTitle("Validation failed");
         detail.setProperty(
                 "source", exception.source() == ValidationException.Source.STRUCTURAL ? "structural" : "shacl");
@@ -129,7 +129,7 @@ public class ApiExceptionAdvice {
     @ExceptionHandler(InvalidQueryException.class)
     public ProblemDetail handleInvalidQuery(InvalidQueryException exception) {
         ProblemDetail detail = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, exception.getMessage());
-        detail.setType(URI.create("https://sequeless.dev/problems/invalid-query"));
+        detail.setType(URI.create("https://sequeless.org/problems/invalid-query"));
         detail.setTitle("Invalid query");
         detail.setProperty(
                 "violations",
@@ -149,7 +149,7 @@ public class ApiExceptionAdvice {
     @ExceptionHandler(InvalidFilterException.class)
     public ProblemDetail handleInvalidFilter(InvalidFilterException exception) {
         ProblemDetail detail = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, exception.getMessage());
-        detail.setType(URI.create("https://sequeless.dev/problems/invalid-filter"));
+        detail.setType(URI.create("https://sequeless.org/problems/invalid-filter"));
         detail.setTitle("Invalid filter");
         List<FilterErrorResponse> errors =
                 exception.problems().stream().map(FilterErrorResponse::from).toList();
@@ -168,7 +168,7 @@ public class ApiExceptionAdvice {
     @ExceptionHandler(org.sequeless.query.api.InvalidQueryException.class)
     public ProblemDetail handleReleasedInvalidQuery(org.sequeless.query.api.InvalidQueryException exception) {
         ProblemDetail detail = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, exception.getMessage());
-        detail.setType(URI.create("https://sequeless.dev/problems/invalid-query"));
+        detail.setType(URI.create("https://sequeless.org/problems/invalid-query"));
         detail.setTitle("Invalid query");
         detail.setProperty(
                 "violations",
@@ -186,7 +186,7 @@ public class ApiExceptionAdvice {
     @ExceptionHandler(ObjectNotFoundException.class)
     public ProblemDetail handleObjectNotFound(ObjectNotFoundException exception) {
         ProblemDetail detail = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
-        detail.setType(URI.create("https://sequeless.dev/problems/object-not-found"));
+        detail.setType(URI.create("https://sequeless.org/problems/object-not-found"));
         detail.setTitle("Object not found");
         return detail;
     }
@@ -200,7 +200,7 @@ public class ApiExceptionAdvice {
     @ExceptionHandler(StaleObjectException.class)
     public ProblemDetail handleStaleObject(StaleObjectException exception) {
         ProblemDetail detail = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
-        detail.setType(URI.create("https://sequeless.dev/problems/stale-object"));
+        detail.setType(URI.create("https://sequeless.org/problems/stale-object"));
         detail.setTitle("Stale object version");
         detail.setProperty("expectedVersion", exception.expectedVersion());
         return detail;
@@ -215,7 +215,7 @@ public class ApiExceptionAdvice {
     public ProblemDetail handlePreconditionRequired(PreconditionRequiredException exception) {
         ProblemDetail detail =
                 ProblemDetail.forStatusAndDetail(HttpStatus.PRECONDITION_REQUIRED, exception.getMessage());
-        detail.setType(URI.create("https://sequeless.dev/problems/precondition-required"));
+        detail.setType(URI.create("https://sequeless.org/problems/precondition-required"));
         detail.setTitle("Precondition required");
         return detail;
     }
@@ -228,7 +228,7 @@ public class ApiExceptionAdvice {
     @ExceptionHandler(PreconditionMismatchException.class)
     public ProblemDetail handlePreconditionMismatch(PreconditionMismatchException exception) {
         ProblemDetail detail = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, exception.getMessage());
-        detail.setType(URI.create("https://sequeless.dev/problems/bad-request"));
+        detail.setType(URI.create("https://sequeless.org/problems/bad-request"));
         detail.setTitle("Conflicting version");
         return detail;
     }
@@ -245,7 +245,7 @@ public class ApiExceptionAdvice {
     @ExceptionHandler(TransitionNotAvailableException.class)
     public ProblemDetail handleTransitionNotAvailable(TransitionNotAvailableException exception) {
         ProblemDetail detail = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.reason());
-        detail.setType(URI.create("https://sequeless.dev/problems/transition-not-available"));
+        detail.setType(URI.create("https://sequeless.org/problems/transition-not-available"));
         detail.setTitle("Transition not available");
         detail.setProperty("transitionName", exception.transitionName());
         return detail;
@@ -260,7 +260,7 @@ public class ApiExceptionAdvice {
     @ExceptionHandler(UnknownSignalException.class)
     public ProblemDetail handleUnknownSignal(UnknownSignalException exception) {
         ProblemDetail detail = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, exception.getMessage());
-        detail.setType(URI.create("https://sequeless.dev/problems/unknown-signal"));
+        detail.setType(URI.create("https://sequeless.org/problems/unknown-signal"));
         detail.setTitle("Unknown signal");
         detail.setProperty("typeIri", exception.typeIri());
         detail.setProperty("signalName", exception.signalName());

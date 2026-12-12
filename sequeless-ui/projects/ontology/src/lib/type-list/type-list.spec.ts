@@ -22,7 +22,7 @@ import { SqOntologyTypeList } from './type-list';
  * Task shows. Project is a type of its own. Task has a two-state machine.
  */
 const TTL = `@prefix ex: <http://ex.org/> .
-@prefix sq: <https://sequeless.dev/ns/meta#> .
+@prefix sq: <https://sequeless.org/ns/meta#> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .

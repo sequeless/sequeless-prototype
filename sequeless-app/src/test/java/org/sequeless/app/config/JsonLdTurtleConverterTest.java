@@ -50,7 +50,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 class JsonLdTurtleConverterTest {
 
-    private static final String NS = "https://sequeless.dev/ns/ref#";
+    private static final String NS = "https://sequeless.org/ns/ref#";
     private static final String HYDRA = "http://www.w3.org/ns/hydra/core#";
     private static final String RDF_TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
     private static final String PROJECT_IRI = NS + "Project";
@@ -173,7 +173,7 @@ class JsonLdTurtleConverterTest {
 
         Graph graph = parse(write(converter(""), detail, request));
 
-        assertThat(graph.contains(node(PROJECT_IRI), node(RDF_TYPE), node("https://sequeless.dev/ns/api#Type")))
+        assertThat(graph.contains(node(PROJECT_IRI), node(RDF_TYPE), node("https://sequeless.org/ns/api#Type")))
                 .isTrue();
     }
 

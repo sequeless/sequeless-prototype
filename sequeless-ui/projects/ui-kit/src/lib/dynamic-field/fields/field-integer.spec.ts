@@ -20,7 +20,7 @@ import { SqFieldInteger } from './field-integer';
 
 const PRIORITY_PROPERTY: AttributePropertyResponse = {
   kind: 'attribute',
-  iri: 'https://sequeless.dev/ns/ref#priority',
+  iri: 'https://sequeless.org/ns/ref#priority',
   name: 'priority',
   label: 'Priority',
   order: 1,
@@ -38,7 +38,7 @@ const PRIORITY_PROPERTY: AttributePropertyResponse = {
 
 const SEQUENCE_NUMBER_PROPERTY: AttributePropertyResponse = {
   ...PRIORITY_PROPERTY,
-  iri: 'https://sequeless.dev/ns/ref#sequenceNumber',
+  iri: 'https://sequeless.org/ns/ref#sequenceNumber',
   name: 'sequenceNumber',
   label: 'Sequence Number',
   datatype: 'LONG',

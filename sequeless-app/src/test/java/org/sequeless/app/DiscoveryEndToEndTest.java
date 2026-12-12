@@ -31,7 +31,7 @@ import org.springframework.test.web.servlet.client.RestTestClient;
 @SpringBootTest(webEnvironment = RANDOM_PORT, properties = "spring.application.name=sequeless-app-hydra-discovery")
 class DiscoveryEndToEndTest extends PostgresTestcontainersSupport {
 
-    private static final String REF = "https://sequeless.dev/ns/ref#";
+    private static final String REF = "https://sequeless.org/ns/ref#";
     private static final String DOC_PATH = "/api/doc";
     private static final String ENTRY_PATH = "/api/entrypoint";
 

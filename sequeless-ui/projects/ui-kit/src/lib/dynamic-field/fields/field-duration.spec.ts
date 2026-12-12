@@ -23,7 +23,7 @@ import { SqFieldDuration } from './field-duration';
 
 const ESTIMATED_EFFORT_PROPERTY: AttributePropertyResponse = {
   kind: 'attribute',
-  iri: 'https://sequeless.dev/ns/ref#estimatedEffort',
+  iri: 'https://sequeless.org/ns/ref#estimatedEffort',
   name: 'estimatedEffort',
   label: 'Estimated Effort',
   order: 1,

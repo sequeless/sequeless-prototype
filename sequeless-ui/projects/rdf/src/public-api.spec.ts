@@ -10,7 +10,7 @@
 import * as RdfPublicApi from './public-api';
 import { FIXTURE_TTL } from './testing/reference-ttl';
 
-const EX_NS = 'https://sequeless.dev/ns/ref#';
+const EX_NS = 'https://sequeless.org/ns/ref#';
 const ex = (local: string) => `${EX_NS}${local}`;
 
 // Every runtime (non-type-only) symbol public-api.ts must re-export, grouped by source file.

@@ -60,7 +60,7 @@ import org.springframework.test.web.servlet.client.RestTestClient;
         })
 class MaterialisedRollupLoadTest extends PostgresTestcontainersSupport {
 
-    private static final String OPEN_TASK_COUNT_IRI = "https://sequeless.dev/ns/ref#openTaskCount";
+    private static final String OPEN_TASK_COUNT_IRI = "https://sequeless.org/ns/ref#openTaskCount";
     private static final int TASK_COUNT = 200;
 
     @LocalServerPort

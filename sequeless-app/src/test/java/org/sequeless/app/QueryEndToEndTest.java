@@ -380,8 +380,8 @@ class QueryEndToEndTest extends PostgresTestcontainersSupport {
     // has no property IRI, because a released problem is a message. So each assertion names the core's violation
     // by its IRI, and fails whenever the core's check for that clause is removed.
 
-    private static final String TITLE_IRI = "https://sequeless.dev/ns/ref#title";
-    private static final String TOTAL_ESTIMATED_HOURS_IRI = "https://sequeless.dev/ns/ref#totalEstimatedHours";
+    private static final String TITLE_IRI = "https://sequeless.org/ns/ref#title";
+    private static final String TOTAL_ESTIMATED_HOURS_IRI = "https://sequeless.org/ns/ref#totalEstimatedHours";
 
     /** (a) {@code title} is multi-valued (no maximum cardinality), so a filter on it is refused. */
     @Test
@@ -440,7 +440,7 @@ class QueryEndToEndTest extends PostgresTestcontainersSupport {
      * and whose message names the reason the core gives ({@code reason}).
      */
     private static void assertCoreInvalidQuery(JsonNode problem, String propertyIri, String reason) {
-        assertThat(problem.get("type").asText()).isEqualTo("https://sequeless.dev/problems/invalid-query");
+        assertThat(problem.get("type").asText()).isEqualTo("https://sequeless.org/problems/invalid-query");
         JsonNode violation = null;
         for (JsonNode candidate : problem.get("violations")) {
             if (propertyIri.equals(candidate.path("propertyIri").asText())) {

@@ -14,7 +14,7 @@ import org.springframework.web.servlet.HandlerMapping;
 
 /**
  * Answers an {@code Accept} header that no body of a REST controller can satisfy with a 406 problem document. The
- * problem is of type {@code https://sequeless.dev/problems/not-acceptable}, and it is written as
+ * problem is of type {@code https://sequeless.org/problems/not-acceptable}, and it is written as
  * {@code application/problem+json}.
  *
  * <p>Not conditional on the JSON-LD flag: with the flag off, {@code text/turtle} is refused the same way.
@@ -22,7 +22,7 @@ import org.springframework.web.servlet.HandlerMapping;
 @RestControllerAdvice(basePackages = "org.sequeless.app.rest")
 final class JsonLdNotAcceptableAdvice {
 
-    static final URI NOT_ACCEPTABLE_TYPE = URI.create("https://sequeless.dev/problems/not-acceptable");
+    static final URI NOT_ACCEPTABLE_TYPE = URI.create("https://sequeless.org/problems/not-acceptable");
 
     /**
      * @param exception the negotiation failure; its message is not exposed

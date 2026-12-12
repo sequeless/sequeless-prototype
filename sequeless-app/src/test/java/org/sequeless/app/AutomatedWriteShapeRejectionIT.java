@@ -52,9 +52,9 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 class AutomatedWriteShapeRejectionIT extends TemporalTestcontainersSupport {
 
     private static final Scope SCOPE = new Scope(new TenantId("tenant-shape"), new Principal("user-shape", Set.of()));
-    private static final String TASK_IRI = "https://sequeless.dev/ns/ref#Task";
-    private static final String PRIORITY_IRI = "https://sequeless.dev/ns/ref#priority";
-    private static final String TITLE_IRI = "https://sequeless.dev/ns/ref#title";
+    private static final String TASK_IRI = "https://sequeless.org/ns/ref#Task";
+    private static final String PRIORITY_IRI = "https://sequeless.org/ns/ref#priority";
+    private static final String TITLE_IRI = "https://sequeless.org/ns/ref#title";
 
     @Autowired
     private ActionExecutor actionExecutor;
@@ -104,10 +104,10 @@ class AutomatedWriteShapeRejectionIT extends TemporalTestcontainersSupport {
         payload.put("objectId", UUID.randomUUID().toString());
         payload.put("tenantId", SCOPE.tenantId().value());
         payload.put("principalId", SCOPE.principal().id());
-        payload.put("machineIri", "https://sequeless.dev/ns/ref#WorkItemLifecycle");
-        payload.put("fromState", "https://sequeless.dev/ns/ref#Open");
+        payload.put("machineIri", "https://sequeless.org/ns/ref#WorkItemLifecycle");
+        payload.put("fromState", "https://sequeless.org/ns/ref#Open");
         payload.put("transitionName", "activate");
-        payload.put("toState", "https://sequeless.dev/ns/ref#Active");
+        payload.put("toState", "https://sequeless.org/ns/ref#Active");
         payload.put("ontologyVersion", 1);
         payload.put("self", new HashMap<String, Object>());
         return new StoreEventRow(UUID.randomUUID(), StoreEventRow.KIND_TRANSITION_FIRED, payload, Instant.now());

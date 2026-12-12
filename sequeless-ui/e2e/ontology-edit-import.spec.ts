@@ -66,7 +66,7 @@ test('a 422 report shows the matched issue on the Owner editor and the unmatched
       body: JSON.stringify({
         consistent: false,
         issues: [
-          { severity: 'error', subjectIri: 'https://sequeless.dev/ns/ref#owner', message: matched },
+          { severity: 'error', subjectIri: 'https://sequeless.org/ns/ref#owner', message: matched },
           { severity: 'error', subjectIri: 'urn:sequeless:unmatched', message: unmatched },
         ],
       }),

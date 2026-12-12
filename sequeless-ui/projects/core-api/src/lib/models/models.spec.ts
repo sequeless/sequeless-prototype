@@ -70,7 +70,7 @@ import {
   WhoAmIResponse,
 } from './index';
 
-const REF = 'https://sequeless.dev/ns/ref#';
+const REF = 'https://sequeless.org/ns/ref#';
 
 describe('core-api wire models', () => {
   describe('string unions', () => {

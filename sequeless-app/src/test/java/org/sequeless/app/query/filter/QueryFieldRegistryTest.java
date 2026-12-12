@@ -68,7 +68,7 @@ class QueryFieldRegistryTest {
 
     private static AttributeDefinition attribute(Datatype datatype) {
         return new AttributeDefinition(
-                "https://sequeless.dev/ns/ft#value",
+                "https://sequeless.org/ns/ft#value",
                 "value",
                 new Cardinality(0, OptionalInt.of(1)),
                 false,

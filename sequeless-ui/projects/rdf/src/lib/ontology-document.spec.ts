@@ -17,15 +17,15 @@ import { sameQuadSet } from '../testing/quad-set';
 
 const { namedNode, literal, quad } = DataFactory;
 
-const EX = (local: string) => namedNode(`https://sequeless.dev/ns/ref#${local}`);
-const SQ_LABEL = namedNode('https://sequeless.dev/ns/meta#label');
+const EX = (local: string) => namedNode(`https://sequeless.org/ns/ref#${local}`);
+const SQ_LABEL = namedNode('https://sequeless.org/ns/meta#label');
 const RDFS_COMMENT = namedNode('http://www.w3.org/2000/01/rdf-schema#comment');
 
 describe('parseOntology', () => {
   it('captures the prefix map declared by the parsed document', () => {
     const doc = parseOntology(FIXTURE_TTL);
-    expect(doc.prefixes['ex']).toBe('https://sequeless.dev/ns/ref#');
-    expect(doc.prefixes['sq']).toBe('https://sequeless.dev/ns/meta#');
+    expect(doc.prefixes['ex']).toBe('https://sequeless.org/ns/ref#');
+    expect(doc.prefixes['sq']).toBe('https://sequeless.org/ns/meta#');
   });
 
   it('seeds the store from a copy, so adding a quad to it leaves baseQuads untouched', () => {

@@ -17,7 +17,7 @@
  * Declared `as const` with no dependency on @sequeless/core-api, so it stands in for raw JSON:
  * assigning it to a `TypeDetailResponse` in a spec is itself the compile-time contract test.
  */
-const REF = 'https://sequeless.dev/ns/ref#';
+const REF = 'https://sequeless.org/ns/ref#';
 
 export const PROJECT_TYPE_DETAIL = {
   iri: `${REF}Project`,

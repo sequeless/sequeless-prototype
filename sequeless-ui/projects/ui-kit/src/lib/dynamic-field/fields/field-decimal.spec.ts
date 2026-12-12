@@ -27,7 +27,7 @@ const TOTAL_ESTIMATED_HOURS_PROPERTY = PROJECT_DETAIL.properties.find(
 
 const CONFIDENCE_SCORE_PROPERTY: AttributePropertyResponse = {
   kind: 'attribute',
-  iri: 'https://sequeless.dev/ns/ref#confidenceScore',
+  iri: 'https://sequeless.org/ns/ref#confidenceScore',
   name: 'confidenceScore',
   label: 'Confidence Score',
   order: 1,

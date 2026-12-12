@@ -49,7 +49,7 @@ import org.sequeless.store.spi.QueryPort;
  */
 class PropertyOperatorsTest {
 
-    private static final String NS = "https://sequeless.dev/ns/probe#";
+    private static final String NS = "https://sequeless.org/ns/probe#";
     private static final String PROBE_IRI = NS + "Probe";
     private static final String TASK_IRI = NS + "Task";
     private static final String BELONGS_TO_PROJECT_IRI = NS + "belongsToProject";

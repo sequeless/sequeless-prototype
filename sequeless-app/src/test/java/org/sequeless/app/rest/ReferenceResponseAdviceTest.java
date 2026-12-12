@@ -39,7 +39,7 @@ import org.sequeless.query.api.TypeRef;
 
 class ReferenceResponseAdviceTest {
 
-    private static final String NS = "https://sequeless.dev/ns/ref#";
+    private static final String NS = "https://sequeless.org/ns/ref#";
     private static final String TASK_IRI = NS + "Task";
     private static final String PERSON_IRI = NS + "Person";
     private static final String ASSIGNED_TO_IRI = NS + "assignedTo";
@@ -236,7 +236,7 @@ class ReferenceResponseAdviceTest {
                 TASK_IRI, "Task", List.of(), List.of(assignedTo, reviewers), DisplayHints.none(), false);
         return new Schema(
                 new OntologyVersion(1),
-                "https://sequeless.dev/ns/ref",
+                "https://sequeless.org/ns/ref",
                 Optional.empty(),
                 Map.of(),
                 List.of(person, task));

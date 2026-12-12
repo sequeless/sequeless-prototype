@@ -25,7 +25,7 @@ import type {
 } from './model';
 import { FIXTURE_TTL } from '../testing/reference-ttl';
 
-const EX_NS = 'https://sequeless.dev/ns/ref#';
+const EX_NS = 'https://sequeless.org/ns/ref#';
 const ex = (local: string) => `${EX_NS}${local}`;
 
 function buildStore(): N3RdfStore {

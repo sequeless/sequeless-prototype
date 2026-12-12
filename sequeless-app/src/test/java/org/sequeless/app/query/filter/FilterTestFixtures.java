@@ -25,7 +25,7 @@ import org.sequeless.ontology.schema.api.TypeDefinition;
  */
 public final class FilterTestFixtures {
 
-    public static final String NS = "https://sequeless.dev/ns/ft#";
+    public static final String NS = "https://sequeless.org/ns/ft#";
     public static final String TASK_IRI = NS + "Task";
     public static final String PERSON_IRI = NS + "Person";
     public static final String STATUS_IRI = NS + "status";

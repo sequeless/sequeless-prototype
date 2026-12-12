@@ -14,7 +14,7 @@ const { namedNode } = DataFactory;
 
 const EX = 'http://ex.org/';
 const TURTLE = `@prefix ex: <${EX}> .
-@prefix sq: <https://sequeless.dev/ns/meta#> .
+@prefix sq: <https://sequeless.org/ns/meta#> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 
@@ -30,7 +30,7 @@ ex:Holder sq:nested [ sq:first "1" ; sq:deeper [ sq:value "2" ] ] ; sq:named ex:
 `;
 
 const store: RdfStore = parseOntology(TURTLE).store;
-const prefixes = { ex: EX, sq: 'https://sequeless.dev/ns/meta#', owl: 'http://www.w3.org/2002/07/owl#', rdfs: 'http://www.w3.org/2000/01/rdf-schema#' };
+const prefixes = { ex: EX, sq: 'https://sequeless.org/ns/meta#', owl: 'http://www.w3.org/2002/07/owl#', rdfs: 'http://www.w3.org/2000/01/rdf-schema#' };
 const labels: Record<string, string> = { [`${EX}title`]: 'Title', [`${EX}Open`]: 'Open', [`${EX}Done`]: 'Done' };
 const naming: Naming = { prefixes, labelOf: (iri) => labels[iri] };
 
@@ -45,7 +45,7 @@ describe('statement rows', () => {
     expect(restrictionGroup.summary).toBe('At least 1 value for Title');
     expect(restrictionGroup.about).toBe(`${EX}title`);
 
-    const transition = objectOf(`${EX}TaskLifecycle`, 'https://sequeless.dev/ns/meta#transition');
+    const transition = objectOf(`${EX}TaskLifecycle`, 'https://sequeless.org/ns/meta#transition');
     const transitionGroup = describeNested(store, transition, { term: namedNode(`${EX}TaskLifecycle`), kind: 'State machines' }, naming);
 
     expect(transitionGroup.summary).toBe('Transition “complete”: Open → Done');
@@ -69,14 +69,14 @@ describe('statement rows', () => {
   });
 
   it('closure follows blank nodes only', () => {
-    const holder = objectOf(`${EX}Holder`, `https://sequeless.dev/ns/meta#nested`);
+    const holder = objectOf(`${EX}Holder`, `https://sequeless.org/ns/meta#nested`);
 
     const closure = blankClosure(store, holder);
 
     expect(closure.map((q) => q.predicate.value).sort()).toEqual([
-      'https://sequeless.dev/ns/meta#deeper',
-      'https://sequeless.dev/ns/meta#first',
-      'https://sequeless.dev/ns/meta#value',
+      'https://sequeless.org/ns/meta#deeper',
+      'https://sequeless.org/ns/meta#first',
+      'https://sequeless.org/ns/meta#value',
     ]);
     expect(closure.some((q) => q.subject.value === `${EX}Open` || q.object.value === `${EX}Open`)).toBe(false);
     expect(blankClosure(store, namedNode(`${EX}Open`))).toEqual([]);

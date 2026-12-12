@@ -34,7 +34,7 @@ import org.sequeless.ontology.schema.api.TypeDefinition;
  */
 class TransitionDryRunTest {
 
-    private static final String NS = "https://sequeless.dev/ns/ref#";
+    private static final String NS = "https://sequeless.org/ns/ref#";
     private static final String MACHINE_IRI = NS + "ProjectLifecycle";
     private static final String DRAFT = NS + "Draft";
     private static final String ACTIVE = NS + "Active";

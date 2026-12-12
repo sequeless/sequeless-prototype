@@ -168,7 +168,7 @@ final class BindingFakes {
                 .toList();
         TypeDefinition type = new TypeDefinition(typeIri, "Thing", List.of(), properties, DisplayHints.none(), false);
         Schema schema = new Schema(
-                new OntologyVersion(1), "https://sequeless.dev/ns/test", Optional.empty(), Map.of(), List.of(type));
+                new OntologyVersion(1), "https://sequeless.org/ns/test", Optional.empty(), Map.of(), List.of(type));
         return tenant -> schema;
     }
 

@@ -59,7 +59,7 @@ import org.sequeless.store.spi.Violation;
  */
 class ValueSuggestionsTest {
 
-    private static final String NS = "https://sequeless.dev/ns/bo#";
+    private static final String NS = "https://sequeless.org/ns/bo#";
     private static final String TASK_IRI = NS + "Task";
     private static final String PERSON_IRI = NS + "Person";
     private static final String STATUS_IRI = NS + "status";

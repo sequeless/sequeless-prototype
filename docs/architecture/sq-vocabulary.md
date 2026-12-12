@@ -1,13 +1,13 @@
 # The `sq:` vocabulary
 
 
-Namespace: `https://sequeless.dev/ns/meta#`. Document (ontology) IRI: `https://sequeless.dev/ns/meta`
+Namespace: `https://sequeless.org/ns/meta#`. Document (ontology) IRI: `https://sequeless.org/ns/meta`
 (no trailing `#`. The `#` is the fragment separator used by every term IRI). Conventional prefix:
 `sq:`. The canonical Turtle declaration of every term below lives in `sq-schema.ttl` and
 `sq-behaviour.ttl`, which sequeless-ontology owns, in
 `ontology-jena-adapter/src/main/resources/ontology/`. The prototype consumes both files only as
 released artifacts. Any ontology document that uses `sq:` terms imports this document through
-`owl:imports <https://sequeless.dev/ns/meta>`.
+`owl:imports <https://sequeless.org/ns/meta>`.
 
 `sq:` is a small annotation vocabulary layered on top of standard OWL. OWL describes what a type
 *is* (classes, subclass relationships, properties, domains, ranges, cardinality restrictions,

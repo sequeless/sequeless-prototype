@@ -12,7 +12,7 @@ class JsonLdDecoratorTest {
 
     private static final String ID = "3f6b2c1e-5a47-4e0b-9c52-8d1f0e7a6b11";
     private static final String OWNER_ID = "9a0d7c34-1b2e-4f6a-8c55-02e4b7d1a933";
-    private static final String PROJECT_IRI = "https://sequeless.dev/ns/ref#Project";
+    private static final String PROJECT_IRI = "https://sequeless.org/ns/ref#Project";
 
     @Test
     void objectIdUsesBaseIriWhenSet() {
@@ -101,7 +101,7 @@ class JsonLdDecoratorTest {
         Map<String, Object> decorated =
                 JsonLdDecorator.linked(new JsonLdIris("", "", "/api")).type(detail);
 
-        assertThat(asMap(decorated.get("@context")).get("@vocab")).isEqualTo("https://sequeless.dev/ns/api#");
+        assertThat(asMap(decorated.get("@context")).get("@vocab")).isEqualTo("https://sequeless.org/ns/api#");
         assertThat(asMap(decorated.get("@context")).get("iri")).isEqualTo("@id");
         assertThat(decorated.get("@type")).isEqualTo("api:Type");
         assertThat(decorated.get("iri")).isEqualTo(PROJECT_IRI);
@@ -109,7 +109,7 @@ class JsonLdDecoratorTest {
 
     @Test
     void inlineModeEmbedsTypeContextInsteadOfUrl() {
-        Map<String, Object> typeContext = Map.of("@version", 1.1, "api", "https://sequeless.dev/ns/api#");
+        Map<String, Object> typeContext = Map.of("@version", 1.1, "api", "https://sequeless.org/ns/api#");
         JsonLdDecorator decorator = JsonLdDecorator.inline(new JsonLdIris("", "", "/api"), name -> typeContext);
 
         Map<String, Object> decorated = decorator.object(project());

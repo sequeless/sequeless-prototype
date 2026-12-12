@@ -86,7 +86,7 @@ import org.sequeless.store.spi.QueryPort;
  */
 class DefaultObjectQueryServiceTest {
 
-    private static final String NS = "https://sequeless.dev/ns/bo#";
+    private static final String NS = "https://sequeless.org/ns/bo#";
     private static final String WORK_ITEM_IRI = NS + "WorkItem";
     private static final String TASK_IRI = NS + "Task";
     private static final String PROJECT_IRI = NS + "Project";

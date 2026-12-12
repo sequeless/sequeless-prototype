@@ -13,7 +13,7 @@ function problem(slug: string, body: Record<string, unknown>, status = 400) {
     new HttpErrorResponse({
       status,
       statusText: 'Error',
-      error: { type: `https://sequeless.dev/problems/${slug}`, title: slug, ...body },
+      error: { type: `https://sequeless.org/problems/${slug}`, title: slug, ...body },
     }),
   );
 }

@@ -35,7 +35,7 @@ import org.springframework.test.web.servlet.client.RestTestClient;
 @SpringBootTest(webEnvironment = RANDOM_PORT, properties = "spring.application.name=sequeless-app-suggest")
 class ObjectSuggestionsEndToEndTest extends PostgresTestcontainersSupport {
 
-    private static final String REF_NS = "https://sequeless.dev/ns/ref#";
+    private static final String REF_NS = "https://sequeless.org/ns/ref#";
 
     @LocalServerPort
     private int port;
@@ -231,7 +231,7 @@ class ObjectSuggestionsEndToEndTest extends PostgresTestcontainersSupport {
      * The problem is the invalid-query type, and it has a violation whose {@code propertyIri} is {@code propertyIri}.
      */
     private static void assertCoreInvalidQuery(JsonNode problem, String propertyIri) {
-        assertThat(problem.get("type").asText()).isEqualTo("https://sequeless.dev/problems/invalid-query");
+        assertThat(problem.get("type").asText()).isEqualTo("https://sequeless.org/problems/invalid-query");
         assertThat(problem.get("violations").size()).as("exactly one violation").isEqualTo(1);
         boolean found = false;
         for (JsonNode violation : problem.get("violations")) {

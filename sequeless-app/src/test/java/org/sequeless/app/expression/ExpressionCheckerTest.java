@@ -23,7 +23,7 @@ import org.sequeless.ontology.schema.api.TypeDefinition;
  */
 class ExpressionCheckerTest {
 
-    private static final String NS = "https://sequeless.dev/ns/ref#";
+    private static final String NS = "https://sequeless.org/ns/ref#";
     private static final DisplayHints HINTS = DisplayHints.none();
     private static final TypeDefinition PROJECT = new TypeDefinition(
             NS + "Project",
@@ -103,7 +103,7 @@ class ExpressionCheckerTest {
 
     @Test
     void stateIsNotUnknown() {
-        ExpressionCheck check = checker.check(PROJECT, "self.state == 'https://sequeless.dev/ns/ref#Draft'");
+        ExpressionCheck check = checker.check(PROJECT, "self.state == 'https://sequeless.org/ns/ref#Draft'");
 
         assertThat(check.unknownProperties()).isEmpty();
     }
