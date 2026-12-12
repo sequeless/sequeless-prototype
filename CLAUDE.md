@@ -12,7 +12,7 @@ Hexagonal architecture with minimal, modular, maintainable design open to evolut
 
 ### Domain docs
 
-Single-context layout: one `GLOSSARY.md` at the repo root. New Architecture Decision Records go in `docs/adr/`. The DR-NN decision log stays in `docs/architecture/02-decision-records.md`. See `docs/agents/domain.md`.
+Single-context layout: the system glossary is [`GLOSSARY.md` in sequeless-home](https://github.com/sequeless/sequeless-home/blob/main/GLOSSARY.md). New Architecture Decision Records go in `docs/adr/`. The DR-NN decision log stays in `docs/architecture/02-decision-records.md`. See `docs/agents/domain.md`.
 
 ### Handoff
 

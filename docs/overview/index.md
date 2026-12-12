@@ -15,15 +15,15 @@ Status: this page shows origin/main at df7cb6b.
 
 Use the terms in this list. Each term links to its definition in the glossary.
 
-- [Ontology](../../GLOSSARY.md#ontology-and-what-is-compiled-from-it): the authored OWL and SHACL source that defines a tenant's types, their rules and their automation.
-- [Schema](../../GLOSSARY.md#ontology-and-what-is-compiled-from-it): the object types compiled from the active Ontology.
-- [Behaviour](../../GLOSSARY.md#ontology-and-what-is-compiled-from-it): the state machines, derivations and automation definitions compiled from the active Ontology.
-- [Browse](../../GLOSSARY.md#reading-and-changing-state): a request for the objects of a type that match a filter.
-- [Read](../../GLOSSARY.md#reading-and-changing-state): a request for one object by its identity.
-- [Store](../../GLOSSARY.md#reading-and-changing-state): a place where Sequeless keeps the state of objects.
-- [Store Command](../../GLOSSARY.md#reading-and-changing-state): a Command to a Store: add, edit or delete an object, or fire a transition.
-- [Observable](../../GLOSSARY.md#automation): a named stream of domain events that share one event type.
-- [Expression](../../GLOSSARY.md#expressions): a small formula that produces one value.
+- [Ontology](https://github.com/sequeless/sequeless-home/blob/main/GLOSSARY.md#ontology-and-what-is-compiled-from-it): the authored OWL and SHACL source that defines a tenant's types, their rules and their automation.
+- [Schema](https://github.com/sequeless/sequeless-home/blob/main/GLOSSARY.md#ontology-and-what-is-compiled-from-it): the object types compiled from the active Ontology.
+- [Behaviour](https://github.com/sequeless/sequeless-home/blob/main/GLOSSARY.md#ontology-and-what-is-compiled-from-it): the state machines, derivations and automation definitions compiled from the active Ontology.
+- [Browse](https://github.com/sequeless/sequeless-home/blob/main/GLOSSARY.md#reading-and-changing-state): a request for the objects of a type that match a filter.
+- [Read](https://github.com/sequeless/sequeless-home/blob/main/GLOSSARY.md#reading-and-changing-state): a request for one object by its identity.
+- [Store](https://github.com/sequeless/sequeless-home/blob/main/GLOSSARY.md#reading-and-changing-state): a place where Sequeless keeps the state of objects.
+- [Store Command](https://github.com/sequeless/sequeless-home/blob/main/GLOSSARY.md#reading-and-changing-state): a Command to a Store: add, edit or delete an object, or fire a transition.
+- [Observable](https://github.com/sequeless/sequeless-home/blob/main/GLOSSARY.md#automation): a named stream of domain events that share one event type.
+- [Expression](https://github.com/sequeless/sequeless-home/blob/main/GLOSSARY.md#expressions): a small formula that produces one value.
 
 ## Snapshot
 
