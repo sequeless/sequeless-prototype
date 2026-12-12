@@ -2,9 +2,9 @@
 
 Status: the rows and sections this PR writes were checked against origin/main at 682242f.
 
-Fourteen controllers serve the REST API. Five of them were in place at 05610c2. Four are in `sequeless-app/src/main/java/org/sequeless/app/rest/`: `ObjectsController`, `TypesController`, `OntologyController` and `WhoAmIController`. The `rest/hydra` subpackage holds the fifth, `DiscoveryController`. Each carries `@RestController` (`ObjectsController.java:89`, `OntologyController.java:39`, `TypesController.java:28`, `WhoAmIController.java:20`, `rest/hydra/DiscoveryController.java:29`). Every path has the prefix `/api` by default. `ApiPathPrefixConfiguration` applies the prefix to the controllers in `org.sequeless.app.rest` (`sequeless-app/src/main/java/org/sequeless/app/config/ApiPathPrefixConfiguration.java:52`, `:81`). The prefix comes from `sequeless.api.base-path` (`sequeless-app/src/main/resources/application.yaml:9`), and it defaults to `/api` (`ApiPathPrefixConfiguration.java:61`). Nine newer controllers are in the same package, so the prefix applies to them too: `FilterCompletionController`, `ObjectSuggestionsController`, `ObjectNeighbourhoodController`, `VocabularyController`, `SettingsController`, `AutomationRunsController`, `TransitionDryRunController`, `ExpressionValidationController` and `TypeContextController`. Each carries `@RestController`.
+Fourteen controllers serve the REST API. Five of them were in place at 05610c2. Four are in `sequeless-app/src/main/java/org/sequeless/app/rest/`: `ObjectsController`, `TypesController`, `OntologyController` and `WhoAmIController`. The `rest/hydra` subpackage holds the fifth, `DiscoveryController`. Each carries `@RestController` (`ObjectsController.java:89`, `OntologyController.java:39`, `TypesController.java:28`, `WhoAmIController.java:20`, `class DiscoveryController`). Every path has the prefix `/api` by default. `ApiPathPrefixConfiguration` applies the prefix to the controllers in `org.sequeless.app.rest` (`sequeless-app/src/main/java/org/sequeless/app/config/ApiPathPrefixConfiguration.java:52`, `:81`). The prefix comes from `sequeless.api.base-path` (`sequeless-app/src/main/resources/application.yaml:9`), and it defaults to `/api` (`ApiPathPrefixConfiguration.java:61`). Nine newer controllers are in the same package, so the prefix applies to them too: `FilterCompletionController`, `ObjectSuggestionsController`, `ObjectNeighbourhoodController`, `VocabularyController`, `SettingsController`, `AutomationRunsController`, `TransitionDryRunController`, `ExpressionValidationController` and `TypeContextController`. Each carries `@RestController`.
 
-The line numbers in the endpoint table point at the controller method's mapping annotation. The rows that this PR writes carry line numbers from 682242f. Other rows keep the numbers from 05610c2. The class citations in the introduction also keep the numbers from 05610c2.
+The endpoint table names the controller method for each row. The discovery rows name methods, not line numbers. Other rows keep the line numbers from 05610c2, and so do the class citations in the introduction.
 
 ## Endpoints
 
@@ -37,8 +37,8 @@ The original rows follow the controller method order: `ObjectsController`, `Type
 | POST | `/api/ontology` | `OntologyController.importOntology` (line 97) | `text/turtle` body. Optional query `mode=dryRun` and optional header `If-Match`. | `OntologyImportResponse`, with `ETag` on an accepted import | 200, 400, 409, 422, 428 |
 | GET | `/api/ontology` | `OntologyController.exportOntology` (line 132) | None | `text/turtle`, with `ETag` | 200 |
 | GET | `/api/whoami` | `WhoAmIController.whoAmi` (line 37) | None | `WhoAmIResponse` | 200 (return value, no annotation) |
-| GET | `/api/entrypoint` | `DiscoveryController.entryPoint` (line 53) | None | Map of the entry point. Media types: application/ld+json, application/json. | 200 (return value, no annotation) |
-| GET | `/api/doc` | `DiscoveryController.apiDocumentation` (line 64) | None | Map of the ApiDocumentation. Media types: application/ld+json, application/json. | 200 (return value, no annotation) |
+| GET | `/api/entrypoint` | `DiscoveryController.entryPoint` | None | Map of the entry point. Media types: application/ld+json, application/json. | 200 (return value, no annotation) |
+| GET | `/api/doc` | `DiscoveryController.apiDocumentation` | None | Map of the ApiDocumentation. Media types: application/ld+json, application/json. | 200 (return value, no annotation) |
 
 The `fireTransition` row omits 400, because its annotations do not list it. A version mismatch still gives 400 (rule 3 below). A 406 can come from any endpoint whose body cannot satisfy the `Accept` header. The JSON-LD and Turtle section explains it.
 
@@ -532,33 +532,57 @@ The starter is declared at `sequeless-app/pom.xml:188-191`. Its version comes fr
 
 ## Discovery documents
 
-The discovery routes are `/api/entrypoint` and `/api/doc` when the base path is `/api`, which is the default of `sequeless.api.base-path`. Further: see docs/configuration.md for the base path property. `DiscoveryController` serves both routes (`sequeless-app/src/main/java/org/sequeless/app/rest/hydra/DiscoveryController.java:53`, `:64`). The entry point document links to the ApiDocumentation document, which describes the types of the current schema. `ApiDocumentationMapper` builds both documents as plain maps (`sequeless-app/src/main/java/org/sequeless/app/rest/hydra/ApiDocumentationMapper.java`).
+The discovery routes are `/api/entrypoint` and `/api/doc` when the base path is `/api`, which is the default of `sequeless.api.base-path`. Further: see docs/configuration.md for the base path property. `DiscoveryController` serves both routes (`DiscoveryController.entryPoint` and `DiscoveryController.apiDocumentation`). The entry point document links to the ApiDocumentation document, which describes the types of the current schema. `ApiDocumentationMapper` builds both documents as plain maps (`sequeless-app/src/main/java/org/sequeless/app/rest/hydra/ApiDocumentationMapper.java`).
 
 Both routes produce `application/ld+json` first and then `application/json` (produces order, JSON-LD first).
 
-Object-level JSON-LD, Accept negotiation for object resources and `sequeless.api.base-iri` are built. See the JSON-LD and Turtle section. Still not built: collections with `hydra:search`, Hydra operations, and links from the entry point to the resources.
+Object-level JSON-LD, Accept negotiation for object resources and `sequeless.api.base-iri` are built. See the JSON-LD and Turtle section. Still not built: collections with `hydra:search`. The operations and their links are described below.
 
-The keys below are the ones `ApiDocumentationMapper.java` emits. Each row cites the first mapper line that emits the key. A key that the mapper emits on more than one line has one row.
+The keys below are the ones `ApiDocumentationMapper.java` emits. Each row names the first mapper method that emits the key. A key that the mapper emits in more than one method has one row.
 
-| Key | Where it sits | Mapper line |
+| Key | Where it sits | Mapper method |
 |---|---|---|
-| `hydra` | `@context` prefix, both documents | `ApiDocumentationMapper.java:62` |
-| `rdf` | `@context` prefix, both documents | `ApiDocumentationMapper.java:63` |
-| `rdfs` | `@context` prefix, both documents | `ApiDocumentationMapper.java:64` |
-| `xsd` | `@context` prefix, both documents | `ApiDocumentationMapper.java:65` |
-| `@context` | top level, both documents | `ApiDocumentationMapper.java:33` |
-| `@id` | top level, both documents; also in each supported class, in each `hydra:property` object and in each reference object | `ApiDocumentationMapper.java:34` |
-| `@type` | top level, both documents; also in each supported class, supported property and `hydra:property` object | `ApiDocumentationMapper.java:35` |
-| `hydra:title` | top level, both documents; also in each supported class and supported property | `ApiDocumentationMapper.java:36` |
-| `hydra:entrypoint` | top level, ApiDocumentation document | `ApiDocumentationMapper.java:37` |
-| `hydra:supportedClass` | top level, ApiDocumentation document | `ApiDocumentationMapper.java:39` |
-| `hydra:apiDocumentation` | top level, entry point document | `ApiDocumentationMapper.java:55` |
-| `hydra:supportedProperty` | inside each `hydra:supportedClass` entry | `ApiDocumentationMapper.java:82` |
-| `hydra:property` | inside each `hydra:supportedProperty` entry | `ApiDocumentationMapper.java:93` |
-| `hydra:writable` | inside each `hydra:supportedProperty` entry | `ApiDocumentationMapper.java:97` |
-| `rdfs:range` | inside each `hydra:property` object | `ApiDocumentationMapper.java:117` |
+| `hydra` | `@context` prefix, both documents | `context()` |
+| `rdf` | `@context` prefix, both documents | `context()` |
+| `rdfs` | `@context` prefix, both documents | `context()` |
+| `xsd` | `@context` prefix, both documents | `context()` |
+| `api` | `@context` prefix, both documents | `context()` |
+| `@context` | top level, both documents | `apiDocumentation` |
+| `@id` | top level, both documents; also in each supported class, in each `hydra:property` object and in each reference object | `apiDocumentation` |
+| `@type` | top level, both documents; also in each supported class, supported property and `hydra:property` object | `apiDocumentation` |
+| `hydra:title` | top level, both documents; also in each supported class and supported property | `apiDocumentation` |
+| `hydra:entrypoint` | top level, ApiDocumentation document | `apiDocumentation` |
+| `hydra:supportedClass` | top level, ApiDocumentation document | `apiDocumentation` |
+| `hydra:apiDocumentation` | top level, entry point document | `entryPoint` |
+| `api:<name>` | top level, entry point document; one key per operation | `entryPoint` |
+| `hydra:supportedProperty` | inside each `hydra:supportedClass` entry | `toClass` |
+| `hydra:property` | inside each `hydra:supportedProperty` entry | `toSupportedProperty` |
+| `hydra:writable` | inside each `hydra:supportedProperty` entry | `toSupportedProperty` |
+| `api:name` | inside each `hydra:supportedProperty` entry | `toSupportedProperty` |
+| `hydra:readable` | inside each supported property of the entry point | `linkProperty` |
+| `hydra:supportedOperation` | inside each `hydra:TemplatedLink` object | `linkProperty` |
+| `hydra:method` | inside each `hydra:Operation` | `operation` |
+| `hydra:description` | inside each `hydra:Operation` | `operation` |
+| `hydra:expects` | inside each `hydra:Operation` with a body | `operation` |
+| `hydra:returns` | inside each `hydra:Operation` with a return class | `operation` |
+| `hydra:possibleStatus` | inside each `hydra:Operation` | `operation` |
+| `hydra:statusCode` | inside each `hydra:possibleStatus` entry | `status` |
+| `hydra:template` | inside each `api:<name>` `hydra:IriTemplate` | `iriTemplate` |
+| `hydra:variableRepresentation` | inside each `api:<name>` `hydra:IriTemplate` | `iriTemplate` |
+| `hydra:mapping` | inside each `api:<name>` `hydra:IriTemplate` | `iriTemplate` |
+| `hydra:variable` | inside each `hydra:mapping` entry | `mapping` |
+| `rdfs:comment` | inside each `hydra:mapping` entry | `mapping` |
+| `rdfs:range` | inside each `hydra:property` object | `attributeProperty` |
 
-Two keys are conditional, so they have no row. `rdfs:subClassOf` sits in a supported class and is emitted only when the type has at least one super type (`ApiDocumentationMapper.java:74-76`). `hydra:required` sits in a supported property and is emitted, with the value `true`, only when the property's minimum cardinality is above 0 (`ApiDocumentationMapper.java:94-95`).
+Two keys are conditional, so they have no row. `rdfs:subClassOf` sits in a supported class and is emitted only when the type has at least one super type (`toClass`). `hydra:required` sits in a supported property and is emitted, with the value `true`, only when the property's minimum cardinality is above 0 (`toSupportedProperty`).
+
+### Operations on the discovery surface
+
+The entry point carries one `hydra:TemplatedLink` per operation, under the key `api:<name>`, for example `api:Project.edit`. Its value is a `hydra:IriTemplate`. The template is the context path, then the base path, then the operation path, for example `/api/objects/Project/{id}`. Discovery `@id`s and templates are path-only, even when `sequeless.api.base-iri` is set; object `@id`s are absolute in that case, so the two differ. The ApiDocumentation describes each link as an operation under an `api:EntryPoint` class. Each operation has an `api:name`, which is also its wire key, a method, and the classes it expects and returns.
+
+The request classes describe the wire envelope, not the stored object. `api:<Type>.AddRequest` and `api:<Type>.EditRequest` carry `properties`, and the edit also carries `version`. `api:<Type>.Properties` lists the writable properties of the type. `api:FireRequest` carries `expectedVersion`, and every fire operation refers to it. Every property of a request class is marked writable. The server also accepts an `If-Match` header in place of a body `version`; the envelope does not model it. The server accepts a fire with no body; the envelope documents `expectedVersion` as required when a body is sent.
+
+The entry point depends on the metamodel. If reading the schema or the state machines fails, `GET /api/entrypoint` still returns 200, with the static document and no links, and `GET /api/doc` returns 200 without operations. A warning is logged in both cases. Browse templates do not include `facets`, and `hydra:search` is not on the collection in this slice.
 
 ## Link header
 
