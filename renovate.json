@@ -1,3 +1,12 @@
 {
-  "extends": ["github>sequeless/sequeless-build"]
+  "extends": ["github>sequeless/sequeless-build"],
+  "ignoreDeps": [
+    "@sequeless/automation",
+    "@sequeless/core-api",
+    "@sequeless/objects",
+    "@sequeless/ontology",
+    "@sequeless/rdf",
+    "@sequeless/testing",
+    "@sequeless/ui-kit"
+  ]
 }
