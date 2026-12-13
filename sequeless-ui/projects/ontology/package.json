@@ -14,7 +14,7 @@
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.2",
     "codemirror": "^6.0.2",
-    "n3": "~2.7",
+    "n3": "~2.13.12",
     "tslib": "^2.3.0"
   },
   "sideEffects": false

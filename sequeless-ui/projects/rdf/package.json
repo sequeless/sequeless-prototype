@@ -6,7 +6,7 @@
     "@angular/core": "^22.3.2"
   },
   "dependencies": {
-    "n3": "~2.7",
+    "n3": "~2.13.12",
     "tslib": "^2.3.0"
   },
   "sideEffects": false
