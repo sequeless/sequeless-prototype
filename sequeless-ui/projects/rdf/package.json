@@ -7,7 +7,7 @@
   },
   "dependencies": {
     "n3": "~2.13.12",
-    "tslib": "^2.3.0"
+    "tslib": "^2.9.1"
   },
   "sideEffects": false
 }
