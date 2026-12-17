@@ -15,7 +15,7 @@
 #     `docker compose down` (but not `docker compose down -v`).
 services:
   postgres:
-    image: postgres:18
+    image: postgres:19
     environment:
       POSTGRES_USER: sequeless
       POSTGRES_PASSWORD: sequeless
