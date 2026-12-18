@@ -11,6 +11,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 import org.apache.jena.graph.Graph;
 import org.apache.jena.graph.Node;
 import org.apache.jena.graph.NodeFactory;
@@ -21,6 +22,10 @@ import org.sequeless.app.rest.hydra.EntryPointLinks.OperationLink;
 import org.sequeless.app.rest.jsonld.IriTemplate;
 import org.sequeless.app.rest.jsonld.JsonLdIris;
 import org.sequeless.ontology.automation.api.Automation;
+import org.sequeless.ontology.behaviour.api.State;
+import org.sequeless.ontology.behaviour.api.StateMachineDefinition;
+import org.sequeless.ontology.behaviour.api.Transition;
+import org.sequeless.ontology.behaviour.api.UserActionTrigger;
 import org.sequeless.ontology.schema.api.AttributeDefinition;
 import org.sequeless.ontology.schema.api.Cardinality;
 import org.sequeless.ontology.schema.api.Datatype;
@@ -44,6 +49,8 @@ class ApiDocumentationMapperTest {
     private static final String STATUS_IRI = NS + "#status";
     private static final String BELONGS_TO_PROJECT_IRI = NS + "#belongsToProject";
     private static final String OPEN_TASK_COUNT_IRI = NS + "#openTaskCount";
+    private static final String STATE_OPEN = NS + "#open";
+    private static final String STATE_DONE = NS + "#done";
 
     private static final String DOC_PATH = "/api/doc";
     private static final String ENTRY_PATH = "/api/entrypoint";
@@ -394,12 +401,26 @@ class ApiDocumentationMapperTest {
         assertThat(hydraProperty(belongs).get("rdfs:range")).isEqualTo(Map.of("@id", PROJECT_IRI));
     }
 
+    /**
+     * For every operation, its template variables and the top-level body keys of its request class are disjoint. The
+     * keys are read from the document a client receives, so a variable or a key added later that collides fails here.
+     * The links include a fire operation, so the {@code expectedVersion} body is checked as well.
+     */
     @Test
     void templateVariablesNeverShareANameWithBodyKeys() {
-        for (OperationLink link : links()) {
-            for (IriTemplate.Variable variable : link.iriTemplate().variables()) {
-                assertThat(variable.name()).isNotIn(List.of("properties", "version", "expectedVersion"));
-            }
+        List<OperationLink> operations = links(ApiDocumentationMapperTest::taskMachine);
+        Map<String, Object> document = document(Optional.of(operations));
+
+        assertThat(operations)
+                .extracting(OperationLink::expects)
+                .contains("api:Task.AddRequest", "api:Task.EditRequest", "api:FireRequest");
+        for (OperationLink operation : operations) {
+            List<String> bodyKeys = bodyKeysOf(document, operation.expects());
+            List<String> collisions = operation.iriTemplate().variables().stream()
+                    .map(IriTemplate.Variable::name)
+                    .filter(bodyKeys::contains)
+                    .toList();
+            assertThat(collisions).as(operation.name()).isEmpty();
         }
     }
 
@@ -415,11 +436,49 @@ class ApiDocumentationMapperTest {
     }
 
     private static List<OperationLink> links() {
+        return links(id -> Optional.empty());
+    }
+
+    private static List<OperationLink> links(Function<String, Optional<StateMachineDefinition>> stateMachineOf) {
         return EntryPointLinks.links(
                 SCHEMA,
-                id -> Optional.empty(),
+                stateMachineOf,
                 new Automation(SCHEMA.ontologyVersion(), Map.of()),
                 new JsonLdIris("", "", "/api"));
+    }
+
+    /**
+     * The state machine of a type: Task has one user-fireable transition, {@code hold}, so the links include a fire
+     * operation. Every other type has none.
+     */
+    private static Optional<StateMachineDefinition> taskMachine(String typeIri) {
+        if (!TASK_IRI.equals(typeIri)) {
+            return Optional.empty();
+        }
+        State open = new State(STATE_OPEN, "Open", 0);
+        State done = new State(STATE_DONE, "Done", 1);
+        Transition hold = new Transition(
+                "hold",
+                STATE_OPEN,
+                STATE_DONE,
+                new UserActionTrigger(),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty());
+        return Optional.of(new StateMachineDefinition(TASK_IRI + "#machine", List.of(open, done), open, List.of(hold)));
+    }
+
+    /**
+     * The {@code api:name} of each top-level key of an operation's request class, in document order. Empty when the
+     * operation sends no body.
+     */
+    private static List<String> bodyKeysOf(Map<String, Object> document, String requestClass) {
+        if (requestClass == null) {
+            return List.of();
+        }
+        return supportedProperties(classById(document, requestClass)).stream()
+                .map(supported -> (String) supported.get("api:name"))
+                .toList();
     }
 
     private static Map<String, Object> document() {
