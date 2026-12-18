@@ -7,6 +7,7 @@ import java.util.Optional;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 import org.sequeless.app.rest.TypeResponseMapper;
+import org.sequeless.app.rest.jsonld.JsonLdIris;
 import org.sequeless.ontology.behaviour.api.StateMachineDefinition;
 import org.sequeless.ontology.behaviour.api.Transition;
 import org.sequeless.ontology.behaviour.api.TriggerKind;
@@ -58,7 +59,7 @@ public final class EntryPointLinks {
      * @param typeName the local name of the type
      * @param verb the kind of operation
      * @param method the HTTP method
-     * @param template the template, with the prefix in front
+     * @param template the template, with the base IRI or the path prefix in front
      * @param variables the template variables
      * @param title the title
      * @param description the description
@@ -143,22 +144,22 @@ public final class EntryPointLinks {
      *
      * @param schema the schema whose types are listed
      * @param stateMachineOf the state machine of a type IRI, empty when the type has none
-     * @param prefix the context path and base path in front of every template, for example
-     *     {@code /api}; it is prepended unchanged and may be blank
+     * @param iris the IRI builder of the API, which gives every template its IRI: the base IRI when it is set,
+     *     otherwise the context path and the API base path, for example {@code /api}
      * @return the links: per type, browse, read, add (not for an abstract type), edit, delete, and
      *     then one fire link per user-fireable transition
      */
     public static List<OperationLink> links(
-            Schema schema, Function<String, Optional<StateMachineDefinition>> stateMachineOf, String prefix) {
+            Schema schema, Function<String, Optional<StateMachineDefinition>> stateMachineOf, JsonLdIris iris) {
         List<OperationLink> links = new ArrayList<>();
         for (TypeDefinition type : schema.types()) {
             String typeName = localName(type.iri());
             if (!isWireName(typeName)) {
                 continue;
             }
-            addTypeOperations(links, type, typeName, prefix);
+            addTypeOperations(links, type, typeName, iris);
             for (Transition transition : userTransitions(stateMachineOf.apply(type.iri()))) {
-                links.add(fire(type, typeName, transition, prefix));
+                links.add(fire(type, typeName, transition, iris));
             }
         }
         return List.copyOf(links);
@@ -193,9 +194,8 @@ public final class EntryPointLinks {
     }
 
     private static void addTypeOperations(
-            List<OperationLink> links, TypeDefinition type, String typeName, String prefix) {
-        String collection = prefix + "/objects/" + typeName;
-        String item = collection + "/{id}";
+            List<OperationLink> links, TypeDefinition type, String typeName, JsonLdIris iris) {
+        String path = "/objects/" + typeName;
         String typeIri = type.iri();
         Variable id = new Variable("id", true, "The id of the " + typeName + ".");
         Variable expand = new Variable("expand", false, EXPAND_COMMENT);
@@ -204,7 +204,7 @@ public final class EntryPointLinks {
                 typeName,
                 Verb.BROWSE,
                 "GET",
-                collection + "{?q,filter,sort,page,size,expand}",
+                iris.iri(path + "{?q,filter,sort,page,size,expand}"),
                 List.of(
                         new Variable("q", false, "Optional. Text to search for."),
                         new Variable("filter", false, "Optional. A filter expression."),
@@ -221,7 +221,7 @@ public final class EntryPointLinks {
                 typeName,
                 Verb.READ,
                 "GET",
-                item + "{?expand}",
+                iris.iri(path + "/{id}{?expand}"),
                 List.of(id, expand),
                 "Read a " + typeName,
                 "Read the " + typeName + ".",
@@ -233,7 +233,7 @@ public final class EntryPointLinks {
                     typeName,
                     Verb.ADD,
                     "POST",
-                    collection,
+                    iris.iri(path),
                     List.of(),
                     "Add a " + typeName,
                     "Add the " + typeName + ".",
@@ -245,7 +245,7 @@ public final class EntryPointLinks {
                 typeName,
                 Verb.EDIT,
                 "PUT",
-                item,
+                iris.iri(path + "/{id}"),
                 List.of(id),
                 "Edit a " + typeName,
                 "Edit the " + typeName + ". Replaces all of its properties. Send the version you read.",
@@ -256,7 +256,7 @@ public final class EntryPointLinks {
                 typeName,
                 Verb.DELETE,
                 "DELETE",
-                item,
+                iris.iri(path + "/{id}"),
                 List.of(id),
                 "Delete a " + typeName,
                 "Delete the " + typeName + ".",
@@ -264,14 +264,14 @@ public final class EntryPointLinks {
                 null));
     }
 
-    private static OperationLink fire(TypeDefinition type, String typeName, Transition transition, String prefix) {
+    private static OperationLink fire(TypeDefinition type, String typeName, Transition transition, JsonLdIris iris) {
         String label = TypeResponseMapper.transitionLabel(transition);
         return operation(
                 typeName + ".fire." + transition.name(),
                 typeName,
                 Verb.FIRE,
                 "POST",
-                prefix + "/objects/" + typeName + "/{id}/transitions/" + transition.name(),
+                iris.iri("/objects/" + typeName + "/{id}/transitions/" + transition.name()),
                 List.of(new Variable("id", true, "The id of the " + typeName + ".")),
                 "Fire " + label + " on a " + typeName,
                 "Fire " + label + " on the " + typeName + "." + guardSentence(transition),

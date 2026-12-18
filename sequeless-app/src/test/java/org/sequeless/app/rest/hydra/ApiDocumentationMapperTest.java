@@ -18,6 +18,7 @@ import org.apache.jena.riot.RDFParser;
 import org.junit.jupiter.api.Test;
 import org.sequeless.app.rest.hydra.EntryPointLinks.OperationLink;
 import org.sequeless.app.rest.hydra.EntryPointLinks.Variable;
+import org.sequeless.app.rest.jsonld.JsonLdIris;
 import org.sequeless.ontology.schema.api.AttributeDefinition;
 import org.sequeless.ontology.schema.api.Cardinality;
 import org.sequeless.ontology.schema.api.Datatype;
@@ -354,7 +355,7 @@ class ApiDocumentationMapperTest {
     }
 
     private static List<OperationLink> links() {
-        return EntryPointLinks.links(SCHEMA, id -> Optional.empty(), "/api");
+        return EntryPointLinks.links(SCHEMA, id -> Optional.empty(), new JsonLdIris("", "", "/api"));
     }
 
     private static Map<String, Object> document() {
