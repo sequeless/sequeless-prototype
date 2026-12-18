@@ -559,7 +559,8 @@ The keys below are the ones `ApiDocumentationMapper.java` emits. Each row names 
 | `hydra:property` | inside each `hydra:supportedProperty` entry | `toSupportedProperty` |
 | `hydra:writable` | inside each `hydra:supportedProperty` entry | `toSupportedProperty` |
 | `api:name` | inside each `hydra:supportedProperty` entry | `toSupportedProperty` |
-| `hydra:readable` | inside each supported property of the entry point | `linkProperty` |
+| `api:multiple` | inside each supported property of an `api:<Type>.Properties` class | `requestProperty` |
+| `hydra:readable` | inside each supported property of the entry point and of each request class | `linkProperty` |
 | `hydra:supportedOperation` | inside each `hydra:TemplatedLink` object | `linkProperty` |
 | `hydra:method` | inside each `hydra:Operation` | `operation` |
 | `hydra:description` | inside each `hydra:Operation` | `operation` |
@@ -580,7 +581,7 @@ Two keys are conditional, so they have no row. `rdfs:subClassOf` sits in a suppo
 
 The entry point carries one `hydra:TemplatedLink` per operation, under the key `api:<name>`, for example `api:Project.edit`. Its value is a `hydra:IriTemplate`. The template is the base IRI when `sequeless.api.base-iri` is set, then the context path, the base path and the operation path, for example `/api/objects/Project/{id}` with no base IRI. Discovery `@id`s, links and templates follow `sequeless.api.base-iri` as object `@id`s do: relative when it is unset, absolute when it is set. Both are built by `JsonLdIris`. The ApiDocumentation describes each link as an operation under an `api:EntryPoint` class. Each operation has an `api:name`, which is also its wire key, a method, and the classes it expects and returns.
 
-The request classes describe the wire envelope, not the stored object. `api:<Type>.AddRequest` and `api:<Type>.EditRequest` carry `properties`, and the edit also carries `version`. `api:<Type>.Properties` lists the writable properties of the type. `api:FireRequest` carries `expectedVersion`, and every fire operation refers to it. Every property of a request class is marked writable. The server also accepts an `If-Match` header in place of a body `version`; the envelope does not model it. The server accepts a fire with no body; the envelope documents `expectedVersion` as required when a body is sent.
+The request classes describe the wire envelope, not the stored object. `api:<Type>.AddRequest` and `api:<Type>.EditRequest` carry `properties`, and the edit also carries `version`. `api:<Type>.Properties` lists the properties of the type that a client may send. A read-only property, and so a derived one, is left out. Every property of a request class is marked writable and not readable. Each property of `api:<Type>.Properties` carries `api:multiple`: `true` when it takes more than one value, so the client sends a list, and `false` when it takes at most one, so the client sends a bare scalar. `api:FireRequest` carries `expectedVersion`, and every fire operation refers to it. The server also accepts an `If-Match` header in place of a body `version`; the envelope does not model it. The server accepts a fire with no body; the envelope documents `expectedVersion` as required when a body is sent.
 
 The entry point depends on the metamodel. If reading the schema or the state machines fails, `GET /api/entrypoint` still returns 200, with the static document and no links. If reading the state machines fails, `GET /api/doc` returns 200 without operations; a failure to read the schema there is not caught, as before. A warning is logged in each fallback. Browse templates do not include `facets`, and `hydra:search` is not on the collection in this slice.
 
