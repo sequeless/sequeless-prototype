@@ -8,6 +8,13 @@ import java.util.regex.Pattern;
 import org.sequeless.app.rest.TypeResponseMapper;
 import org.sequeless.app.rest.jsonld.IriTemplate;
 import org.sequeless.app.rest.jsonld.JsonLdIris;
+import org.sequeless.ontology.automation.api.Action;
+import org.sequeless.ontology.automation.api.Automation;
+import org.sequeless.ontology.automation.api.CreateObjectAction;
+import org.sequeless.ontology.automation.api.LogAction;
+import org.sequeless.ontology.automation.api.SetPropertyAction;
+import org.sequeless.ontology.automation.api.TransitionRef;
+import org.sequeless.ontology.automation.api.WebhookAction;
 import org.sequeless.ontology.behaviour.api.StateMachineDefinition;
 import org.sequeless.ontology.behaviour.api.Transition;
 import org.sequeless.ontology.behaviour.api.TriggerKind;
@@ -17,7 +24,8 @@ import org.sequeless.ontology.schema.api.TypeDefinition;
 /**
  * The operation links that the entry point lists. For each type of the schema it gives one link per
  * operation the type supports (browse, read, add, edit, delete) and one fire link per user-fireable
- * transition of its state machine.
+ * transition of its state machine. A fire link's description says when its transition has an outbound
+ * action, which is a call out of the process, and names the kind of that action.
  *
  * <p>The class is pure: the schema and the state machines come in as arguments, and no framework
  * type is used. The names, titles, descriptions and status codes are fixed by the Hydra operations
@@ -150,13 +158,18 @@ public final class EntryPointLinks {
      *
      * @param schema the schema whose types are listed
      * @param stateMachineOf the state machine of a type IRI, empty when the type has none
+     * @param automation the Side effects of every transition; a fire link reads them to say whether its
+     *     transition calls out of the process
      * @param iris the IRI builder of the API, which gives every template its IRI: the base IRI when it is set,
      *     otherwise the context path and the API base path, for example {@code /api}
      * @return the links: per type, browse, read, add (not for an abstract type), edit, delete, and
      *     then one fire link per user-fireable transition
      */
     public static List<OperationLink> links(
-            Schema schema, Function<String, Optional<StateMachineDefinition>> stateMachineOf, JsonLdIris iris) {
+            Schema schema,
+            Function<String, Optional<StateMachineDefinition>> stateMachineOf,
+            Automation automation,
+            JsonLdIris iris) {
         List<OperationLink> links = new ArrayList<>();
         for (TypeDefinition type : schema.types()) {
             String typeName = localName(type.iri());
@@ -164,8 +177,11 @@ public final class EntryPointLinks {
                 continue;
             }
             addTypeOperations(links, type, typeName, iris);
-            for (Transition transition : userTransitions(stateMachineOf.apply(type.iri()))) {
-                links.add(fire(type, typeName, transition, iris));
+            for (StateMachineDefinition machine :
+                    stateMachineOf.apply(type.iri()).stream().toList()) {
+                for (Transition transition : userTransitions(machine)) {
+                    links.add(fire(type, typeName, machine, transition, automation, iris));
+                }
             }
         }
         return List.copyOf(links);
@@ -192,8 +208,8 @@ public final class EntryPointLinks {
         return name != null && WIRE_NAME.matcher(name).matches();
     }
 
-    private static List<Transition> userTransitions(Optional<StateMachineDefinition> machine) {
-        return machine.map(StateMachineDefinition::transitions).orElse(List.of()).stream()
+    private static List<Transition> userTransitions(StateMachineDefinition machine) {
+        return machine.transitions().stream()
                 .filter(transition -> transition.trigger().kind() == TriggerKind.USER_ACTION)
                 .filter(transition -> isWireName(transition.name()))
                 .toList();
@@ -259,8 +275,16 @@ public final class EntryPointLinks {
                 null));
     }
 
-    private static OperationLink fire(TypeDefinition type, String typeName, Transition transition, JsonLdIris iris) {
+    private static OperationLink fire(
+            TypeDefinition type,
+            String typeName,
+            StateMachineDefinition machine,
+            Transition transition,
+            Automation automation,
+            JsonLdIris iris) {
         String label = TypeResponseMapper.transitionLabel(transition);
+        List<Action> actions =
+                automation.actions(new TransitionRef(machine.iri(), transition.fromStateIri(), transition.name()));
         return operation(
                 typeName + ".fire." + transition.name(),
                 typeName,
@@ -270,7 +294,7 @@ public final class EntryPointLinks {
                         iris.iri("/objects/" + typeName + "/{id}/transitions/" + transition.name()),
                         List.of(new IriTemplate.Variable("id", true, "The id of the " + typeName + "."))),
                 "Fire " + label + " on a " + typeName,
-                "Fire " + label + " on the " + typeName + "." + guardSentence(transition),
+                "Fire " + label + " on the " + typeName + "." + outboundSentence(actions) + guardSentence(transition),
                 FIRE_REQUEST,
                 type.iri());
     }
@@ -281,6 +305,42 @@ public final class EntryPointLinks {
                 .filter(message -> !message.isBlank())
                 .map(message -> " " + message)
                 .orElse("");
+    }
+
+    /**
+     * The sentence that tells a caller the transition calls out of the process, naming the kind of each such action
+     * once. It is empty when no action of the transition calls out, so the description of such a transition keeps the
+     * text it had before outbound actions were named.
+     *
+     * @param actions the Side effects of the transition, in the order the automation lists them
+     * @return the sentence with a leading space, or the empty string
+     */
+    private static String outboundSentence(List<Action> actions) {
+        List<String> kinds = actions.stream()
+                .map(EntryPointLinks::outboundKind)
+                .flatMap(Optional::stream)
+                .distinct()
+                .toList();
+        return kinds.isEmpty()
+                ? ""
+                : " This transition has an outbound action of kind " + String.join(", ", kinds) + ".";
+    }
+
+    /**
+     * The kind an action is named by when it calls out of the process, or empty for an action that works inside the
+     * application: a property change, a new object, or a log line. The switch covers every variant of the sealed
+     * {@link Action} with no default, so a new variant fails to compile until it is classified here.
+     *
+     * @param action the Side effect to classify
+     * @return the kind, for example {@code webhook}, or empty when the action stays inside the application
+     */
+    static Optional<String> outboundKind(Action action) {
+        return switch (action) {
+            case WebhookAction webhook -> Optional.of("webhook");
+            case SetPropertyAction set -> Optional.empty();
+            case CreateObjectAction create -> Optional.empty();
+            case LogAction log -> Optional.empty();
+        };
     }
 
     private static OperationLink operation(

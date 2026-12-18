@@ -19,6 +19,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.sequeless.app.admin.DefaultMetaModelService;
 import org.sequeless.ontology.api.OntologyAdministration;
+import org.sequeless.ontology.automation.api.Automation;
+import org.sequeless.ontology.automation.spi.AutomationSource;
 import org.sequeless.ontology.behaviour.api.Behaviour;
 import org.sequeless.ontology.behaviour.spi.BehaviourSource;
 import org.sequeless.ontology.schema.api.Cardinality;
@@ -214,8 +216,13 @@ class DiscoveryFallbackTest {
     private static MockMvc mvcFor(SchemaSource schemas, BehaviourSource behaviours, AuthorizationPort port) {
         DefaultMetaModelService metaModel =
                 new DefaultMetaModelService(schemas, behaviours, mock(OntologyAdministration.class), port);
-        return MockMvcBuilders.standaloneSetup(new DiscoveryController(metaModel, "", "/api"))
+        return MockMvcBuilders.standaloneSetup(new DiscoveryController(metaModel, noSideEffects(), "", "/api"))
                 .build();
+    }
+
+    /** An automation with no Side effects, so no fire link describes an outbound action. */
+    private static AutomationSource noSideEffects() {
+        return tenant -> new Automation(new OntologyVersion(1), Map.of());
     }
 
     private static SchemaSource schemas() {

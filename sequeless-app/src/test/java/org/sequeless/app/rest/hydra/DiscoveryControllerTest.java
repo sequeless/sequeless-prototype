@@ -21,6 +21,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.sequeless.app.admin.MetaModelService;
+import org.sequeless.ontology.automation.api.Automation;
+import org.sequeless.ontology.automation.spi.AutomationSource;
 import org.sequeless.ontology.behaviour.api.Behaviour;
 import org.sequeless.ontology.schema.api.DisplayHints;
 import org.sequeless.ontology.schema.api.OntologyVersion;
@@ -58,6 +60,7 @@ class DiscoveryControllerTest {
     private final ObjectMapper json = new ObjectMapper();
     private final ListAppender<ILoggingEvent> warnings = new ListAppender<>();
     private MetaModelService metaModel;
+    private AutomationSource automations;
     private MockMvc mvc;
     private Logger logger;
 
@@ -66,6 +69,7 @@ class DiscoveryControllerTest {
         metaModel = mock(MetaModelService.class);
         when(metaModel.browsableSchema(any())).thenReturn(SCHEMA);
         when(metaModel.behaviour(any())).thenReturn(new Behaviour(new OntologyVersion(1), Map.of(), Map.of()));
+        automations = tenant -> new Automation(new OntologyVersion(1), Map.of());
         mvc = mvcFor("");
         logger = (Logger) LoggerFactory.getLogger(DiscoveryController.class);
         warnings.start();
@@ -178,7 +182,7 @@ class DiscoveryControllerTest {
 
     /** A MockMvc with the controller and the Link interceptor, given the same base IRI and the base path /api. */
     private MockMvc mvcFor(String baseIri) {
-        return MockMvcBuilders.standaloneSetup(new DiscoveryController(metaModel, baseIri, "/api"))
+        return MockMvcBuilders.standaloneSetup(new DiscoveryController(metaModel, automations, baseIri, "/api"))
                 .addInterceptors(new ApiDocumentationLinkInterceptor(baseIri, "/api"))
                 .build();
     }

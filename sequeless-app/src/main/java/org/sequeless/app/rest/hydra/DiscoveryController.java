@@ -11,6 +11,8 @@ import org.sequeless.app.rest.jsonld.JsonLdIris;
 import org.sequeless.kernel.identity.Principal;
 import org.sequeless.kernel.identity.Scope;
 import org.sequeless.kernel.identity.TenantId;
+import org.sequeless.ontology.automation.api.Automation;
+import org.sequeless.ontology.automation.spi.AutomationSource;
 import org.sequeless.ontology.behaviour.api.Behaviour;
 import org.sequeless.ontology.schema.api.Schema;
 import org.sequeless.ontology.schema.api.TypeDefinition;
@@ -18,6 +20,7 @@ import org.sequeless.store.core.AuthorizationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
@@ -36,7 +39,8 @@ import org.springframework.web.bind.annotation.RestController;
  *
  * <p>The documents show only the types the caller may browse. {@link MetaModelService#browsableSchema} removes each
  * type the BROWSE check denies, and the operation links are built from what remains, so a type the caller cannot
- * browse has no class and no operation in either document.
+ * browse has no class and no operation in either document. Each fire link's description says whether its transition
+ * calls out of the process, which the {@link AutomationSource} tells.
  *
  * <p>Both documents answer 200 in every case. A caller who may browse no type gets the static document: no type
  * classes and no operations. A fault while reading the metamodel, the Behaviour or the BROWSE checks gives the same
@@ -61,21 +65,26 @@ public class DiscoveryController {
     private static final String JSON = "application/json";
 
     private final MetaModelService metaModelService;
+    private final AutomationSource automationSource;
     private final String baseIri;
     private final String basePath;
 
     /**
      * @param metaModelService the use case that supplies the browsable schema and the Behaviour; must not be
      *     {@code null}
+     * @param automationSource the lazily resolved automation read port that tells each fire link whether its
+     *     transition calls out of the process; must not be {@code null}
      * @param baseIri the base IRI from {@code sequeless.api.base-iri}; blank when unset, which keeps the IRIs relative
      * @param basePath the API base path, from {@code sequeless.api.base-path} (default {@code /api})
-     * @throws NullPointerException if {@code metaModelService} is {@code null}
+     * @throws NullPointerException if {@code metaModelService} or {@code automationSource} is {@code null}
      */
     public DiscoveryController(
             MetaModelService metaModelService,
+            @Lazy AutomationSource automationSource,
             @Value("${sequeless.api.base-iri:}") String baseIri,
             @Value("${sequeless.api.base-path:/api}") String basePath) {
         this.metaModelService = Objects.requireNonNull(metaModelService, "metaModelService must not be null");
+        this.automationSource = Objects.requireNonNull(automationSource, "automationSource must not be null");
         this.baseIri = baseIri;
         this.basePath = basePath;
     }
@@ -115,9 +124,9 @@ public class DiscoveryController {
     }
 
     /**
-     * Reads what the caller may see. The BROWSE check runs before the Behaviour is read, and both reads are
-     * inside the same try, so one fault yields one warning. The operation links are built outside it, so a bug in
-     * the builder is not reported as a metamodel fault.
+     * Reads what the caller may see. The BROWSE check runs before the Behaviour and the Side effects are read, and all
+     * the reads are inside the same try, so one fault yields one warning. The operation links are built outside it, so
+     * a bug in the builder is not reported as a metamodel fault.
      *
      * @param iris the IRI builder of the request
      * @return the visible types with their operations; {@link Discovery#STATIC} for a caller who may browse no
@@ -127,12 +136,14 @@ public class DiscoveryController {
         Scope scope = currentScope();
         Schema browsable;
         Behaviour behaviour;
+        Automation automation;
         try {
             browsable = metaModelService.browsableSchema(scope);
             if (browsable.types().isEmpty()) {
                 return Discovery.STATIC;
             }
             behaviour = metaModelService.behaviour(scope);
+            automation = automationSource.automation(TenantId.DEFAULT);
         } catch (AuthorizationException denied) {
             // The port said no. The caller has no BROWSE here, which is an answer, not a fault.
             return Discovery.STATIC;
@@ -140,7 +151,7 @@ public class DiscoveryController {
             LOG.warn("The discovery documents are served as the static document: the metamodel could not be read.", e);
             return Discovery.DEGRADED;
         }
-        List<OperationLink> links = EntryPointLinks.links(browsable, behaviour::stateMachine, iris);
+        List<OperationLink> links = EntryPointLinks.links(browsable, behaviour::stateMachine, automation, iris);
         return new Discovery(browsable.types(), Optional.of(links), false);
     }
 
