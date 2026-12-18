@@ -33,6 +33,7 @@
  * @property {string} title         hydra:title, '' if absent
  * @property {boolean} writable
  * @property {boolean} required
+ * @property {boolean|null} multiple  api:multiple: true for a list, false for a bare scalar, null if absent
  * @property {'datatype'|'class'|'link'|'other'} kind
  * @property {string|null} range    expanded range IRI (an xsd IRI for 'datatype'), null if absent
  * @property {ClassModel|null} rangeClass   resolved class for kind 'class', else null
@@ -51,6 +52,7 @@
  * @property {string} variable
  * @property {string} description           '' if absent
  * @property {boolean} required
+ * @property {boolean|null} multiple  api:multiple: true for a list, false for a bare scalar, null if absent
  */
 
 /**

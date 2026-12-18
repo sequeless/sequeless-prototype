@@ -176,6 +176,7 @@ function operationsOf(entry, apidoc, entrypoint, warn) {
       title: value(sp, HYDRA + 'title') ?? '',
       writable: value(sp, HYDRA + 'writable') === true,
       required: value(sp, HYDRA + 'required') === true,
+      multiple: typeof value(sp, API + 'multiple') === 'boolean' ? value(sp, API + 'multiple') : null,
       kind,
       range,
       rangeClass,

@@ -198,7 +198,7 @@ test('the returns title is the class title from the list, or the local name when
 test('edit expects the request class, with the expander-read flags and kinds', async () => {
   const { ops } = await build(opsRoutes());
   const expects = ops[2].expects;
-  assert.equal(expects.id, 'https://sequeless.dev/ns/api#Project.EditRequest');
+  assert.equal(expects.id, 'https://sequeless.org/ns/api#Project.EditRequest');
   assert.equal(expects.title, 'Project edit request');
   const [version, properties] = expects.properties;
   assert.equal(version.name, 'version');
@@ -231,7 +231,10 @@ test('the nested class keeps each property kind, and absent flags read as false'
   assert.equal(byName.owner.rangeClass, null);
   assert.equal(byName.sponsor.kind, 'link');
   assert.equal(byName.sponsor.rangeTitle, 'Org');
-  assert.equal(byName.sponsor.range, 'https://sequeless.dev/ns/ref#Org');
+  assert.equal(byName.sponsor.range, 'https://sequeless.org/ns/ref#Org');
+  assert.equal(byName.name.multiple, false);
+  assert.equal(byName.owner.multiple, true);
+  assert.equal(byName.budget.multiple, null);
 });
 
 test('a clash drops the operation with one warning, and a duplicate keeps the first', async () => {
