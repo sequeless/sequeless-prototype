@@ -18,7 +18,7 @@ import org.apache.jena.riot.Lang;
 import org.apache.jena.riot.RDFParser;
 import org.junit.jupiter.api.Test;
 import org.sequeless.app.rest.hydra.EntryPointLinks.OperationLink;
-import org.sequeless.app.rest.hydra.EntryPointLinks.Variable;
+import org.sequeless.app.rest.jsonld.IriTemplate;
 import org.sequeless.app.rest.jsonld.JsonLdIris;
 import org.sequeless.ontology.schema.api.AttributeDefinition;
 import org.sequeless.ontology.schema.api.Cardinality;
@@ -197,11 +197,11 @@ class ApiDocumentationMapperTest {
         assertThat(entry).containsKey("api:" + link.name());
         Map<String, Object> template = mapOf(entry.get("api:" + link.name()));
         assertThat(template.get("@type")).isEqualTo("hydra:IriTemplate");
-        assertThat(template.get("hydra:template")).isEqualTo(link.template());
+        assertThat(template.get("hydra:template")).isEqualTo(link.iriTemplate().template());
         assertThat(template.get("hydra:variableRepresentation")).isEqualTo("hydra:BasicRepresentation");
         assertThat(template.get("hydra:mapping"))
                 .asInstanceOf(org.assertj.core.api.InstanceOfAssertFactories.LIST)
-                .hasSize(link.variables().size());
+                .hasSize(link.iriTemplate().variables().size());
     }
 
     @Test
@@ -398,7 +398,7 @@ class ApiDocumentationMapperTest {
     @Test
     void templateVariablesNeverShareANameWithBodyKeys() {
         for (OperationLink link : links()) {
-            for (Variable variable : link.variables()) {
+            for (IriTemplate.Variable variable : link.iriTemplate().variables()) {
                 assertThat(variable.name()).isNotIn(List.of("properties", "version", "expectedVersion"));
             }
         }

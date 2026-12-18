@@ -79,7 +79,7 @@ class JsonLdDecoratorTest {
         assertThat(asMap(decorated.get("@context"))).containsKeys("hydra", "api", "items", "facets");
         assertThat(decorated.get("@id")).isEqualTo("/api/objects/Project");
         assertThat(decorated.get("@type")).isEqualTo("hydra:Collection");
-        assertThat(decorated.keySet()).containsExactly("@context", "@id", "@type", "items", "page");
+        assertThat(decorated.keySet()).containsExactly("@context", "@id", "@type", "items", "page", "hydra:search");
     }
 
     @Test
@@ -90,6 +90,46 @@ class JsonLdDecoratorTest {
         Map<String, Object> item = asMap(asList(decorated.get("items")).get(0));
         assertThat(item.get("@id")).isEqualTo("/api/objects/Project/" + ID);
         assertThat(item.get("@type")).isEqualTo(PROJECT_IRI);
+    }
+
+    @Test
+    void collectionCarriesTheBrowseTemplateAsHydraSearch() {
+        Map<String, Object> decorated =
+                JsonLdDecorator.linked(new JsonLdIris("", "", "/api")).page(page(project()), "Project");
+        Map<String, Object> search = asMap(decorated.get("hydra:search"));
+
+        assertThat(search.get("@type")).isEqualTo("hydra:IriTemplate");
+        assertThat(search.get("hydra:template"))
+                .isEqualTo("/api/objects/Project{?q,filter,sort,page,size,expand,facets}");
+        assertThat(search.get("hydra:variableRepresentation")).isEqualTo("hydra:BasicRepresentation");
+        List<Map<String, Object>> mappings = asList(search.get("hydra:mapping")).stream()
+                .map(JsonLdDecoratorTest::asMap)
+                .toList();
+        assertThat(mappings)
+                .extracting(mapping -> mapping.get("hydra:variable"))
+                .containsExactly("q", "filter", "sort", "page", "size", "expand", "facets");
+        assertThat(mappings.get(6).get("hydra:required")).isEqualTo(false);
+        assertThat((String) mappings.get(6).get("rdfs:comment")).startsWith("Optional. Comma-separated");
+        assertThat(asMap(decorated.get("@context"))).containsKey("rdfs");
+    }
+
+    @Test
+    void collectionSearchOfAnIriRequestIsTheShortNameTemplate() {
+        Map<String, Object> decorated =
+                JsonLdDecorator.linked(new JsonLdIris("", "", "/api")).page(page(project()), PROJECT_IRI);
+
+        assertThat(asMap(decorated.get("hydra:search")).get("hydra:template"))
+                .isEqualTo("/api/objects/Project{?q,filter,sort,page,size,expand,facets}");
+    }
+
+    @Test
+    void collectionSearchIsTheSharedBrowseTemplateWithTheBaseIri() {
+        JsonLdIris iris = new JsonLdIris("https://example.org", "/sq", "/api");
+
+        Map<String, Object> decorated = JsonLdDecorator.linked(iris).page(page(project()), "Project");
+
+        assertThat(decorated.get("hydra:search"))
+                .isEqualTo(IriTemplate.browse("Project", iris).toJsonLd());
     }
 
     @Test

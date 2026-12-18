@@ -14,6 +14,8 @@ import org.sequeless.app.rest.TypeResponseMapper;
 import org.sequeless.app.rest.hydra.EntryPointLinks.OperationLink;
 import org.sequeless.app.rest.hydra.EntryPointLinks.Status;
 import org.sequeless.app.rest.hydra.EntryPointLinks.Verb;
+import org.sequeless.app.rest.jsonld.IriTemplate;
+import org.sequeless.app.rest.jsonld.JsonLdDecorator;
 import org.sequeless.app.rest.jsonld.JsonLdIris;
 import org.sequeless.ontology.behaviour.api.State;
 import org.sequeless.ontology.behaviour.api.StateMachineDefinition;
@@ -59,9 +61,9 @@ class EntryPointLinksTest {
                 .extracting(OperationLink::method)
                 .containsExactly("GET", "GET", "POST", "PUT", "DELETE", "POST");
         assertThat(links)
-                .extracting(OperationLink::template)
+                .extracting(link -> link.iriTemplate().template())
                 .containsExactly(
-                        "/api/objects/Project{?q,filter,sort,page,size,expand}",
+                        "/api/objects/Project{?q,filter,sort,page,size,expand,facets}",
                         "/api/objects/Project/{id}{?expand}",
                         "/api/objects/Project",
                         "/api/objects/Project/{id}",
@@ -82,24 +84,53 @@ class EntryPointLinksTest {
         OperationLink browse = named(links, "Project.browse");
         OperationLink read = named(links, "Project.read");
 
-        assertThat(browse.variables())
-                .extracting(EntryPointLinks.Variable::name)
-                .containsExactly("q", "filter", "sort", "page", "size", "expand");
-        assertThat(browse.variables())
-                .extracting(EntryPointLinks.Variable::required)
+        assertThat(browse.iriTemplate().variables())
+                .extracting(IriTemplate.Variable::name)
+                .containsExactly("q", "filter", "sort", "page", "size", "expand", "facets");
+        assertThat(browse.iriTemplate().variables())
+                .extracting(IriTemplate.Variable::required)
                 .containsOnly(false);
-        assertThat(browse.variables().get(0).comment()).isEqualTo("Optional. Text to search for.");
-        assertThat(read.variables()).extracting(EntryPointLinks.Variable::name).containsExactly("id", "expand");
-        assertThat(read.variables().get(0).required()).isTrue();
-        assertThat(read.variables().get(0).comment()).isEqualTo("The id of the Project.");
-        assertThat(read.variables().get(1).required()).isFalse();
-        assertThat(named(links, "Project.add").variables()).isEmpty();
-        assertThat(named(links, "Project.delete").variables())
-                .extracting(EntryPointLinks.Variable::name)
+        assertThat(browse.iriTemplate().variables().get(0).comment()).isEqualTo("Optional. Text to search for.");
+        assertThat(read.iriTemplate().variables())
+                .extracting(IriTemplate.Variable::name)
+                .containsExactly("id", "expand");
+        assertThat(read.iriTemplate().variables().get(0).required()).isTrue();
+        assertThat(read.iriTemplate().variables().get(0).comment()).isEqualTo("The id of the Project.");
+        assertThat(read.iriTemplate().variables().get(1).required()).isFalse();
+        assertThat(named(links, "Project.add").iriTemplate().variables()).isEmpty();
+        assertThat(named(links, "Project.delete").iriTemplate().variables())
+                .extracting(IriTemplate.Variable::name)
                 .containsExactly("id");
-        assertThat(named(links, "Project.fire.hold").variables())
-                .extracting(EntryPointLinks.Variable::name)
+        assertThat(named(links, "Project.fire.hold").iriTemplate().variables())
+                .extracting(IriTemplate.Variable::name)
                 .containsExactly("id");
+    }
+
+    @Test
+    void browseTemplateTakesFacetsAsAnOptionalVariableWithItsComment() {
+        OperationLink browse = named(linksOf(schema(type(PROJECT_IRI, false)), API, Map.of()), "Project.browse");
+        IriTemplate.Variable facets = browse.iriTemplate().variables().get(6);
+
+        assertThat(facets.name()).isEqualTo("facets");
+        assertThat(facets.required()).isFalse();
+        assertThat(facets.comment())
+                .startsWith("Optional. Comma-separated property names")
+                .contains("for example state");
+    }
+
+    @Test
+    void browseLinkAndCollectionSearchAreOneTemplate() {
+        JsonLdIris base = new JsonLdIris("https://h.example", "/ctx", "/api");
+        List<OperationLink> links = linksOf(schema(type(PROJECT_IRI, false)), base, Map.of());
+
+        Object browseLink = ApiDocumentationMapper.entryPoint("/api/entrypoint", "/api/doc", Optional.of(links))
+                .get("api:Project.browse");
+        Object search = JsonLdDecorator.linked(base)
+                .page(Map.of("items", List.of()), "Project")
+                .get("hydra:search");
+
+        assertThat(search).isEqualTo(browseLink);
+        assertThat(search).isEqualTo(IriTemplate.browse("Project", base).toJsonLd());
     }
 
     @Test
@@ -188,7 +219,7 @@ class EntryPointLinksTest {
                 linksOf(schema(type(PROJECT_IRI, false)), API, machineWith(PROJECT_IRI, hold, resume));
 
         assertThat(names(links)).endsWith("Project.fire.hold", "Project.fire.resume");
-        assertThat(named(links, "Project.fire.resume").template())
+        assertThat(named(links, "Project.fire.resume").iriTemplate().template())
                 .isEqualTo("/api/objects/Project/{id}/transitions/resume");
     }
 
@@ -196,7 +227,7 @@ class EntryPointLinksTest {
     void blankPrefixGivesRootRelativeTemplates() {
         List<OperationLink> links = linksOf(schema(type(PROJECT_IRI, false)), new JsonLdIris("", "", ""), Map.of());
 
-        assertThat(named(links, "Project.read").template()).isEqualTo("/objects/Project/{id}{?expand}");
+        assertThat(named(links, "Project.read").iriTemplate().template()).isEqualTo("/objects/Project/{id}{?expand}");
     }
 
     @Test
@@ -204,7 +235,7 @@ class EntryPointLinksTest {
         List<OperationLink> links =
                 linksOf(schema(type(PROJECT_IRI, false)), new JsonLdIris("", "/ctx", "/api"), Map.of());
 
-        assertThat(named(links, "Project.edit").template()).isEqualTo("/ctx/api/objects/Project/{id}");
+        assertThat(named(links, "Project.edit").iriTemplate().template()).isEqualTo("/ctx/api/objects/Project/{id}");
     }
 
     @Test
@@ -214,11 +245,14 @@ class EntryPointLinksTest {
                 new JsonLdIris("https://h.example", "/ctx", "/api"),
                 machineWith(PROJECT_IRI, hold()));
 
-        assertThat(links).allMatch(link -> link.template().startsWith("https://h.example/ctx/api/objects/Project"));
-        assertThat(named(links, "Project.browse").template())
-                .isEqualTo("https://h.example/ctx/api/objects/Project{?q,filter,sort,page,size,expand}");
-        assertThat(named(links, "Project.edit").template()).isEqualTo("https://h.example/ctx/api/objects/Project/{id}");
-        assertThat(named(links, "Project.fire.hold").template())
+        assertThat(links)
+                .allMatch(
+                        link -> link.iriTemplate().template().startsWith("https://h.example/ctx/api/objects/Project"));
+        assertThat(named(links, "Project.browse").iriTemplate().template())
+                .isEqualTo("https://h.example/ctx/api/objects/Project{?q,filter,sort,page,size,expand,facets}");
+        assertThat(named(links, "Project.edit").iriTemplate().template())
+                .isEqualTo("https://h.example/ctx/api/objects/Project/{id}");
+        assertThat(named(links, "Project.fire.hold").iriTemplate().template())
                 .isEqualTo("https://h.example/ctx/api/objects/Project/{id}/transitions/hold");
     }
 

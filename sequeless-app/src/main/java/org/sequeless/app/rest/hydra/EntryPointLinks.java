@@ -7,6 +7,7 @@ import java.util.Optional;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 import org.sequeless.app.rest.TypeResponseMapper;
+import org.sequeless.app.rest.jsonld.IriTemplate;
 import org.sequeless.app.rest.jsonld.JsonLdIris;
 import org.sequeless.ontology.behaviour.api.StateMachineDefinition;
 import org.sequeless.ontology.behaviour.api.Transition;
@@ -36,15 +37,6 @@ public final class EntryPointLinks {
     }
 
     /**
-     * One variable of an operation's template.
-     *
-     * @param name the variable name
-     * @param required whether the caller must give the variable
-     * @param comment the description of the variable
-     */
-    public record Variable(String name, boolean required, String comment) {}
-
-    /**
      * One status code an operation can answer with.
      *
      * @param code the HTTP status code
@@ -59,8 +51,7 @@ public final class EntryPointLinks {
      * @param typeName the local name of the type
      * @param verb the kind of operation
      * @param method the HTTP method
-     * @param template the template, with the base IRI or the path prefix in front
-     * @param variables the template variables
+     * @param iriTemplate the template and its variables, with the base IRI or the path prefix in front
      * @param title the title
      * @param description the description
      * @param expects the compact id of the request class, or null when there is no body
@@ -72,8 +63,7 @@ public final class EntryPointLinks {
             String typeName,
             Verb verb,
             String method,
-            String template,
-            List<Variable> variables,
+            IriTemplate iriTemplate,
             String title,
             String description,
             String expects,
@@ -197,21 +187,14 @@ public final class EntryPointLinks {
             List<OperationLink> links, TypeDefinition type, String typeName, JsonLdIris iris) {
         String path = "/objects/" + typeName;
         String typeIri = type.iri();
-        Variable id = new Variable("id", true, "The id of the " + typeName + ".");
-        Variable expand = new Variable("expand", false, EXPAND_COMMENT);
+        IriTemplate.Variable id = new IriTemplate.Variable("id", true, "The id of the " + typeName + ".");
+        IriTemplate.Variable expand = new IriTemplate.Variable("expand", false, EXPAND_COMMENT);
         links.add(operation(
                 typeName + ".browse",
                 typeName,
                 Verb.BROWSE,
                 "GET",
-                iris.iri(path + "{?q,filter,sort,page,size,expand}"),
-                List.of(
-                        new Variable("q", false, "Optional. Text to search for."),
-                        new Variable("filter", false, "Optional. A filter expression."),
-                        new Variable("sort", false, "Optional. The sort order."),
-                        new Variable("page", false, "Optional. The page number."),
-                        new Variable("size", false, "Optional. The page size."),
-                        expand),
+                IriTemplate.browse(typeName, iris),
                 "Browse " + typeName,
                 "Browse the " + typeName + ".",
                 null,
@@ -221,8 +204,7 @@ public final class EntryPointLinks {
                 typeName,
                 Verb.READ,
                 "GET",
-                iris.iri(path + "/{id}{?expand}"),
-                List.of(id, expand),
+                new IriTemplate(iris.iri(path + "/{id}{?expand}"), List.of(id, expand)),
                 "Read a " + typeName,
                 "Read the " + typeName + ".",
                 null,
@@ -233,8 +215,7 @@ public final class EntryPointLinks {
                     typeName,
                     Verb.ADD,
                     "POST",
-                    iris.iri(path),
-                    List.of(),
+                    new IriTemplate(iris.iri(path), List.of()),
                     "Add a " + typeName,
                     "Add the " + typeName + ".",
                     "api:" + typeName + ".AddRequest",
@@ -245,8 +226,7 @@ public final class EntryPointLinks {
                 typeName,
                 Verb.EDIT,
                 "PUT",
-                iris.iri(path + "/{id}"),
-                List.of(id),
+                new IriTemplate(iris.iri(path + "/{id}"), List.of(id)),
                 "Edit a " + typeName,
                 "Edit the " + typeName + ". Replaces all of its properties. Send the version you read.",
                 "api:" + typeName + ".EditRequest",
@@ -256,8 +236,7 @@ public final class EntryPointLinks {
                 typeName,
                 Verb.DELETE,
                 "DELETE",
-                iris.iri(path + "/{id}"),
-                List.of(id),
+                new IriTemplate(iris.iri(path + "/{id}"), List.of(id)),
                 "Delete a " + typeName,
                 "Delete the " + typeName + ".",
                 null,
@@ -271,8 +250,9 @@ public final class EntryPointLinks {
                 typeName,
                 Verb.FIRE,
                 "POST",
-                iris.iri("/objects/" + typeName + "/{id}/transitions/" + transition.name()),
-                List.of(new Variable("id", true, "The id of the " + typeName + ".")),
+                new IriTemplate(
+                        iris.iri("/objects/" + typeName + "/{id}/transitions/" + transition.name()),
+                        List.of(new IriTemplate.Variable("id", true, "The id of the " + typeName + "."))),
                 "Fire " + label + " on a " + typeName,
                 "Fire " + label + " on the " + typeName + "." + guardSentence(transition),
                 FIRE_REQUEST,
@@ -292,23 +272,12 @@ public final class EntryPointLinks {
             String typeName,
             Verb verb,
             String method,
-            String template,
-            List<Variable> variables,
+            IriTemplate iriTemplate,
             String title,
             String description,
             String expects,
             String returns) {
         return new OperationLink(
-                name,
-                typeName,
-                verb,
-                method,
-                template,
-                variables,
-                title,
-                description,
-                expects,
-                returns,
-                STATUSES.get(verb));
+                name, typeName, verb, method, iriTemplate, title, description, expects, returns, STATUSES.get(verb));
     }
 }

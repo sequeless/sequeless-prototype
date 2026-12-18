@@ -536,7 +536,7 @@ The discovery routes are `/api/entrypoint` and `/api/doc` when the base path is 
 
 Both routes produce `application/ld+json` first and then `application/json` (produces order, JSON-LD first).
 
-Object-level JSON-LD, Accept negotiation for object resources and `sequeless.api.base-iri` are built. See the JSON-LD and Turtle section. Still not built: collections with `hydra:search`. The operations and their links are described below.
+Object-level JSON-LD, Accept negotiation for object resources and `sequeless.api.base-iri` are built. See the JSON-LD and Turtle section. Every collection carries `hydra:search`, with the same template as the `T.browse` link. Still not built: `hydra:view` paging links. The operations and their links are described below.
 
 The keys below are the ones `ApiDocumentationMapper.java` emits. Each row names the first mapper method that emits the key. A key that the mapper emits in more than one method has one row.
 
@@ -583,7 +583,7 @@ The entry point carries one `hydra:TemplatedLink` per operation, under the key `
 
 The request classes describe the wire envelope, not the stored object. `api:<Type>.AddRequest` and `api:<Type>.EditRequest` carry `properties`, and the edit also carries `version`. `api:<Type>.Properties` lists the properties of the type that a client may send. A read-only property, and so a derived one, is left out. Every property of a request class is marked writable and not readable. Each property of `api:<Type>.Properties` carries `api:multiple`: `true` when it takes more than one value, so the client sends a list, and `false` when it takes at most one, so the client sends a bare scalar. `api:FireRequest` carries `expectedVersion`, and every fire operation refers to it. The server also accepts an `If-Match` header in place of a body `version`; the envelope does not model it. The server accepts a fire with no body; the envelope documents `expectedVersion` as required when a body is sent.
 
-The entry point depends on the metamodel. If reading the schema or the state machines fails, `GET /api/entrypoint` still returns 200, with the static document and no links. If reading the state machines fails, `GET /api/doc` returns 200 without operations; a failure to read the schema there is not caught, as before. A warning is logged in each fallback. Browse templates do not include `facets`, and `hydra:search` is not on the collection in this slice.
+The entry point depends on the metamodel. If reading the schema or the state machines fails, `GET /api/entrypoint` still returns 200, with the static document and no links. If reading the state machines fails, `GET /api/doc` returns 200 without operations; a failure to read the schema there is not caught, as before. A warning is logged in each fallback. The Browse template includes `facets`.
 
 ## Link header
 
