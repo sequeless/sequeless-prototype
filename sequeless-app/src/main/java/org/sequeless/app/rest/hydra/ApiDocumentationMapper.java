@@ -251,13 +251,29 @@ final class ApiDocumentationMapper {
         return mapping;
     }
 
-    /** {@code api:<T>.Properties}: the writable properties of the type, with their flags. */
+    /**
+     * {@code api:<T>.Properties}: the properties a client may send. A read-only property, and so a derived
+     * one, is left out, so the class never lists a key the client cannot send.
+     */
     private static Map<String, Object> propertiesClass(TypeDefinition type, String name) {
         List<Map<String, Object>> properties = type.properties().stream()
                 .filter(property -> !property.readOnly())
-                .map(property -> toSupportedProperty(property, true))
+                .map(ApiDocumentationMapper::requestProperty)
                 .toList();
         return requestClass(name + ".Properties", name + " properties", properties);
+    }
+
+    /**
+     * One supported property of {@code api:<T>.Properties}. It is writable, as every key of a request class
+     * is, and not readable, because a request class describes what a client sends. {@code api:multiple} tells
+     * the client the form of the value: {@code true} for a list, {@code false} for a bare scalar. A property is
+     * single-valued when {@code Cardinality.maxIsExactlyOne()} holds, the same test the query code uses.
+     */
+    private static Map<String, Object> requestProperty(PropertyDefinition property) {
+        Map<String, Object> supported = toSupportedProperty(property, true);
+        supported.put("hydra:readable", false);
+        supported.put("api:multiple", !property.cardinality().maxIsExactlyOne());
+        return supported;
     }
 
     /** {@code api:<T>.AddRequest}: the wire envelope of the add operation. */
@@ -299,9 +315,9 @@ final class ApiDocumentationMapper {
     }
 
     /**
-     * One envelope property of a request class: required and writable, with an {@code rdf:Property}
-     * whose range is either an XSD type or a class of the document. {@code rangeIri} is compact, so
-     * a bare name such as {@code xsd:long} or {@code api:Task.Properties} is used as written.
+     * One envelope property of a request class: required, not readable and writable, with an
+     * {@code rdf:Property} whose range is either an XSD type or a class of the document. {@code rangeIri}
+     * is compact, so a bare name such as {@code xsd:long} or {@code api:Task.Properties} is used as written.
      */
     private static Map<String, Object> envelopeProperty(
             String classLocalId, String apiName, String title, String rangeIri) {
@@ -315,6 +331,7 @@ final class ApiDocumentationMapper {
         supported.put("hydra:title", title);
         supported.put("hydra:property", property);
         supported.put("hydra:required", true);
+        supported.put("hydra:readable", false);
         supported.put("hydra:writable", true);
         supported.put("api:name", apiName);
         return supported;

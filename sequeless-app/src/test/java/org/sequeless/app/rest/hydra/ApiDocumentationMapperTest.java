@@ -1,6 +1,7 @@
 package org.sequeless.app.rest.hydra;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -49,10 +50,11 @@ class ApiDocumentationMapperTest {
     private static final String HYDRA = "http://www.w3.org/ns/hydra/core#";
     private static final String RDF_TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
 
+    /** Single-valued: {@code atMost(1)} is the schema's form of one optional value; {@code optional()} is unbounded. */
     private static final AttributeDefinition STATUS = new AttributeDefinition(
             STATUS_IRI,
             "status",
-            Cardinality.optional(),
+            Cardinality.atMost(1),
             false,
             false,
             false,
@@ -219,10 +221,7 @@ class ApiDocumentationMapperTest {
     void everyRequestClassPropertyIsWritableAndTheEnvelopeIsRequired() {
         Map<String, Object> document = document(Optional.of(links()));
 
-        List<Map<String, Object>> requestClasses = supportedClasses(document).stream()
-                .filter(cls -> ((String) cls.get("@id")).startsWith("api:"))
-                .filter(cls -> !"api:EntryPoint".equals(cls.get("@id")))
-                .toList();
+        List<Map<String, Object>> requestClasses = requestClasses(document);
         assertThat(requestClasses).isNotEmpty();
         for (Map<String, Object> cls : requestClasses) {
             assertThat(supportedProperties(cls)).allSatisfy(supported -> {
@@ -233,6 +232,68 @@ class ApiDocumentationMapperTest {
                 .allSatisfy(supported -> assertThat(supported).containsEntry("hydra:required", true));
         assertThat(supportedProperties(classById(document, "api:FireRequest")))
                 .allSatisfy(supported -> assertThat(supported).containsEntry("hydra:required", true));
+    }
+
+    @Test
+    void everyRequestClassPropertyIsNotReadable() {
+        List<Map<String, Object>> requestClasses = requestClasses(document(Optional.of(links())));
+
+        assertThat(requestClasses).isNotEmpty();
+        for (Map<String, Object> cls : requestClasses) {
+            assertThat(supportedProperties(cls))
+                    .allSatisfy(supported -> assertThat(supported).containsEntry("hydra:readable", false));
+        }
+    }
+
+    @Test
+    void theWritablePropertiesCarryApiMultipleFromTheirCardinality() {
+        Map<String, Object> properties = classById(document(Optional.of(links())), "api:Task.Properties");
+
+        assertThat(supportedProperties(properties))
+                .extracting(supported -> supported.get("api:name"), supported -> supported.get("api:multiple"))
+                .containsExactly(tuple("status", false), tuple("belongsToProject", true));
+    }
+
+    @Test
+    void apiMultipleIsFalseOnlyWhereAPropertyTakesAtMostOneValue() {
+        TypeDefinition shape = new TypeDefinition(
+                NS + "#Shape",
+                "Shape",
+                List.of(),
+                List.of(
+                        attribute("exactlyOne", Cardinality.exactly(1)),
+                        attribute("atMostOne", Cardinality.atMost(1)),
+                        attribute("zeroOrOne", Cardinality.range(0, 1)),
+                        attribute("anyNumber", Cardinality.optional()),
+                        attribute("atMostTwo", Cardinality.atMost(2)),
+                        attribute("oneOrMore", Cardinality.required())),
+                DisplayHints.none(),
+                false);
+        Schema schema = new Schema(new OntologyVersion(1), NS, Optional.empty(), Map.of(), List.of(shape));
+
+        Map<String, Object> document =
+                ApiDocumentationMapper.apiDocumentation(schema, DOC_PATH, ENTRY_PATH, Optional.of(List.of()));
+
+        assertThat(supportedProperties(classById(document, "api:Shape.Properties")))
+                .extracting(supported -> supported.get("api:name"), supported -> supported.get("api:multiple"))
+                .containsExactly(
+                        tuple("exactlyOne", false),
+                        tuple("atMostOne", false),
+                        tuple("zeroOrOne", false),
+                        tuple("anyNumber", true),
+                        tuple("atMostTwo", true),
+                        tuple("oneOrMore", true));
+    }
+
+    @Test
+    void aReadOnlyPropertyIsAbsentFromTheRequestClassButStaysOnTheType() {
+        Map<String, Object> document = document(Optional.of(List.of()));
+
+        assertThat(supportedProperties(classById(document, "api:Project.Properties")))
+                .isEmpty();
+        assertThat(supportedProperties(classById(document, PROJECT_IRI)))
+                .extracting(supported -> supported.get("api:name"))
+                .containsExactly("openTaskCount");
     }
 
     @Test
@@ -376,6 +437,27 @@ class ApiDocumentationMapperTest {
 
     private static Graph parse(String json) {
         return RDFParser.fromString(json, Lang.JSONLD11).base(BASE).toGraph();
+    }
+
+    private static AttributeDefinition attribute(String localName, Cardinality cardinality) {
+        return new AttributeDefinition(
+                NS + "#" + localName,
+                localName,
+                cardinality,
+                false,
+                false,
+                false,
+                false,
+                false,
+                DisplayHints.none(),
+                Datatype.STRING);
+    }
+
+    private static List<Map<String, Object>> requestClasses(Map<String, Object> document) {
+        return supportedClasses(document).stream()
+                .filter(cls -> ((String) cls.get("@id")).startsWith("api:"))
+                .filter(cls -> !"api:EntryPoint".equals(cls.get("@id")))
+                .toList();
     }
 
     private static List<String> ids(Map<String, Object> document) {
