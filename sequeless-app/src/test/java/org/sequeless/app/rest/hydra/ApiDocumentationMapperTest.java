@@ -178,12 +178,10 @@ class ApiDocumentationMapperTest {
     }
 
     @Test
-    void fallbackWithoutOperationsKeepsTheTypeClassesAndNoOperationKeys() {
+    void theStaticDocumentHasNoTypeClassesAndNoOperationKeysWhateverTypesArePassed() {
         Map<String, Object> document = document(Optional.empty());
 
-        assertThat(ids(document)).containsExactly(TASK_IRI, PROJECT_IRI);
-        assertThat(supportedProperties(supportedClasses(document).get(0)).get(0))
-                .doesNotContainKey("api:name");
+        assertThat(ids(document)).isEmpty();
         assertThat(entryPoint(Optional.empty()).keySet())
                 .containsExactly("@context", "@id", "@type", "hydra:title", "hydra:apiDocumentation");
     }
@@ -272,7 +270,7 @@ class ApiDocumentationMapperTest {
         Schema schema = new Schema(new OntologyVersion(1), NS, Optional.empty(), Map.of(), List.of(shape));
 
         Map<String, Object> document =
-                ApiDocumentationMapper.apiDocumentation(schema, DOC_PATH, ENTRY_PATH, Optional.of(List.of()));
+                ApiDocumentationMapper.apiDocumentation(schema.types(), DOC_PATH, ENTRY_PATH, Optional.of(List.of()));
 
         assertThat(supportedProperties(classById(document, "api:Shape.Properties")))
                 .extracting(supported -> supported.get("api:name"), supported -> supported.get("api:multiple"))
@@ -333,7 +331,7 @@ class ApiDocumentationMapperTest {
                         NS + "#Cat", "Cat", List.of(), List.of(badName), DisplayHints.none(), false)));
 
         Map<String, Object> document =
-                ApiDocumentationMapper.apiDocumentation(schema, DOC_PATH, ENTRY_PATH, Optional.of(List.of()));
+                ApiDocumentationMapper.apiDocumentation(schema.types(), DOC_PATH, ENTRY_PATH, Optional.of(List.of()));
 
         assertThat(supportedProperties(supportedClasses(document).get(0)).get(0))
                 .doesNotContainKey("api:name");
@@ -346,7 +344,7 @@ class ApiDocumentationMapperTest {
         Schema schema = new Schema(new OntologyVersion(1), NS, Optional.empty(), Map.of(), List.of(badName));
 
         Map<String, Object> document =
-                ApiDocumentationMapper.apiDocumentation(schema, DOC_PATH, ENTRY_PATH, Optional.of(List.of()));
+                ApiDocumentationMapper.apiDocumentation(schema.types(), DOC_PATH, ENTRY_PATH, Optional.of(List.of()));
 
         assertThat(ids(document))
                 .doesNotContain("api:1Thing.AddRequest", "api:1Thing.EditRequest", "api:1Thing.Properties");
@@ -358,7 +356,7 @@ class ApiDocumentationMapperTest {
         Schema schema = new Schema(new OntologyVersion(1), NS, Optional.empty(), Map.of(), List.of(base));
 
         Map<String, Object> document =
-                ApiDocumentationMapper.apiDocumentation(schema, DOC_PATH, ENTRY_PATH, Optional.of(List.of()));
+                ApiDocumentationMapper.apiDocumentation(schema.types(), DOC_PATH, ENTRY_PATH, Optional.of(List.of()));
 
         assertThat(ids(document)).contains("api:Base.EditRequest").doesNotContain("api:Base.AddRequest");
     }
@@ -424,7 +422,7 @@ class ApiDocumentationMapperTest {
     }
 
     private static Map<String, Object> document(Optional<List<OperationLink>> operations) {
-        return ApiDocumentationMapper.apiDocumentation(SCHEMA, DOC_PATH, ENTRY_PATH, operations);
+        return ApiDocumentationMapper.apiDocumentation(SCHEMA.types(), DOC_PATH, ENTRY_PATH, operations);
     }
 
     private static Map<String, Object> entryPoint() {

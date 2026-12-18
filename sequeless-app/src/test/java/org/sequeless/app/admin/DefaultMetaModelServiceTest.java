@@ -2,6 +2,7 @@ package org.sequeless.app.admin;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
+import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 
 import java.util.ArrayList;
@@ -29,6 +30,7 @@ import org.sequeless.ontology.schema.api.Cardinality;
 import org.sequeless.ontology.schema.api.Datatype;
 import org.sequeless.ontology.schema.api.DisplayHints;
 import org.sequeless.ontology.schema.api.OntologyVersion;
+import org.sequeless.ontology.schema.api.RelationshipDefinition;
 import org.sequeless.ontology.schema.api.Schema;
 import org.sequeless.ontology.schema.api.TypeDefinition;
 import org.sequeless.ontology.schema.spi.SchemaSource;
@@ -54,6 +56,7 @@ class DefaultMetaModelServiceTest {
     private static final String PROJECT_IRI = "https://sequeless.org/vocab/sq#Project";
     private static final String TOTAL_IRI = "https://sequeless.org/vocab/sq#total";
     private static final String PROJECT_REF_IRI = "https://sequeless.org/vocab/sq#project";
+    private static final String PARENT_IRI = "https://sequeless.org/vocab/sq#parent";
 
     private static final TypeDefinition TASK =
             new TypeDefinition(TASK_IRI, "Task", List.of(), List.of(), DisplayHints.none(), false);
@@ -194,6 +197,101 @@ class DefaultMetaModelServiceTest {
                         .behaviour(SCOPE))
                 .satisfies(exception -> assertThat(exception.decision()).isEqualTo(denial));
         assertThat(ontology.behaviourCalls).isZero();
+    }
+
+    // --- browsableSchema ---
+
+    @Test
+    void browsableSchemaKeepsOnlyTheTypesThePortPermitsToBrowse() {
+        Schema result = service(new FakeOntology(SCHEMA, BEHAVIOUR), browseOnly(TASK_IRI))
+                .browsableSchema(SCOPE);
+
+        assertThat(result.types()).containsExactly(TASK);
+    }
+
+    @Test
+    void browsableSchemaConsultsPortWithBrowseForEveryTypeAfterEverything() {
+        List<String> browsed = new ArrayList<>();
+        AuthorizationPort authorizationPort = (scope, operation, resource) -> {
+            if (operation == Operation.BROWSE) {
+                browsed.add(resource);
+            }
+            return AccessDecision.permit("ok");
+        };
+
+        service(new FakeOntology(SCHEMA, BEHAVIOUR), authorizationPort).browsableSchema(SCOPE);
+
+        assertThat(browsed).containsExactly(AuthorizationPort.EVERYTHING, TASK_IRI, PROJECT_IRI);
+    }
+
+    @Test
+    void browsableSchemaIsUnchangedWhenEveryTypeIsBrowsable() {
+        Schema result =
+                service(new FakeOntology(SCHEMA, BEHAVIOUR), permitAll()).browsableSchema(SCOPE);
+
+        assertThat(result).isEqualTo(SCHEMA);
+    }
+
+    @Test
+    void browsableSchemaDropsEveryReferenceToAHiddenType() {
+        RelationshipDefinition parent = new RelationshipDefinition(
+                PARENT_IRI,
+                "Parent",
+                Cardinality.optional(),
+                false,
+                false,
+                false,
+                false,
+                false,
+                DisplayHints.none(),
+                PROJECT_IRI,
+                Optional.empty(),
+                false);
+        TypeDefinition task =
+                new TypeDefinition(TASK_IRI, "Task", List.of(PROJECT_IRI), List.of(parent), DisplayHints.none(), false);
+        Schema schema = new Schema(
+                new OntologyVersion(1),
+                "https://sequeless.org/vocab/sq",
+                Optional.empty(),
+                Map.of(),
+                List.of(task, PROJECT));
+
+        Schema result = service(new FakeOntology(schema, BEHAVIOUR), browseOnly(TASK_IRI))
+                .browsableSchema(SCOPE);
+
+        assertThat(result.types())
+                .containsExactly(
+                        new TypeDefinition(TASK_IRI, "Task", List.of(), List.of(), DisplayHints.none(), false));
+    }
+
+    @Test
+    void browsableSchemaThrowsWithPortsOwnDecisionWhenBrowseOnEverythingIsDenied() {
+        FakeOntology ontology = new FakeOntology(SCHEMA, BEHAVIOUR);
+        AccessDecision denial = AccessDecision.deny("no access");
+
+        assertThatExceptionOfType(AuthorizationException.class)
+                .isThrownBy(() -> service(ontology, (scope, operation, resource) -> denial)
+                        .browsableSchema(SCOPE))
+                .satisfies(exception -> assertThat(exception.decision()).isEqualTo(denial));
+    }
+
+    @Test
+    void browsableSchemaPropagatesAFailureOfThePort() {
+        AuthorizationPort failing = (scope, operation, resource) -> {
+            throw new IllegalStateException("the port is down");
+        };
+
+        assertThatIllegalStateException()
+                .isThrownBy(() ->
+                        service(new FakeOntology(SCHEMA, BEHAVIOUR), failing).browsableSchema(SCOPE));
+    }
+
+    /** Permits BROWSE on the schema and on {@code visibleType}, and denies it on every other type. */
+    private static AuthorizationPort browseOnly(String visibleType) {
+        return (scope, operation, resource) -> operation == Operation.BROWSE
+                        && (resource.equals(AuthorizationPort.EVERYTHING) || resource.equals(visibleType))
+                ? AccessDecision.permit("ok")
+                : AccessDecision.deny("nope");
     }
 
     // --- describeType ---

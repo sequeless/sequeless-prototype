@@ -10,18 +10,18 @@ import org.sequeless.app.rest.hydra.EntryPointLinks.Status;
 import org.sequeless.ontology.schema.api.AttributeDefinition;
 import org.sequeless.ontology.schema.api.PropertyDefinition;
 import org.sequeless.ontology.schema.api.RelationshipDefinition;
-import org.sequeless.ontology.schema.api.Schema;
 import org.sequeless.ontology.schema.api.TypeDefinition;
 
 /**
- * Maps the released {@link Schema} and the operation links onto the two Hydra discovery documents,
+ * Maps the browsable types and the operation links onto the two Hydra discovery documents,
  * as plain maps in the JSON-LD shape that the controller serialises. Pure: no Spring, Jackson or Jena
  * types.
  *
- * <p>The operation links are passed as an {@link Optional}. {@link Optional#empty()} is the fallback
- * used when the metamodel cannot supply the state machines: the documents then carry no operations
- * (no {@code api:name}, no {@code api:EntryPoint}, no request classes). {@link Optional#of} with an
- * empty list is the normal document with zero operations.
+ * <p>The operation links are passed as an {@link Optional}. {@link Optional#empty()} is the static document:
+ * it carries no operations (no {@code api:name}, no {@code api:EntryPoint}, no request classes) and no type
+ * classes, whatever types are passed with it. The controller uses it when the caller may browse no type, and
+ * when the metamodel cannot be read. {@link Optional#of} with an empty list is the normal document with zero
+ * operations.
  *
  * <p>Each call builds fresh maps, so a caller may not share or mutate one document's state through
  * another's.
@@ -36,22 +36,23 @@ final class ApiDocumentationMapper {
     private ApiDocumentationMapper() {}
 
     /**
-     * @param schema the schema whose types become the {@code hydra:supportedClass} entries, in
-     *     {@link Schema#types()} order; must not be {@code null}
+     * @param types the types whose classes become the {@code hydra:supportedClass} entries, in the order given; the
+     *     caller passes only the types the reader may browse; must not be {@code null}
      * @param docPath the {@code @id} of the ApiDocumentation document
      * @param entryPath the {@code hydra:entrypoint} the document links to
-     * @param operations the operation links, or {@link Optional#empty()} for the static fallback
+     * @param operations the operation links, or {@link Optional#empty()} for the static document, which has no type
+     *     classes whatever {@code types} holds
      * @return the ApiDocumentation document, keys in the order the discovery contract defines
      */
     static Map<String, Object> apiDocumentation(
-            Schema schema, String docPath, String entryPath, Optional<List<OperationLink>> operations) {
+            List<TypeDefinition> types, String docPath, String entryPath, Optional<List<OperationLink>> operations) {
         Map<String, Object> document = new LinkedHashMap<>();
         document.put("@context", context());
         document.put("@id", docPath);
         document.put("@type", "hydra:ApiDocumentation");
         document.put("hydra:title", TITLE);
         document.put("hydra:entrypoint", reference(entryPath));
-        document.put("hydra:supportedClass", supportedClasses(schema, operations));
+        document.put("hydra:supportedClass", supportedClasses(types, operations));
         return document;
     }
 
@@ -85,17 +86,17 @@ final class ApiDocumentationMapper {
         return context;
     }
 
-    private static List<Map<String, Object>> supportedClasses(Schema schema, Optional<List<OperationLink>> operations) {
-        boolean named = operations.isPresent();
-        List<Map<String, Object>> classes = new ArrayList<>();
-        for (TypeDefinition type : schema.types()) {
-            classes.add(toClass(type, named));
-        }
+    private static List<Map<String, Object>> supportedClasses(
+            List<TypeDefinition> types, Optional<List<OperationLink>> operations) {
         if (operations.isEmpty()) {
-            return classes;
+            return List.of();
+        }
+        List<Map<String, Object>> classes = new ArrayList<>();
+        for (TypeDefinition type : types) {
+            classes.add(toClass(type));
         }
         classes.add(entryPointClass(operations.get()));
-        for (TypeDefinition type : schema.types()) {
+        for (TypeDefinition type : types) {
             String name = EntryPointLinks.localName(type.iri());
             if (!EntryPointLinks.isWireName(name)) {
                 continue;
@@ -110,7 +111,7 @@ final class ApiDocumentationMapper {
         return classes;
     }
 
-    private static Map<String, Object> toClass(TypeDefinition type, boolean named) {
+    private static Map<String, Object> toClass(TypeDefinition type) {
         Map<String, Object> cls = new LinkedHashMap<>();
         cls.put("@id", type.iri());
         cls.put("@type", "hydra:Class");
@@ -125,12 +126,12 @@ final class ApiDocumentationMapper {
         cls.put(
                 "hydra:supportedProperty",
                 type.properties().stream()
-                        .map(property -> toSupportedProperty(property, named))
+                        .map(ApiDocumentationMapper::toSupportedProperty)
                         .toList());
         return cls;
     }
 
-    private static Map<String, Object> toSupportedProperty(PropertyDefinition property, boolean named) {
+    private static Map<String, Object> toSupportedProperty(PropertyDefinition property) {
         Map<String, Object> supported = new LinkedHashMap<>();
         supported.put("@type", "hydra:SupportedProperty");
         supported.put("hydra:title", property.label());
@@ -140,7 +141,7 @@ final class ApiDocumentationMapper {
         }
         supported.put("hydra:writable", !property.readOnly());
         String name = EntryPointLinks.localName(property.iri());
-        if (named && EntryPointLinks.isWireName(name)) {
+        if (EntryPointLinks.isWireName(name)) {
             supported.put("api:name", name);
         }
         return supported;
@@ -249,7 +250,7 @@ final class ApiDocumentationMapper {
      * single-valued when {@code Cardinality.maxIsExactlyOne()} holds, the same test the query code uses.
      */
     private static Map<String, Object> requestProperty(PropertyDefinition property) {
-        Map<String, Object> supported = toSupportedProperty(property, true);
+        Map<String, Object> supported = toSupportedProperty(property);
         supported.put("hydra:readable", false);
         supported.put("api:multiple", !property.cardinality().maxIsExactlyOne());
         return supported;
