@@ -79,6 +79,7 @@ public final class EntryPointLinks {
 
     private static final Pattern WIRE_NAME = Pattern.compile("^[A-Za-z][A-Za-z0-9_.-]*$");
     private static final String FIRE_REQUEST = "api:FireRequest";
+    private static final String SEND_THE_VERSION = "Send the version you read.";
     private static final String COLLECTION = "hydra:Collection";
     private static final String EXPAND_COMMENT = "Optional. Expand the listed relations.";
 
@@ -260,7 +261,7 @@ public final class EntryPointLinks {
                 "PUT",
                 new IriTemplate(iris.iri(path + "/{id}"), List.of(id)),
                 "Edit a " + typeName,
-                "Edit the " + typeName + ". Replaces all of its properties. Send the version you read.",
+                "Edit the " + typeName + ". Replaces all of its properties. " + SEND_THE_VERSION,
                 "api:" + typeName + ".EditRequest",
                 typeIri));
         links.add(operation(
@@ -294,17 +295,29 @@ public final class EntryPointLinks {
                         iris.iri("/objects/" + typeName + "/{id}/transitions/" + transition.name()),
                         List.of(new IriTemplate.Variable("id", true, "The id of the " + typeName + "."))),
                 "Fire " + label + " on a " + typeName,
-                "Fire " + label + " on the " + typeName + "." + outboundSentence(actions) + guardSentence(transition),
+                "Fire " + label + " on the " + typeName + "." + outboundSentence(actions) + guardSentence(transition)
+                        + " " + SEND_THE_VERSION,
                 FIRE_REQUEST,
                 type.iri());
     }
 
+    /**
+     * The guard message as a sentence. A message whose author left no final stop gets one, so the sentence after it
+     * reads on.
+     *
+     * @param transition the transition whose guard message, if any, is named
+     * @return the sentence with a leading space, or the empty string
+     */
     private static String guardSentence(Transition transition) {
         return transition
                 .guardMessage()
                 .filter(message -> !message.isBlank())
-                .map(message -> " " + message)
+                .map(message -> " " + withFinalStop(message.strip()))
                 .orElse("");
+    }
+
+    private static String withFinalStop(String sentence) {
+        return sentence.endsWith(".") || sentence.endsWith("!") || sentence.endsWith("?") ? sentence : sentence + ".";
     }
 
     /**
