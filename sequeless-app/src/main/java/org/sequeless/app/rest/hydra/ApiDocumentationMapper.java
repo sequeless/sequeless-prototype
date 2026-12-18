@@ -29,7 +29,7 @@ import org.sequeless.ontology.schema.api.TypeDefinition;
 final class ApiDocumentationMapper {
 
     private static final String TITLE = "Sequeless API";
-    private static final String API_NS = "https://sequeless.dev/ns/api#";
+    private static final String API_NS = "https://sequeless.org/ns/api#";
     private static final String API_ENTRY_POINT = "api:EntryPoint";
     private static final String FIRE_REQUEST = "api:FireRequest";
 
