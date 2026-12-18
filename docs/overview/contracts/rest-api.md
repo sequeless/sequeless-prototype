@@ -532,13 +532,13 @@ The starter is declared at `sequeless-app/pom.xml:188-191`. Its version comes fr
 
 ## Discovery documents
 
-The discovery routes are `/api/entrypoint` and `/api/doc` when the base path is `/api`, which is the default of `sequeless.api.base-path`. Further: see docs/configuration.md for the base path property. `DiscoveryController` serves both routes (`DiscoveryController.entryPoint` and `DiscoveryController.apiDocumentation`). The entry point document links to the ApiDocumentation document, which describes the types of the current schema. `ApiDocumentationMapper` builds both documents as plain maps (`sequeless-app/src/main/java/org/sequeless/app/rest/hydra/ApiDocumentationMapper.java`).
+The discovery routes are `/api/entrypoint` and `/api/doc` when the base path is `/api`, which is the default of `sequeless.api.base-path`. Further: see docs/configuration.md for the base path property. `DiscoveryController` serves both routes (`DiscoveryController.entryPoint` and `DiscoveryController.apiDocumentation`). The entry point document links to the ApiDocumentation document, which describes the types that the caller may browse. `ApiDocumentationMapper` builds both documents as plain maps (`sequeless-app/src/main/java/org/sequeless/app/rest/hydra/ApiDocumentationMapper.java`).
 
 Both routes produce `application/ld+json` first and then `application/json` (produces order, JSON-LD first).
 
-Object-level JSON-LD, Accept negotiation for object resources and `sequeless.api.base-iri` are built. See the JSON-LD and Turtle section. Every collection carries `hydra:search`, with the same template as the `T.browse` link. Still not built: `hydra:view` paging links. The operations and their links are described below.
+Object-level JSON-LD, Accept negotiation for object resources and `sequeless.api.base-iri` are built. See the JSON-LD and Turtle section. Each object collection, the browse response of a type, carries `hydra:search`, with the same template as the `T.browse` link. The Browse template includes `facets`. The type list at `/types` is not a Hydra collection and carries no `hydra:search`. Responses from the REST controllers carry the `Link` header described below. Still not built: `hydra:view` paging links, a marker that tells a client a document is degraded, and a filter that hides a write operation from a caller who may not run it. The operations and their links are described below.
 
-The keys below are the ones `ApiDocumentationMapper.java` emits. Each row names the first mapper method that emits the key. A key that the mapper emits in more than one method has one row.
+The keys below are the ones `ApiDocumentationMapper.java` emits. Each row names the first mapper method that emits the key, or the `IriTemplate` method for a template key (`IriTemplate.java`, in the `jsonld` package). A key that the mapper emits in more than one method has one row.
 
 | Key | Where it sits | Mapper method |
 |---|---|---|
@@ -548,17 +548,17 @@ The keys below are the ones `ApiDocumentationMapper.java` emits. Each row names 
 | `xsd` | `@context` prefix, both documents | `context()` |
 | `api` | `@context` prefix, both documents | `context()` |
 | `@context` | top level, both documents | `apiDocumentation` |
-| `@id` | top level, both documents; also in each supported class, in each `hydra:property` object and in each reference object | `apiDocumentation` |
-| `@type` | top level, both documents; also in each supported class, supported property and `hydra:property` object | `apiDocumentation` |
-| `hydra:title` | top level, both documents; also in each supported class and supported property | `apiDocumentation` |
+| `@id` | top level, both documents; also in each supported class, in each templated link, in each `hydra:property` object and in each reference object | `apiDocumentation` |
+| `@type` | top level, both documents; also in each supported class, supported property, `hydra:property` object, templated link, operation, status, IRI template and template mapping | `apiDocumentation` |
+| `hydra:title` | top level, both documents; also in each supported class, supported property, operation and status | `apiDocumentation` |
 | `hydra:entrypoint` | top level, ApiDocumentation document | `apiDocumentation` |
 | `hydra:supportedClass` | top level, ApiDocumentation document | `apiDocumentation` |
 | `hydra:apiDocumentation` | top level, entry point document | `entryPoint` |
 | `api:<name>` | top level, entry point document; one key per operation | `entryPoint` |
 | `hydra:supportedProperty` | inside each `hydra:supportedClass` entry | `toClass` |
 | `hydra:property` | inside each `hydra:supportedProperty` entry | `toSupportedProperty` |
-| `hydra:writable` | inside each `hydra:supportedProperty` entry | `toSupportedProperty` |
-| `api:name` | inside each `hydra:supportedProperty` entry | `toSupportedProperty` |
+| `hydra:writable` | inside each `hydra:supportedProperty` entry: `true` on every request-class property, `false` on each entry point link | `toSupportedProperty` |
+| `api:name` | inside each `hydra:supportedProperty` entry and each `hydra:Operation` | `toSupportedProperty` |
 | `api:multiple` | inside each supported property of an `api:<Type>.Properties` class | `requestProperty` |
 | `hydra:readable` | inside each supported property of the entry point and of each request class | `linkProperty` |
 | `hydra:supportedOperation` | inside each `hydra:TemplatedLink` object | `linkProperty` |
@@ -568,24 +568,24 @@ The keys below are the ones `ApiDocumentationMapper.java` emits. Each row names 
 | `hydra:returns` | inside each `hydra:Operation` with a return class | `operation` |
 | `hydra:possibleStatus` | inside each `hydra:Operation` | `operation` |
 | `hydra:statusCode` | inside each `hydra:possibleStatus` entry | `status` |
-| `hydra:template` | inside each `api:<name>` `hydra:IriTemplate` | `iriTemplate` |
-| `hydra:variableRepresentation` | inside each `api:<name>` `hydra:IriTemplate` | `iriTemplate` |
-| `hydra:mapping` | inside each `api:<name>` `hydra:IriTemplate` | `iriTemplate` |
-| `hydra:variable` | inside each `hydra:mapping` entry | `mapping` |
-| `rdfs:comment` | inside each `hydra:mapping` entry | `mapping` |
+| `hydra:template` | inside each `api:<name>` `hydra:IriTemplate` | `IriTemplate.toJsonLd` |
+| `hydra:variableRepresentation` | inside each `api:<name>` `hydra:IriTemplate` | `IriTemplate.toJsonLd` |
+| `hydra:mapping` | inside each `api:<name>` `hydra:IriTemplate` | `IriTemplate.toJsonLd` |
+| `hydra:variable` | inside each `hydra:mapping` entry | `IriTemplate.mapping` |
+| `rdfs:comment` | inside each `hydra:mapping` entry | `IriTemplate.mapping` |
 | `rdfs:range` | inside each `hydra:property` object | `attributeProperty` |
 
-Two keys are conditional, so they have no row. `rdfs:subClassOf` sits in a supported class and is emitted only when the type has at least one super type (`toClass`). `hydra:required` sits in a supported property and is emitted, with the value `true`, only when the property's minimum cardinality is above 0 (`toSupportedProperty`).
+Two keys are conditional, so they have no row. `rdfs:subClassOf` sits in a supported class and is emitted only when the type has at least one super type (`toClass`). `hydra:required` sits in a supported property and is emitted, with the value `true`, only when the property's minimum cardinality is above 0 (`toSupportedProperty`). The envelope properties of the request classes always carry `hydra:required`, with the value `true`. Each `hydra:mapping` entry carries `hydra:required` as a boolean.
 
 ### Operations on the discovery surface
 
-The entry point carries one `hydra:TemplatedLink` per operation, under the key `api:<name>`, for example `api:Project.edit`. Its value is a `hydra:IriTemplate`. The template is the base IRI when `sequeless.api.base-iri` is set, then the context path, the base path and the operation path, for example `/api/objects/Project/{id}` with no base IRI. Discovery `@id`s, links and templates follow `sequeless.api.base-iri` as object `@id`s do: relative when it is unset, absolute when it is set. Both are built by `JsonLdIris`. The ApiDocumentation describes each link as an operation under an `api:EntryPoint` class. Each operation has an `api:name`, which is also its wire key, a method, and the classes it expects and returns.
+The entry point carries one `hydra:TemplatedLink` per operation, under the key `api:<name>`, for example `api:Project.edit`. Its value is a `hydra:IriTemplate`. Each type has the operations `T.browse`, `T.read`, `T.edit` and `T.delete`, and `T.add` unless the type is abstract. Each user-action transition of its state machine has one operation, `T.fire.<transition>`. A wire name starts with a letter and holds only letters, digits, `_`, `.` and `-`. A type or a transition whose name is not a wire name gets no operation. The template starts with the base IRI when `sequeless.api.base-iri` is set, then the context path, the base path and the operation path, for example `/api/objects/Project/{id}` with no base IRI. Discovery `@id`s, links and templates follow `sequeless.api.base-iri` as object `@id`s do: relative when it is unset, absolute when it is set. Both are built by `JsonLdIris`. The ApiDocumentation describes each link as an operation under an `api:EntryPoint` class. Each operation has an `api:name`, which is also its wire key, a method, and the classes it expects and returns, where it has them. Its `hydra:possibleStatus` lists the codes of the `ObjectsController` method that serves it, with their titles. A denied call answers 403, which no operation lists (see Global errors).
 
 The `hydra:description` of a fire operation gives the transition label and, when the transition has one, its guard message. When an action of the transition calls out of the process, the description also says so and names the kind, as in "This transition has an outbound action of kind webhook." A transition with no such action has no such sentence, so a client reads the description before it fires.
 
-The request classes describe the wire envelope, not the stored object. `api:<Type>.AddRequest` and `api:<Type>.EditRequest` carry `properties`, and the edit also carries `version`. `api:<Type>.Properties` lists the properties of the type that a client may send. A read-only property, and so a derived one, is left out. Every property of a request class is marked writable and not readable. Each property of `api:<Type>.Properties` carries `api:multiple`: `true` when it takes more than one value, so the client sends a list, and `false` when it takes at most one, so the client sends a bare scalar. `api:FireRequest` carries `expectedVersion`, and every fire operation refers to it. The server also accepts an `If-Match` header in place of a body `version`; the envelope does not model it. The server accepts a fire with no body; the envelope documents `expectedVersion` as required when a body is sent.
+The request classes describe the wire envelope, not the stored object. `api:<Type>.AddRequest` exists for a type that is not abstract, and `api:<Type>.EditRequest` exists for every type. Both carry `properties`, and the edit also carries `version`. `api:<Type>.Properties` lists the properties of the type that a client may send. A read-only property, and so a derived one, is left out. Every property of a request class is marked writable and not readable. Each property of `api:<Type>.Properties` carries `api:multiple`: `true` when it takes more than one value, so the client sends a list, and `false` when it takes at most one, so the client sends a bare scalar. The server refuses the other form. `api:FireRequest` carries `expectedVersion`, and every fire operation refers to it; it is emitted even when no type has a user transition. The delete operation has no request class, because it has no body, so a version for a delete can come only in `If-Match`. The server also accepts an `If-Match` header in place of a body `version` on edit and in place of `expectedVersion` on fire; the envelope does not model it. The server accepts a fire with no body; the envelope documents `expectedVersion` as required when a body is sent. The description of the edit operation says to send the version that was read.
 
-Both documents answer 200 in every case. A type appears only for a caller with BROWSE on it. A caller who may browse no type gets the static document: the entry point with `hydra:apiDocumentation` and no links, and the ApiDocumentation with an empty `hydra:supportedClass`. A supertype or relationship that points at a type the caller may not browse is left out, so that type's IRI appears in neither document. A fault while reading the schema, the Behaviour or the BROWSE checks also gives the static document; it logs one warning per request and carries `Cache-Control: no-store`. Every other answer carries `Cache-Control: private` and `Vary: Authorization`, and no `ETag`. The Browse template includes `facets`.
+Both documents answer 200 for a caller who may browse no type and for a fault in the reads described here. A type appears only for a caller with BROWSE on it, and its operations are listed for every such caller, writes included. A caller who may browse no type gets the static document: the entry point with `hydra:apiDocumentation` and no links, and the ApiDocumentation with an empty `hydra:supportedClass`. A supertype or relationship that points at a type the caller may not browse is left out, so that type's IRI appears in neither document. A fault while reading the schema, the Behaviour, the automation read port or the BROWSE checks also gives the static document; it logs one warning per request and carries `Cache-Control: no-store`. A fault in building the operations is not caught by this fallback. Every other answer carries `Cache-Control: private` and `Vary: Authorization`, and no `ETag`.
 
 ## Link header
 
