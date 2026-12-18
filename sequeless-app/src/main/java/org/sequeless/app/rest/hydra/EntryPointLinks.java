@@ -1,10 +1,13 @@
 package org.sequeless.app.rest.hydra;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import org.sequeless.app.rest.TypeResponseMapper;
 import org.sequeless.app.rest.jsonld.IriTemplate;
 import org.sequeless.app.rest.jsonld.JsonLdIris;
@@ -23,9 +26,13 @@ import org.sequeless.ontology.schema.api.TypeDefinition;
 
 /**
  * The operation links that the entry point lists. For each type of the schema it gives one link per
- * operation the type supports (browse, read, add, edit, delete) and one fire link per user-fireable
- * transition of its state machine. A fire link's description says when its transition has an outbound
- * action, which is a call out of the process, and names the kind of that action.
+ * operation the type supports (browse, read, add, edit, delete) and one fire link per name of a
+ * user-fireable transition of its state machine. A fire link's description says when its transition has
+ * an outbound action, which is a call out of the process, and names the kind of that action.
+ *
+ * <p>A state machine may give one name to several transitions, each from its own state. The fire route
+ * takes the name alone, so they share one link: its label is the first transition's, and its
+ * description names the outbound kinds and the guard messages of all of them, each once.
  *
  * <p>The class is pure: the schema and the state machines come in as arguments, and no framework
  * type is used. The names, titles, descriptions and status codes are fixed by the Hydra operations
@@ -164,7 +171,7 @@ public final class EntryPointLinks {
      * @param iris the IRI builder of the API, which gives every template its IRI: the base IRI when it is set,
      *     otherwise the context path and the API base path, for example {@code /api}
      * @return the links: per type, browse, read, add (not for an abstract type), edit, delete, and
-     *     then one fire link per user-fireable transition
+     *     then one fire link per name of a user-fireable transition, in the order the names first appear
      */
     public static List<OperationLink> links(
             Schema schema,
@@ -180,8 +187,8 @@ public final class EntryPointLinks {
             addTypeOperations(links, type, typeName, iris);
             for (StateMachineDefinition machine :
                     stateMachineOf.apply(type.iri()).stream().toList()) {
-                for (Transition transition : userTransitions(machine)) {
-                    links.add(fire(type, typeName, machine, transition, automation, iris));
+                for (List<Transition> sameName : userTransitionsByName(machine)) {
+                    links.add(fire(type, typeName, machine, sameName, automation, iris));
                 }
             }
         }
@@ -209,11 +216,15 @@ public final class EntryPointLinks {
         return name != null && WIRE_NAME.matcher(name).matches();
     }
 
-    private static List<Transition> userTransitions(StateMachineDefinition machine) {
-        return machine.transitions().stream()
+    /** The user-fireable transitions with a wire name, grouped by name in the order the names first appear. */
+    private static List<List<Transition>> userTransitionsByName(StateMachineDefinition machine) {
+        Map<String, List<Transition>> byName = new LinkedHashMap<>();
+        machine.transitions().stream()
                 .filter(transition -> transition.trigger().kind() == TriggerKind.USER_ACTION)
                 .filter(transition -> isWireName(transition.name()))
-                .toList();
+                .forEach(transition -> byName.computeIfAbsent(transition.name(), name -> new ArrayList<>())
+                        .add(transition));
+        return List.copyOf(byName.values());
     }
 
     private static void addTypeOperations(
@@ -280,12 +291,15 @@ public final class EntryPointLinks {
             TypeDefinition type,
             String typeName,
             StateMachineDefinition machine,
-            Transition transition,
+            List<Transition> sameName,
             Automation automation,
             JsonLdIris iris) {
+        Transition transition = sameName.getFirst();
         String label = TypeResponseMapper.transitionLabel(transition);
-        List<Action> actions =
-                automation.actions(new TransitionRef(machine.iri(), transition.fromStateIri(), transition.name()));
+        List<Action> actions = sameName.stream()
+                .flatMap(each ->
+                        automation.actions(new TransitionRef(machine.iri(), each.fromStateIri(), each.name())).stream())
+                .toList();
         return operation(
                 typeName + ".fire." + transition.name(),
                 typeName,
@@ -295,25 +309,27 @@ public final class EntryPointLinks {
                         iris.iri("/objects/" + typeName + "/{id}/transitions/" + transition.name()),
                         List.of(new IriTemplate.Variable("id", true, "The id of the " + typeName + "."))),
                 "Fire " + label + " on a " + typeName,
-                "Fire " + label + " on the " + typeName + "." + outboundSentence(actions) + guardSentence(transition)
+                "Fire " + label + " on the " + typeName + "." + outboundSentence(actions) + guardSentences(sameName)
                         + " " + SEND_THE_VERSION,
                 FIRE_REQUEST,
                 type.iri());
     }
 
     /**
-     * The guard message as a sentence. A message whose author left no final stop gets one, so the sentence after it
-     * reads on.
+     * The guard messages as sentences, each distinct message once, in transition order. A message whose author left
+     * no final stop gets one, so the sentence after it reads on.
      *
-     * @param transition the transition whose guard message, if any, is named
-     * @return the sentence with a leading space, or the empty string
+     * @param sameName the transitions of one name whose guard messages, if any, are named
+     * @return the sentences, each with a leading space, or the empty string
      */
-    private static String guardSentence(Transition transition) {
-        return transition
-                .guardMessage()
+    private static String guardSentences(List<Transition> sameName) {
+        return sameName.stream()
+                .map(Transition::guardMessage)
+                .flatMap(Optional::stream)
                 .filter(message -> !message.isBlank())
                 .map(message -> " " + withFinalStop(message.strip()))
-                .orElse("");
+                .distinct()
+                .collect(Collectors.joining());
     }
 
     private static String withFinalStop(String sentence) {
