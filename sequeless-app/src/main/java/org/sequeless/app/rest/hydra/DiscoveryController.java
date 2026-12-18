@@ -143,7 +143,7 @@ public class DiscoveryController {
                 return Discovery.STATIC;
             }
             behaviour = metaModelService.behaviour(scope);
-            automation = automationSource.automation(TenantId.DEFAULT);
+            automation = automationSource.automation(scope.tenantId());
         } catch (AuthorizationException denied) {
             // The port said no. The caller has no BROWSE here, which is an answer, not a fault.
             return Discovery.STATIC;
