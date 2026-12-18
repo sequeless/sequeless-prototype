@@ -17,6 +17,13 @@ import org.sequeless.app.rest.hydra.EntryPointLinks.Verb;
 import org.sequeless.app.rest.jsonld.IriTemplate;
 import org.sequeless.app.rest.jsonld.JsonLdDecorator;
 import org.sequeless.app.rest.jsonld.JsonLdIris;
+import org.sequeless.ontology.automation.api.Action;
+import org.sequeless.ontology.automation.api.Automation;
+import org.sequeless.ontology.automation.api.CreateObjectAction;
+import org.sequeless.ontology.automation.api.LogAction;
+import org.sequeless.ontology.automation.api.SetPropertyAction;
+import org.sequeless.ontology.automation.api.TransitionRef;
+import org.sequeless.ontology.automation.api.WebhookAction;
 import org.sequeless.ontology.behaviour.api.State;
 import org.sequeless.ontology.behaviour.api.StateMachineDefinition;
 import org.sequeless.ontology.behaviour.api.TimerTrigger;
@@ -189,6 +196,54 @@ class EntryPointLinksTest {
     }
 
     @Test
+    void transitionWithAWebhookSaysSoInItsFireDescription() {
+        Transition activate = transition(
+                "activate",
+                USER_ACTION,
+                Optional.of("Project must have an owner before it can be activated"),
+                Optional.empty());
+        Automation automation = automationWith(
+                PROJECT_IRI, activate, new WebhookAction("https://example.org/hook", "POST", Optional.empty()));
+
+        List<OperationLink> links =
+                linksOf(schema(type(PROJECT_IRI, false)), API, machineWith(PROJECT_IRI, activate), automation);
+
+        assertThat(named(links, "Project.fire.activate").description())
+                .isEqualTo("Fire " + TypeResponseMapper.transitionLabel(activate) + " on the Project."
+                        + " This transition has an outbound action of kind webhook."
+                        + " Project must have an owner before it can be activated");
+    }
+
+    @Test
+    void actionsThatStayInsideTheApplicationAddNoOutboundSentence() {
+        Transition hold = hold();
+        Automation automation = automationWith(
+                PROJECT_IRI,
+                hold,
+                new LogAction("held"),
+                new CreateObjectAction(PROJECT_IRI, List.of()),
+                new SetPropertyAction(NS + "#title", Optional.empty(), Optional.of("'held'")));
+
+        List<OperationLink> links =
+                linksOf(schema(type(PROJECT_IRI, false)), API, machineWith(PROJECT_IRI, hold), automation);
+
+        assertThat(named(links, "Project.fire.hold").description())
+                .isEqualTo("Fire " + TypeResponseMapper.transitionLabel(hold) + " on the Project.");
+    }
+
+    @Test
+    void severalWebhooksNameTheirKindOnce() {
+        Transition hold = hold();
+        WebhookAction hook = new WebhookAction("https://example.org/hook", "POST", Optional.empty());
+        Automation automation = automationWith(PROJECT_IRI, hold, hook, new LogAction("held"), hook);
+
+        List<OperationLink> links =
+                linksOf(schema(type(PROJECT_IRI, false)), API, machineWith(PROJECT_IRI, hold), automation);
+
+        assertThat(named(links, "Project.fire.hold").description()).containsOnlyOnce("of kind webhook.");
+    }
+
+    @Test
     void abstractTypeHasNoAdd() {
         List<OperationLink> links = linksOf(schema(type(PROJECT_IRI, true)), API, Map.of());
 
@@ -325,7 +380,19 @@ class EntryPointLinksTest {
 
     private static List<OperationLink> linksOf(
             Schema schema, JsonLdIris iris, Map<String, StateMachineDefinition> machines) {
-        return EntryPointLinks.links(schema, machineIri -> Optional.ofNullable(machines.get(machineIri)), iris);
+        return linksOf(schema, iris, machines, new Automation(schema.ontologyVersion(), Map.of()));
+    }
+
+    private static List<OperationLink> linksOf(
+            Schema schema, JsonLdIris iris, Map<String, StateMachineDefinition> machines, Automation automation) {
+        return EntryPointLinks.links(
+                schema, machineIri -> Optional.ofNullable(machines.get(machineIri)), automation, iris);
+    }
+
+    /** The Side effects of one transition of the type's state machine, keyed as the automation keys them. */
+    private static Automation automationWith(String typeIri, Transition transition, Action... actions) {
+        TransitionRef ref = new TransitionRef(typeIri + "#machine", transition.fromStateIri(), transition.name());
+        return new Automation(new OntologyVersion(1), Map.of(ref, List.of(actions)));
     }
 
     private static List<String> names(List<OperationLink> links) {
