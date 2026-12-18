@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.sequeless.app.rest.hydra.EntryPointLinks.OperationLink;
 import org.sequeless.app.rest.jsonld.IriTemplate;
 import org.sequeless.app.rest.jsonld.JsonLdIris;
+import org.sequeless.ontology.automation.api.Automation;
 import org.sequeless.ontology.schema.api.AttributeDefinition;
 import org.sequeless.ontology.schema.api.Cardinality;
 import org.sequeless.ontology.schema.api.Datatype;
@@ -414,7 +415,11 @@ class ApiDocumentationMapperTest {
     }
 
     private static List<OperationLink> links() {
-        return EntryPointLinks.links(SCHEMA, id -> Optional.empty(), new JsonLdIris("", "", "/api"));
+        return EntryPointLinks.links(
+                SCHEMA,
+                id -> Optional.empty(),
+                new Automation(SCHEMA.ontologyVersion(), Map.of()),
+                new JsonLdIris("", "", "/api"));
     }
 
     private static Map<String, Object> document() {
