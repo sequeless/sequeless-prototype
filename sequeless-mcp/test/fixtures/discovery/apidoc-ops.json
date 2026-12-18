@@ -1,0 +1,201 @@
+{
+  "@context": {
+    "hydra": "http://www.w3.org/ns/hydra/core#",
+    "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+    "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+    "api": "https://sequeless.org/ns/api#",
+    "ref": "https://sequeless.org/ns/ref#"
+  },
+  "@type": "hydra:ApiDocumentation",
+  "hydra:title": "Sequeless API",
+  "hydra:entrypoint": {"@id": "/api/entrypoint"},
+  "hydra:supportedClass": [
+    {
+      "@id": "ref:Project",
+      "@type": "hydra:Class",
+      "hydra:title": "Project",
+      "hydra:supportedProperty": [
+        {
+          "@type": "hydra:SupportedProperty",
+          "api:name": "name",
+          "hydra:title": "Name",
+          "hydra:writable": true,
+          "hydra:property": {"@id": "ref:name", "@type": "rdf:Property", "rdfs:range": {"@id": "xsd:string"}}
+        },
+        {
+          "@type": "hydra:SupportedProperty",
+          "api:name": "budget",
+          "hydra:title": "Budget",
+          "hydra:writable": true,
+          "hydra:property": {"@id": "ref:budget", "@type": "rdf:Property", "rdfs:range": {"@id": "xsd:decimal"}}
+        },
+        {
+          "@type": "hydra:SupportedProperty",
+          "api:name": "owner",
+          "hydra:title": "Owner",
+          "hydra:writable": true,
+          "hydra:property": {"@id": "ref:owner", "@type": "hydra:Link", "rdfs:range": {"@id": "ref:User"}}
+        }
+      ]
+    },
+    {
+      "@id": "api:EntryPoint",
+      "@type": "hydra:Class",
+      "hydra:title": "Sequeless API entry point",
+      "hydra:supportedProperty": [
+        {
+          "@type": "hydra:SupportedProperty",
+          "hydra:title": "Browse Project",
+          "hydra:readable": true,
+          "hydra:writable": false,
+          "hydra:property": {
+            "@id": "api:Project.browse",
+            "@type": "hydra:TemplatedLink",
+            "hydra:supportedOperation": [
+              {
+                "@type": "hydra:Operation",
+                "api:name": "Project.browse",
+                "hydra:title": "Browse Project",
+                "hydra:description": "Browse the Project.",
+                "hydra:method": "GET",
+                "hydra:returns": {"@id": "hydra:Collection"},
+                "hydra:possibleStatus": [
+                  {"@type": "hydra:Status", "hydra:statusCode": 200, "hydra:title": "The requested page"},
+                  {"@type": "hydra:Status", "hydra:statusCode": 400, "hydra:title": "An invalid filter/sort/facet property or operator"},
+                  {"@type": "hydra:Status", "hydra:statusCode": 404, "hydra:title": "No such type"}
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "@type": "hydra:SupportedProperty",
+          "hydra:title": "Read a Project",
+          "hydra:readable": true,
+          "hydra:writable": false,
+          "hydra:property": {
+            "@id": "api:Project.read",
+            "@type": "hydra:TemplatedLink",
+            "hydra:supportedOperation": [
+              {
+                "@type": "hydra:Operation",
+                "api:name": "Project.read",
+                "hydra:title": "Read a Project",
+                "hydra:description": "Read the Project.",
+                "hydra:method": "GET",
+                "hydra:returns": {"@id": "ref:Project"},
+                "hydra:possibleStatus": [
+                  {"@type": "hydra:Status", "hydra:statusCode": 200, "hydra:title": "The matching object"},
+                  {"@type": "hydra:Status", "hydra:statusCode": 404, "hydra:title": "No such type, or no such object"}
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "@type": "hydra:SupportedProperty",
+          "hydra:title": "Edit a Project",
+          "hydra:readable": true,
+          "hydra:writable": false,
+          "hydra:property": {
+            "@id": "api:Project.edit",
+            "@type": "hydra:TemplatedLink",
+            "hydra:supportedOperation": [
+              {
+                "@type": "hydra:Operation",
+                "api:name": "Project.edit",
+                "hydra:title": "Edit a Project",
+                "hydra:description": "Edit the Project. Replaces all of its properties. Send the version you read.",
+                "hydra:method": "PUT",
+                "hydra:expects": {"@id": "api:Project.EditRequest"},
+                "hydra:returns": {"@id": "ref:Project"},
+                "hydra:possibleStatus": [
+                  {"@type": "hydra:Status", "hydra:statusCode": 200, "hydra:title": "The updated object"},
+                  {"@type": "hydra:Status", "hydra:statusCode": 400, "hydra:title": "A structural/SHACL validation failure, or a body/If-Match version mismatch"},
+                  {"@type": "hydra:Status", "hydra:statusCode": 404, "hydra:title": "No such type, or no such object"},
+                  {"@type": "hydra:Status", "hydra:statusCode": 409, "hydra:title": "The stored object is not at the expected version"},
+                  {"@type": "hydra:Status", "hydra:statusCode": 428, "hydra:title": "Neither a body version nor an If-Match header was supplied"}
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "@type": "hydra:SupportedProperty",
+          "hydra:title": "Delete a Project",
+          "hydra:readable": true,
+          "hydra:writable": false,
+          "hydra:property": {
+            "@id": "api:Project.delete",
+            "@type": "hydra:TemplatedLink",
+            "hydra:supportedOperation": [
+              {
+                "@type": "hydra:Operation",
+                "api:name": "Project.delete",
+                "hydra:title": "Delete a Project",
+                "hydra:description": "Delete the Project.",
+                "hydra:method": "DELETE",
+                "hydra:possibleStatus": [
+                  {"@type": "hydra:Status", "hydra:statusCode": 204, "hydra:title": "Deleted"},
+                  {"@type": "hydra:Status", "hydra:statusCode": 404, "hydra:title": "No such type, or no such object"},
+                  {"@type": "hydra:Status", "hydra:statusCode": 409, "hydra:title": "The stored object is not at the expected version"}
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "@id": "api:Project.EditRequest",
+      "@type": "hydra:Class",
+      "hydra:title": "Project edit request",
+      "hydra:supportedProperty": [
+        {
+          "@type": "hydra:SupportedProperty",
+          "api:name": "version",
+          "hydra:title": "Version",
+          "hydra:required": true,
+          "hydra:writable": true,
+          "hydra:property": {"@id": "api:Project.EditRequest.version", "@type": "rdf:Property", "rdfs:range": {"@id": "xsd:long"}}
+        },
+        {
+          "@type": "hydra:SupportedProperty",
+          "api:name": "properties",
+          "hydra:title": "Properties",
+          "hydra:required": true,
+          "hydra:writable": true,
+          "hydra:property": {"@id": "api:Project.EditRequest.properties", "@type": "rdf:Property", "rdfs:range": {"@id": "api:Project.Properties"}}
+        }
+      ]
+    },
+    {
+      "@id": "api:Project.Properties",
+      "@type": "hydra:Class",
+      "hydra:title": "Project properties",
+      "hydra:supportedProperty": [
+        {"@type": "hydra:SupportedProperty", "api:name": "name", "api:multiple": false, "hydra:title": "Name", "hydra:writable": true,
+         "hydra:property": {"@id": "ref:name", "@type": "rdf:Property", "rdfs:range": {"@id": "xsd:string"}}},
+        {"@type": "hydra:SupportedProperty", "api:name": "budget", "hydra:title": "Budget", "hydra:writable": true,
+         "hydra:property": {"@id": "ref:budget", "@type": "rdf:Property", "rdfs:range": {"@id": "xsd:decimal"}}},
+        {"@type": "hydra:SupportedProperty", "api:name": "startDate", "hydra:title": "Start date", "hydra:writable": true,
+         "hydra:property": {"@id": "ref:startDate", "@type": "rdf:Property", "rdfs:range": {"@id": "xsd:date"}}},
+        {"@type": "hydra:SupportedProperty", "api:name": "done", "hydra:title": "Done", "hydra:writable": true,
+         "hydra:property": {"@id": "ref:done", "@type": "rdf:Property", "rdfs:range": {"@id": "xsd:boolean"}}},
+        {"@type": "hydra:SupportedProperty", "api:name": "rating", "hydra:title": "Rating", "hydra:writable": true,
+         "hydra:property": {"@id": "ref:rating", "@type": "rdf:Property", "rdfs:range": {"@id": "xsd:gYear"}}},
+        {"@type": "hydra:SupportedProperty", "api:name": "owner", "api:multiple": true, "hydra:title": "Owner", "hydra:writable": true,
+         "hydra:property": {"@id": "ref:owner", "@type": "hydra:Link", "rdfs:range": {"@id": "ref:User"}}},
+        {"@type": "hydra:SupportedProperty", "api:name": "sponsor", "hydra:title": "Sponsor", "hydra:writable": true,
+         "hydra:property": {"@id": "ref:sponsor", "@type": "hydra:Link", "rdfs:range": {"@id": "ref:Org"}}}
+      ]
+    },
+    {
+      "@id": "ref:User",
+      "@type": "hydra:Class",
+      "hydra:title": "User",
+      "hydra:supportedProperty": []
+    }
+  ]
+}

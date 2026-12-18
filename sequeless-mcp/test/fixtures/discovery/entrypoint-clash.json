@@ -1,0 +1,29 @@
+{
+  "@context": {
+    "hydra": "http://www.w3.org/ns/hydra/core#",
+    "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+    "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+    "api": "https://sequeless.org/ns/api#",
+    "ref": "https://sequeless.org/ns/ref#"
+  },
+  "@type": ["hydra:Resource", "api:EntryPoint"],
+  "hydra:title": "Sequeless API",
+  "hydra:apiDocumentation": {"@id": "/api/doc"},
+  "api:Thing.edit": {
+    "@type": "hydra:IriTemplate",
+    "hydra:template": "/api/things/{name}",
+    "hydra:variableRepresentation": "hydra:BasicRepresentation",
+    "hydra:mapping": [
+      {"@type": "hydra:IriTemplateMapping", "hydra:variable": "name", "hydra:required": true, "rdfs:comment": "The name of the Thing."}
+    ]
+  },
+  "api:Thing.read": {
+    "@type": "hydra:IriTemplate",
+    "hydra:template": "/api/things/{id}",
+    "hydra:variableRepresentation": "hydra:BasicRepresentation",
+    "hydra:mapping": [
+      {"@type": "hydra:IriTemplateMapping", "hydra:variable": "id", "hydra:required": true, "rdfs:comment": "The id of the Thing."}
+    ]
+  }
+}

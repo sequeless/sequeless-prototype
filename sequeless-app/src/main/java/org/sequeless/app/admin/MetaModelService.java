@@ -51,6 +51,21 @@ public interface MetaModelService {
     Behaviour behaviour(Scope scope);
 
     /**
+     * Returns the current schema with the types the caller may not browse left out, for the discovery documents.
+     *
+     * <p>Authorizes {@link org.sequeless.store.api.Operation#BROWSE} against {@link
+     * AuthorizationPort#EVERYTHING} through {@link #schema}, then against the IRI of each type. A type that the port
+     * denies is removed, and so is each supertype and relationship that points at a removed type, so the IRI of a
+     * hidden type appears nowhere in the result. The port is consulted on every call, never answered from cache.
+     *
+     * @param scope the tenant and principal the request is made on behalf of; must not be {@code null}
+     * @return the schema restricted to the browsable types, possibly with no types at all
+     * @throws NullPointerException if {@code scope} is {@code null}
+     * @throws AuthorizationException if the authorization port denies BROWSE on {@link AuthorizationPort#EVERYTHING}
+     */
+    Schema browsableSchema(Scope scope);
+
+    /**
      * Resolves {@code nameOrIri} — a type's short name or its full IRI — against the current schema
      * and returns the type with its state machine and derived properties.
      *

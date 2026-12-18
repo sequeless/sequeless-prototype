@@ -1,0 +1,34 @@
+{
+  "@context": {
+    "hydra": "http://www.w3.org/ns/hydra/core#",
+    "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+    "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+    "api": "https://sequeless.org/ns/api#",
+    "ref": "https://sequeless.org/ns/ref#"
+  },
+  "@type": "hydra:ApiDocumentation",
+  "hydra:title": "Sequeless API",
+  "hydra:entrypoint": {"@id": "/api/entrypoint"},
+  "hydra:supportedClass": [
+    {
+      "@id": "ref:Project",
+      "@type": "hydra:Class",
+      "hydra:title": "Project",
+      "hydra:supportedProperty": [
+        {
+          "@type": "hydra:SupportedProperty",
+          "hydra:title": "Name",
+          "hydra:writable": true,
+          "hydra:property": {"@id": "ref:name", "@type": "rdf:Property", "rdfs:range": {"@id": "xsd:string"}}
+        },
+        {
+          "@type": "hydra:SupportedProperty",
+          "hydra:title": "Budget",
+          "hydra:writable": true,
+          "hydra:property": {"@id": "ref:budget", "@type": "rdf:Property", "rdfs:range": {"@id": "xsd:decimal"}}
+        }
+      ]
+    }
+  ]
+}

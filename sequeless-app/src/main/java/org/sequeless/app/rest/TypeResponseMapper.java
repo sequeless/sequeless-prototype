@@ -49,10 +49,9 @@ import org.sequeless.store.spi.Operator;
  * because both {@link TypeSummaryResponse} and {@link TypeDetailResponse} need the same
  * superTypes-to-short-names rendering.
  *
- * <p>Package-private: nothing outside {@code org.sequeless.app.rest} has a reason to map these
- * types directly.
+ * <p>Public so that the Hydra discovery code can reuse the label rule; it remains the only label rule in the app.
  */
-final class TypeResponseMapper {
+public final class TypeResponseMapper {
 
     /**
      * Operator tokens as the REST filter grammar spells them (see {@code
@@ -205,7 +204,7 @@ final class TypeResponseMapper {
      * @param transition the transition to label; must not be {@code null}
      * @return the label; never {@code null} and never blank
      */
-    static String transitionLabel(Transition transition) {
+    public static String transitionLabel(Transition transition) {
         return transition
                 .label()
                 .map(String::trim)

@@ -472,6 +472,11 @@ class ValueSuggestionsTest {
         }
 
         @Override
+        public Schema browsableSchema(Scope scope) {
+            throw new UnsupportedOperationException("not used by these tests");
+        }
+
+        @Override
         public Behaviour behaviour(Scope scope) {
             throw new UnsupportedOperationException("not used by these tests");
         }

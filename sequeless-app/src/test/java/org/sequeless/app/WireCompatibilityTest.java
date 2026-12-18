@@ -68,7 +68,16 @@ class WireCompatibilityTest extends PostgresTestcontainersSupport {
 
         assertThat(keysOf(parse(json)))
                 .containsExactlyInAnyOrder(
-                        "@context", "@id", "@type", "items", "page", "size", "totalItems", "totalPages", "facets");
+                        "@context",
+                        "@id",
+                        "@type",
+                        "items",
+                        "page",
+                        "size",
+                        "totalItems",
+                        "totalPages",
+                        "facets",
+                        "hydra:search");
     }
 
     @Test

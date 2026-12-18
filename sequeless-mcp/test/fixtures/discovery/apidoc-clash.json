@@ -1,0 +1,101 @@
+{
+  "@context": {
+    "hydra": "http://www.w3.org/ns/hydra/core#",
+    "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+    "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+    "api": "https://sequeless.org/ns/api#",
+    "ref": "https://sequeless.org/ns/ref#"
+  },
+  "@type": "hydra:ApiDocumentation",
+  "hydra:title": "Sequeless API",
+  "hydra:entrypoint": {"@id": "/api/entrypoint"},
+  "hydra:supportedClass": [
+    {
+      "@id": "api:EntryPoint",
+      "@type": "hydra:Class",
+      "hydra:title": "Sequeless API entry point",
+      "hydra:supportedProperty": [
+        {
+          "@type": "hydra:SupportedProperty",
+          "hydra:title": "Edit a Thing",
+          "hydra:readable": true,
+          "hydra:writable": false,
+          "hydra:property": {
+            "@id": "api:Thing.edit",
+            "@type": "hydra:TemplatedLink",
+            "hydra:supportedOperation": [
+              {
+                "@type": "hydra:Operation",
+                "api:name": "Thing.edit",
+                "hydra:title": "Edit a Thing",
+                "hydra:description": "Edit the Thing.",
+                "hydra:method": "PUT",
+                "hydra:expects": {"@id": "api:Thing.EditRequest"},
+                "hydra:returns": {"@id": "ref:Thing"},
+                "hydra:possibleStatus": [
+                  {"@type": "hydra:Status", "hydra:statusCode": 200, "hydra:title": "The updated object"}
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "@type": "hydra:SupportedProperty",
+          "hydra:title": "Read a Thing",
+          "hydra:readable": true,
+          "hydra:writable": false,
+          "hydra:property": {
+            "@id": "api:Thing.read",
+            "@type": "hydra:TemplatedLink",
+            "hydra:supportedOperation": [
+              {
+                "@type": "hydra:Operation",
+                "api:name": "Thing.read",
+                "hydra:title": "Read a Thing",
+                "hydra:description": "Read the Thing.",
+                "hydra:method": "GET",
+                "hydra:possibleStatus": [
+                  {"@type": "hydra:Status", "hydra:statusCode": 200, "hydra:title": "The matching object"}
+                ]
+              },
+              {
+                "@type": "hydra:Operation",
+                "api:name": "Thing.read",
+                "hydra:title": "Read a Thing",
+                "hydra:description": "Read the Thing again.",
+                "hydra:method": "GET",
+                "hydra:possibleStatus": [
+                  {"@type": "hydra:Status", "hydra:statusCode": 200, "hydra:title": "The matching object"}
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "@id": "api:Thing.EditRequest",
+      "@type": "hydra:Class",
+      "hydra:title": "Thing edit request",
+      "hydra:supportedProperty": [
+        {
+          "@type": "hydra:SupportedProperty",
+          "api:name": "version",
+          "hydra:title": "Version",
+          "hydra:required": true,
+          "hydra:writable": true,
+          "hydra:property": {"@id": "api:Thing.EditRequest.version", "@type": "rdf:Property", "rdfs:range": {"@id": "xsd:long"}}
+        },
+        {
+          "@type": "hydra:SupportedProperty",
+          "api:name": "name",
+          "hydra:title": "Name",
+          "hydra:required": true,
+          "hydra:writable": true,
+          "hydra:property": {"@id": "ref:name", "@type": "rdf:Property", "rdfs:range": {"@id": "xsd:string"}}
+        }
+      ]
+    }
+  ]
+}

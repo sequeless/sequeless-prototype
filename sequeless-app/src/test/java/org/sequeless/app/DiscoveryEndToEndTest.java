@@ -5,7 +5,9 @@ import static org.springframework.boot.test.context.SpringBootTest.WebEnvironmen
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -49,22 +51,38 @@ class DiscoveryEndToEndTest extends PostgresTestcontainersSupport {
     }
 
     @Test
-    void apiDocumentationListsExactlyFiveSupportedClasses() throws Exception {
-        JsonNode classes = fetchJson(DOC_PATH).get("hydra:supportedClass");
+    void apiDocumentationListsEveryReferenceClass() throws Exception {
+        Set<String> ids = supportedClassIds(fetchJson(DOC_PATH));
 
-        assertThat(classes).hasSize(5);
+        assertThat(ids).contains(REF + "Deliverable", REF + "Person", REF + "Project", REF + "Task", REF + "WorkItem");
     }
 
     @Test
-    void supportedClassIdsAreTheFiveReferenceClasses() throws Exception {
+    void supportedClassIdsIncludeEntryPointFireRequestAndTheRequestClassesOfAddableTypes() throws Exception {
+        JsonNode entry = fetchJson(ENTRY_PATH);
+        Set<String> ids = supportedClassIds(fetchJson(DOC_PATH));
+
+        assertThat(ids).contains("api:EntryPoint", "api:FireRequest");
+        List<String> addable = new ArrayList<>();
+        for (String type : List.of("Deliverable", "Person", "Project", "Task", "WorkItem")) {
+            if (entry.has("api:" + type + ".add")) {
+                addable.add(type);
+                assertThat(ids)
+                        .contains(
+                                "api:" + type + ".AddRequest",
+                                "api:" + type + ".EditRequest",
+                                "api:" + type + ".Properties");
+            }
+        }
+        assertThat(addable).as("reference types with an add operation").isNotEmpty();
+    }
+
+    private static Set<String> supportedClassIds(JsonNode doc) {
         Set<String> ids = new HashSet<>();
-        for (JsonNode cls : fetchJson(DOC_PATH).get("hydra:supportedClass")) {
+        for (JsonNode cls : doc.get("hydra:supportedClass")) {
             ids.add(cls.get("@id").asText());
         }
-
-        assertThat(ids)
-                .containsExactlyInAnyOrder(
-                        REF + "Deliverable", REF + "Person", REF + "Project", REF + "Task", REF + "WorkItem");
+        return ids;
     }
 
     @Test

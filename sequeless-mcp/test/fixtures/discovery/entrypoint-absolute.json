@@ -1,0 +1,22 @@
+{
+  "@context": {
+    "hydra": "http://www.w3.org/ns/hydra/core#",
+    "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+    "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+    "api": "https://sequeless.org/ns/api#",
+    "ref": "https://sequeless.org/ns/ref#"
+  },
+  "@type": ["hydra:Resource", "api:EntryPoint"],
+  "hydra:title": "Sequeless API",
+  "hydra:apiDocumentation": {"@id": "__BASE__/api/doc"},
+  "api:Project.read": {
+    "@type": "hydra:IriTemplate",
+    "hydra:template": "__BASE__/api/objects/Project/{id}{?expand}",
+    "hydra:variableRepresentation": "hydra:BasicRepresentation",
+    "hydra:mapping": [
+      {"@type": "hydra:IriTemplateMapping", "hydra:variable": "id", "hydra:required": true, "rdfs:comment": "The id of the Project."},
+      {"@type": "hydra:IriTemplateMapping", "hydra:variable": "expand", "hydra:required": false, "rdfs:comment": "Optional. Expand the listed relations."}
+    ]
+  }
+}
