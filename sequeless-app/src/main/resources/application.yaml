@@ -11,8 +11,8 @@ sequeless:
     # type context endpoint; text/turtle is then refused with 406.
     json-ld:
       enabled: true
-    # Absolute base for the @id values and the Turtle base, e.g. https://api.example.org. Unset keeps the IRIs
-    # relative and resolves the Turtle against the request URL.
+    # Absolute base for the @id values, the discovery documents, their templates and the Link header, and the Turtle
+    # base, e.g. https://api.example.org. Unset keeps the IRIs relative and resolves the Turtle against the request URL.
     # base-iri: https://api.example.org
   authz:
     adapter: permit-all
