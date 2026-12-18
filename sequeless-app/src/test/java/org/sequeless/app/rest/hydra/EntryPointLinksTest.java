@@ -280,6 +280,34 @@ class EntryPointLinksTest {
     }
 
     @Test
+    void oneNameFromTwoStatesGivesOneFireLinkThatNamesBothGuardsAndTheWebhook() {
+        Transition fromOpen =
+                transition("cancel", USER_ACTION, Optional.of("Only an owner can cancel"), Optional.empty());
+        Transition fromDone = new Transition(
+                "cancel",
+                STATE_DONE,
+                STATE_OPEN,
+                USER_ACTION,
+                Optional.empty(),
+                Optional.of("A closed project cannot be cancelled."),
+                Optional.empty());
+        TransitionRef fromDoneRef = new TransitionRef(PROJECT_IRI + "#machine", STATE_DONE, "cancel");
+        Automation automation = new Automation(
+                new OntologyVersion(1),
+                Map.of(fromDoneRef, List.of(new WebhookAction("https://example.org/hook", "POST", Optional.empty()))));
+
+        List<OperationLink> links = linksOf(
+                schema(type(PROJECT_IRI, false)), API, machineWith(PROJECT_IRI, fromOpen, fromDone), automation);
+
+        assertThat(names(links)).containsOnlyOnce("Project.fire.cancel");
+        assertThat(named(links, "Project.fire.cancel").description())
+                .isEqualTo(
+                        "Fire " + TypeResponseMapper.transitionLabel(fromOpen) + " on the Project."
+                                + " This transition has an outbound action of kind webhook."
+                                + " Only an owner can cancel. A closed project cannot be cancelled. Send the version you read.");
+    }
+
+    @Test
     void blankPrefixGivesRootRelativeTemplates() {
         List<OperationLink> links = linksOf(schema(type(PROJECT_IRI, false)), new JsonLdIris("", "", ""), Map.of());
 
