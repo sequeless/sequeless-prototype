@@ -1,15 +1,19 @@
 package org.sequeless.app.admin;
 
+import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import org.sequeless.kernel.identity.Scope;
 import org.sequeless.ontology.api.OntologyReport;
 import org.sequeless.ontology.behaviour.api.Behaviour;
 import org.sequeless.ontology.behaviour.api.DerivationRule;
 import org.sequeless.ontology.behaviour.spi.BehaviourSource;
 import org.sequeless.ontology.schema.api.PropertyDefinition;
+import org.sequeless.ontology.schema.api.RelationshipDefinition;
 import org.sequeless.ontology.schema.api.Schema;
 import org.sequeless.ontology.schema.api.TypeDefinition;
 import org.sequeless.ontology.schema.spi.SchemaSource;
@@ -76,6 +80,18 @@ public final class DefaultMetaModelService implements MetaModelService {
     }
 
     @Override
+    public Schema browsableSchema(Scope scope) {
+        Schema schema = schema(scope);
+        Set<String> hidden = new HashSet<>();
+        for (TypeDefinition type : schema.types()) {
+            if (!authorizationPort.decide(scope, Operation.BROWSE, type.iri()).allowed()) {
+                hidden.add(type.iri());
+            }
+        }
+        return withoutTypes(schema, hidden);
+    }
+
+    @Override
     public TypeDescription describeType(Scope scope, String nameOrIri) {
         Objects.requireNonNull(scope, "scope must not be null");
         Objects.requireNonNull(nameOrIri, "nameOrIri must not be null");
@@ -111,6 +127,35 @@ public final class DefaultMetaModelService implements MetaModelService {
             derivation.ifPresent(rule -> derivations.put(property.iri(), rule));
         }
         return derivations;
+    }
+
+    /**
+     * The schema without the {@code hidden} types. A kept type loses each supertype and each relationship whose
+     * target is hidden, so no reference to a hidden type survives. A schema with nothing hidden comes back unchanged.
+     */
+    private static Schema withoutTypes(Schema schema, Set<String> hidden) {
+        if (hidden.isEmpty()) {
+            return schema;
+        }
+        List<TypeDefinition> types = schema.types().stream()
+                .filter(type -> !hidden.contains(type.iri()))
+                .map(type -> withoutReferencesTo(type, hidden))
+                .toList();
+        return new Schema(
+                schema.ontologyVersion(), schema.ontologyIri(), schema.versionIri(), schema.prefixes(), types);
+    }
+
+    /** The type without its supertypes and relationships that point at a hidden type. */
+    private static TypeDefinition withoutReferencesTo(TypeDefinition type, Set<String> hidden) {
+        List<String> superTypes = type.superTypes().stream()
+                .filter(superType -> !hidden.contains(superType))
+                .toList();
+        List<PropertyDefinition> properties = type.properties().stream()
+                .filter(property -> !(property instanceof RelationshipDefinition relationship)
+                        || !hidden.contains(relationship.targetTypeIri()))
+                .toList();
+        return new TypeDefinition(
+                type.iri(), type.label(), superTypes, properties, type.displayHints(), type.isAbstract());
     }
 
     private void authorize(Scope scope, Operation operation, String resource) {
