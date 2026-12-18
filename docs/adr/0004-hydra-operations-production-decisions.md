@@ -69,7 +69,7 @@ This record revises the deviations in ADR 0002 on discovery IRIs and on `facets`
 - **403 is listed nowhere.** `hydra:possibleStatus` mirrors the `@ApiResponse` annotations, which list no 403, so a denied write is not in any operation's list. The REST contract documents the global 403.
 - **No `ETag`.** The spec allowed one when present. None is sent.
 - **The type list is not a collection.** The spec named the type collection among the collections that carry `hydra:search`. `/types` is not decorated, so it carries none.
-- **The MCP prototype does not read `api:multiple`.** At this commit the prototype in `sequeless-mcp` has no reference to the key.
+- **The MCP prototype uses absolute IRIs as given.** With `sequeless.api.base-iri` on another origin than the entry point the MCP was given, every template points at that origin. The MCP sends its token only to the entry point's origin, so those calls go without it and fail with 401, with no message that names the cause.
 
 ## Reversal
 

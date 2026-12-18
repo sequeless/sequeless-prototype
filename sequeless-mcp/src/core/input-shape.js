@@ -33,9 +33,15 @@ function knownDatatype(range, description) {
   return description ? { ...XSD_SCHEMAS[local], description } : { ...XSD_SCHEMAS[local] };
 }
 
-/** Inside a nested object a datatype or link value may be one value or an array of them (D34). */
-function wrap(scalar, nested) {
-  return nested ? { anyOf: [scalar, { type: 'array', items: scalar }] } : scalar;
+/**
+ * Inside a nested object a datatype or link value is a list when api:multiple is true and a bare
+ * scalar when it is false, as the server requires. With no api:multiple it may be either (D34).
+ */
+function wrap(scalar, nested, multiple) {
+  if (!nested) return scalar;
+  if (multiple === true) return { type: 'array', items: scalar };
+  if (multiple === false) return scalar;
+  return { anyOf: [scalar, { type: 'array', items: scalar }] };
 }
 
 /**
@@ -78,12 +84,12 @@ function propertySchema(property, nested, path) {
       return classSchema(property, path);
     case 'link': {
       const target = property.rangeTitle || localName(range);
-      return wrap({ type: 'string', description: `The id of a ${target}.` }, nested);
+      return wrap({ type: 'string', description: `The id of a ${target}.` }, nested, property.multiple);
     }
     case 'datatype': {
       const scalar = knownDatatype(range, property.title)
         ?? { description: `A value of type ${localName(range)}.` };
-      return wrap(scalar, nested);
+      return wrap(scalar, nested, property.multiple);
     }
     default: {
       const name = property.rangeTitle || localName(range);
@@ -130,12 +136,17 @@ function fail(title) {
  */
 export function splitInput(op, input) {
   const given = input ?? {};
-  const has = (key) => Object.hasOwn(given, key) && given[key] !== undefined;
+  const has = (key) => Object.hasOwn(given, key) && given[key] !== undefined && given[key] !== null;
   const variableNames = new Set(op.mappings.map((mapping) => mapping.variable));
   const variableEntries = [];
   for (const mapping of op.mappings) {
     if (has(mapping.variable)) {
-      variableEntries.push([mapping.variable, given[mapping.variable]]);
+      const value = given[mapping.variable];
+      // A URL parser removes a '.' or '..' segment, encoded or not, so the request would reach another resource.
+      if (value === '.' || value === '..') {
+        return fail(`The input ${mapping.variable} cannot be . or ..`);
+      }
+      variableEntries.push([mapping.variable, value]);
     } else if (mapping.required) {
       return fail(`The input ${mapping.variable} is required.`);
     }

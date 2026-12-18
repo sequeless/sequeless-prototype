@@ -4,8 +4,8 @@
     "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
     "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
     "xsd": "http://www.w3.org/2001/XMLSchema#",
-    "api": "https://sequeless.dev/ns/api#",
-    "ref": "https://sequeless.dev/ns/ref#"
+    "api": "https://sequeless.org/ns/api#",
+    "ref": "https://sequeless.org/ns/ref#"
   },
   "@type": "hydra:ApiDocumentation",
   "hydra:title": "Sequeless API",
@@ -175,7 +175,7 @@
       "@type": "hydra:Class",
       "hydra:title": "Project properties",
       "hydra:supportedProperty": [
-        {"@type": "hydra:SupportedProperty", "api:name": "name", "hydra:title": "Name", "hydra:writable": true,
+        {"@type": "hydra:SupportedProperty", "api:name": "name", "api:multiple": false, "hydra:title": "Name", "hydra:writable": true,
          "hydra:property": {"@id": "ref:name", "@type": "rdf:Property", "rdfs:range": {"@id": "xsd:string"}}},
         {"@type": "hydra:SupportedProperty", "api:name": "budget", "hydra:title": "Budget", "hydra:writable": true,
          "hydra:property": {"@id": "ref:budget", "@type": "rdf:Property", "rdfs:range": {"@id": "xsd:decimal"}}},
@@ -185,7 +185,7 @@
          "hydra:property": {"@id": "ref:done", "@type": "rdf:Property", "rdfs:range": {"@id": "xsd:boolean"}}},
         {"@type": "hydra:SupportedProperty", "api:name": "rating", "hydra:title": "Rating", "hydra:writable": true,
          "hydra:property": {"@id": "ref:rating", "@type": "rdf:Property", "rdfs:range": {"@id": "xsd:gYear"}}},
-        {"@type": "hydra:SupportedProperty", "api:name": "owner", "hydra:title": "Owner", "hydra:writable": true,
+        {"@type": "hydra:SupportedProperty", "api:name": "owner", "api:multiple": true, "hydra:title": "Owner", "hydra:writable": true,
          "hydra:property": {"@id": "ref:owner", "@type": "hydra:Link", "rdfs:range": {"@id": "ref:User"}}},
         {"@type": "hydra:SupportedProperty", "api:name": "sponsor", "hydra:title": "Sponsor", "hydra:writable": true,
          "hydra:property": {"@id": "ref:sponsor", "@type": "hydra:Link", "rdfs:range": {"@id": "ref:Org"}}}
