@@ -251,3 +251,32 @@ test('the input shape lists template variables before body properties', () => {
   assert.deepEqual(Object.keys(shape.properties), ['id', 'version', 'title']);
   assert.deepEqual(shape.required, ['id', 'version']);
 });
+
+test('splitInput treats a null required variable as missing', () => {
+  const thing = op({ mappings: [{ variable: 'id', description: '', required: true }] });
+  assert.deepEqual(splitInput(thing, { id: null }), { ok: false, error: { title: 'The input id is required.' } });
+});
+
+test('a nested property follows api:multiple: a list when true, a bare scalar when false', () => {
+  const details = prop({
+    name: 'details',
+    title: 'Details',
+    kind: 'class',
+    range: 'api:T.Properties',
+    rangeClass: klass('api:T.Properties', 'T properties', [
+      prop({ name: 'tags', title: 'Tags', multiple: true }),
+      prop({ name: 'owner', title: 'Owner', kind: 'link', range: `${REF}User`, rangeTitle: 'User', multiple: false }),
+    ]),
+  });
+  const schema = inputShape(op({ expects: klass('api:T.AddRequest', 'T add request', [details]) }))
+    .properties.details.properties;
+  assert.deepEqual(schema.tags, { type: 'array', items: { type: 'string', description: 'Tags' } });
+  assert.deepEqual(schema.owner, { type: 'string', description: 'The id of a User.' });
+});
+
+test('splitInput refuses . and .. as a template variable, which a URL parser would remove', () => {
+  const thing = op({ mappings: [{ variable: 'id', description: '', required: true }] });
+  for (const id of ['.', '..']) {
+    assert.deepEqual(splitInput(thing, { id }), { ok: false, error: { title: 'The input id cannot be . or ..' } });
+  }
+});

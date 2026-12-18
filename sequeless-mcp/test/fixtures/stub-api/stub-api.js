@@ -29,8 +29,9 @@ function documentsFor(mode) {
   throw new Error(`Unknown stub mode: ${mode}`);
 }
 
+/** Every answer is JSON, never HTML, so a reflected value cannot run as script in a browser. */
 function send(res, status, headers, body) {
-  res.writeHead(status, headers);
+  res.writeHead(status, { 'content-type': 'application/json', ...headers, 'x-content-type-options': 'nosniff' });
   res.end(body);
 }
 
