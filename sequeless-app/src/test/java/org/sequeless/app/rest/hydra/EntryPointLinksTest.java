@@ -162,7 +162,7 @@ class EntryPointLinksTest {
                         "Add the Project.",
                         "Edit the Project. Replaces all of its properties. Send the version you read.",
                         "Delete the Project.",
-                        "Fire " + label + " on the Project.");
+                        "Fire " + label + " on the Project. Send the version you read.");
     }
 
     @Test
@@ -192,7 +192,7 @@ class EntryPointLinksTest {
         assertThat(named(links, "Project.fire.hold").description())
                 .isEqualTo("Fire "
                         + TypeResponseMapper.transitionLabel(guarded)
-                        + " on the Project. Only an open project can be held.");
+                        + " on the Project. Only an open project can be held. Send the version you read.");
     }
 
     @Test
@@ -211,7 +211,7 @@ class EntryPointLinksTest {
         assertThat(named(links, "Project.fire.activate").description())
                 .isEqualTo("Fire " + TypeResponseMapper.transitionLabel(activate) + " on the Project."
                         + " This transition has an outbound action of kind webhook."
-                        + " Project must have an owner before it can be activated");
+                        + " Project must have an owner before it can be activated. Send the version you read.");
     }
 
     @Test
@@ -228,7 +228,8 @@ class EntryPointLinksTest {
                 linksOf(schema(type(PROJECT_IRI, false)), API, machineWith(PROJECT_IRI, hold), automation);
 
         assertThat(named(links, "Project.fire.hold").description())
-                .isEqualTo("Fire " + TypeResponseMapper.transitionLabel(hold) + " on the Project.");
+                .isEqualTo("Fire " + TypeResponseMapper.transitionLabel(hold)
+                        + " on the Project. Send the version you read.");
     }
 
     @Test

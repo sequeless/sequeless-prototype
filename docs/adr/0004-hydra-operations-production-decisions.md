@@ -25,7 +25,7 @@ We will make the following ten choices. Where the shipped code differs from the 
 
 2. **Request-class properties are `hydra:writable: true`.** Every property of `api:<Type>.AddRequest`, `api:<Type>.EditRequest`, `api:FireRequest` and `api:<Type>.Properties` is writable and not readable. A read-only property, which includes every derived one, is left out of `api:<Type>.Properties`.
 
-3. **`If-Match` is not modelled. The body form is the contract.** The server still accepts `If-Match` in place of `version` on edit and delete, and in place of `expectedVersion` on fire. Hydra Core has no term for a request header, so we will not add one. The envelope describes the body only. The edit description says "Send the version you read."; the fire and delete descriptions do not. Delete has no body, so the body form does not reach it (see Consequences).
+3. **`If-Match` is not modelled. The body form is the contract.** The server still accepts `If-Match` in place of `version` on edit and delete, and in place of `expectedVersion` on fire. Hydra Core has no term for a request header, so we will not add one. The envelope describes the body only. The edit and fire descriptions say "Send the version you read."; the delete description does not. Delete has no body, so the body form does not reach it (see Consequences).
 
 4. **The Browse template has `facets`, and every object collection carries `hydra:search`.** The Browse template is `/objects/T{?q,filter,sort,page,size,expand,facets}`. The `T.browse` link on the entry point and the `hydra:search` of each object collection come from one builder, `IriTemplate.browse`, so they cannot differ. The type list at `/types` is not a Hydra collection and carries no `hydra:search`. `hydra:view` paging stays unbuilt.
 
@@ -65,7 +65,7 @@ This record revises the deviations in ADR 0002 on discovery IRIs and on `facets`
 ### Gaps between the spec and the shipped code
 
 - **Delete has no version in the contract.** Delete has no body, so no request class describes it. The server reads an optional version only from `If-Match`, which the envelope does not model. A client that follows the document deletes without a version check, and the server accepts that. Decision 3 does not hold for delete. The spec's consequence, that a client which follows the document always sends a version, holds for edit and fire only. An owner decision is needed: model `If-Match` for delete, or give delete a body.
-- **Only the edit description asks for a version.** The fire and delete descriptions do not say "Send the version you read.".
+- **Only the edit and fire descriptions ask for a version.** The delete description does not say "Send the version you read.".
 - **403 is listed nowhere.** `hydra:possibleStatus` mirrors the `@ApiResponse` annotations, which list no 403, so a denied write is not in any operation's list. The REST contract documents the global 403.
 - **No `ETag`.** The spec allowed one when present. None is sent.
 - **The type list is not a collection.** The spec named the type collection among the collections that carry `hydra:search`. `/types` is not decorated, so it carries none.
