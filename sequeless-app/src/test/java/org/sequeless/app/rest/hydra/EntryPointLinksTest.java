@@ -14,6 +14,7 @@ import org.sequeless.app.rest.TypeResponseMapper;
 import org.sequeless.app.rest.hydra.EntryPointLinks.OperationLink;
 import org.sequeless.app.rest.hydra.EntryPointLinks.Status;
 import org.sequeless.app.rest.hydra.EntryPointLinks.Verb;
+import org.sequeless.app.rest.jsonld.JsonLdIris;
 import org.sequeless.ontology.behaviour.api.State;
 import org.sequeless.ontology.behaviour.api.StateMachineDefinition;
 import org.sequeless.ontology.behaviour.api.TimerTrigger;
@@ -30,7 +31,7 @@ class EntryPointLinksTest {
 
     private static final String NS = "https://sequeless.org/vocab/sq";
     private static final String PROJECT_IRI = NS + "#Project";
-    private static final String API = "/api";
+    private static final JsonLdIris API = new JsonLdIris("", "", "/api");
     private static final String STATE_OPEN = NS + "#open";
     private static final String STATE_DONE = NS + "#done";
     private static final TriggerSpec TIMER = new TimerTrigger(Duration.ofMinutes(5));
@@ -193,23 +194,32 @@ class EntryPointLinksTest {
 
     @Test
     void blankPrefixGivesRootRelativeTemplates() {
-        List<OperationLink> links = linksOf(schema(type(PROJECT_IRI, false)), "", Map.of());
+        List<OperationLink> links = linksOf(schema(type(PROJECT_IRI, false)), new JsonLdIris("", "", ""), Map.of());
 
         assertThat(named(links, "Project.read").template()).isEqualTo("/objects/Project/{id}{?expand}");
     }
 
     @Test
-    void contextPathPrefixIsPrependedUnchanged() {
-        List<OperationLink> links = linksOf(schema(type(PROJECT_IRI, false)), "/ctx/api", Map.of());
+    void contextPathIsPrependedToEveryTemplate() {
+        List<OperationLink> links =
+                linksOf(schema(type(PROJECT_IRI, false)), new JsonLdIris("", "/ctx", "/api"), Map.of());
 
         assertThat(named(links, "Project.edit").template()).isEqualTo("/ctx/api/objects/Project/{id}");
     }
 
     @Test
-    void absolutePrefixIsPrependedUnchanged() {
-        List<OperationLink> links = linksOf(schema(type(PROJECT_IRI, false)), "https://h.example/api", Map.of());
+    void absoluteBaseIriIsPrependedToEveryTemplate() {
+        List<OperationLink> links = linksOf(
+                schema(type(PROJECT_IRI, false)),
+                new JsonLdIris("https://h.example", "/ctx", "/api"),
+                machineWith(PROJECT_IRI, hold()));
 
-        assertThat(named(links, "Project.edit").template()).isEqualTo("https://h.example/api/objects/Project/{id}");
+        assertThat(links).allMatch(link -> link.template().startsWith("https://h.example/ctx/api/objects/Project"));
+        assertThat(named(links, "Project.browse").template())
+                .isEqualTo("https://h.example/ctx/api/objects/Project{?q,filter,sort,page,size,expand}");
+        assertThat(named(links, "Project.edit").template()).isEqualTo("https://h.example/ctx/api/objects/Project/{id}");
+        assertThat(named(links, "Project.fire.hold").template())
+                .isEqualTo("https://h.example/ctx/api/objects/Project/{id}/transitions/hold");
     }
 
     @Test
@@ -278,8 +288,8 @@ class EntryPointLinksTest {
     }
 
     private static List<OperationLink> linksOf(
-            Schema schema, String prefix, Map<String, StateMachineDefinition> machines) {
-        return EntryPointLinks.links(schema, iri -> Optional.ofNullable(machines.get(iri)), prefix);
+            Schema schema, JsonLdIris iris, Map<String, StateMachineDefinition> machines) {
+        return EntryPointLinks.links(schema, machineIri -> Optional.ofNullable(machines.get(machineIri)), iris);
     }
 
     private static List<String> names(List<OperationLink> links) {

@@ -1,8 +1,10 @@
 package org.sequeless.app.rest.jsonld;
 
 /**
- * Builds the {@code @id} values of the JSON-LD bodies. An IRI is the configured base IRI, the servlet context path,
- * the API base path and the resource path, in that order. Pure string logic with no Spring types.
+ * Builds the IRIs of the REST bodies: the {@code @id} values of the JSON-LD bodies and the Hydra discovery documents,
+ * their links and their templates. This is the one function that turns a path into an IRI. An IRI is the configured
+ * base IRI, the servlet context path, the API base path and the resource path, in that order. Pure string logic with
+ * no Spring types.
  *
  * <p>With no base IRI, the result is relative and starts with the context path. The IRI never comes from the
  * {@code Host} header.
