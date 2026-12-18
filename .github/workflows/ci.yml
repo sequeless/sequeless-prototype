@@ -20,7 +20,7 @@ jobs:
 
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
-          node-version: '24.24.0'
+          node-version: '26.15.1'
           cache: npm
           cache-dependency-path: sequeless-ui/package-lock.json
 
@@ -34,7 +34,7 @@ jobs:
 
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
-          node-version: '24.24.0'
+          node-version: '26.15.1'
           cache: npm
           cache-dependency-path: sequeless-ui/package-lock.json
 
