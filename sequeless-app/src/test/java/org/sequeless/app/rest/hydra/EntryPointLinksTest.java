@@ -286,6 +286,8 @@ class EntryPointLinksTest {
         OperationLink edit = named(links, "Project.edit");
         assertThat(edit.possibleStatus()).extracting(Status::code).containsExactly(200, 400, 404, 409, 428);
         assertThat(edit.possibleStatus().get(3).title()).isEqualTo("The stored object is not at the expected version");
+        assertThat(edit.possibleStatus().get(4).title())
+                .isEqualTo("Neither a body version nor an If-Match header was supplied");
         OperationLink fire = named(links, "Project.fire.hold");
         assertThat(fire.possibleStatus().get(2).title())
                 .isEqualTo("The stored object is not at the expected version, or the named transition is"

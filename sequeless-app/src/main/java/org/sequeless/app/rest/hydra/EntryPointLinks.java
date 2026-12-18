@@ -2,7 +2,6 @@ package org.sequeless.app.rest.hydra;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.regex.Pattern;
@@ -76,57 +75,74 @@ public final class EntryPointLinks {
     private static final String EXPAND_COMMENT = "Optional. Expand the listed relations.";
 
     /*
-     * The status codes of each verb, copied from the @ApiResponse annotations of ObjectsController.
-     * Each comment gives the annotation block, from its first line to its closing line.
+     * The status table. Each verb has one constant that lists the codes of the @ApiResponse annotations of its
+     * method in ObjectsController, with the annotation sentence as the title of each code. A sentence that
+     * repeats across verbs is one shared constant. StatusTableMatchesControllerTest fails when the codes differ.
      */
-    private static final Map<Verb, List<Status>> STATUSES = Map.of(
-            // ObjectsController.java:161-169
-            Verb.BROWSE,
-            List.of(
-                    new Status(200, "The requested page"),
-                    new Status(400, "An invalid filter/sort/facet property or operator"),
-                    new Status(404, "No such type")),
-            // ObjectsController.java:374-382
-            Verb.READ,
-            List.of(
-                    new Status(200, "The matching object"),
-                    new Status(
-                            400,
-                            "An unknown relationship in expand, more than three names, or more than 200 related objects"),
-                    new Status(404, "No such type, or no such object")),
-            // ObjectsController.java:410-418
-            Verb.ADD,
-            List.of(
-                    new Status(201, "The created object"),
-                    new Status(400, "A structural or SHACL validation failure"),
-                    new Status(404, "No such type")),
-            // ObjectsController.java:444-460
-            Verb.EDIT,
-            List.of(
-                    new Status(200, "The updated object"),
-                    new Status(400, "A structural/SHACL validation failure, or a body/If-Match version mismatch"),
-                    new Status(404, "No such type, or no such object"),
-                    new Status(409, "The stored object is not at the expected version"),
-                    new Status(428, "Neither a body version nor an If-Match header was supplied")),
-            // ObjectsController.java:487-495
-            Verb.DELETE,
-            List.of(
-                    new Status(204, "Deleted"),
-                    new Status(404, "No such type, or no such object"),
-                    new Status(409, "The stored object is not at the expected version")),
-            // ObjectsController.java:604-618
-            Verb.FIRE,
-            List.of(
-                    new Status(200, "The object after the transition"),
-                    new Status(404, "No such type, or no such object"),
-                    new Status(
-                            409,
-                            "The stored object is not at the expected version, or the named transition is"
-                                    + " not available (no such transition, wrong current state, or its guard"
-                                    + " failed)"),
-                    new Status(428, "Neither a body version nor an If-Match header was supplied")));
+    private static final Status NOT_FOUND_TYPE = new Status(404, "No such type");
+    private static final Status NOT_FOUND_OBJECT = new Status(404, "No such type, or no such object");
+    private static final Status CONFLICT_VERSION = new Status(409, "The stored object is not at the expected version");
+    private static final Status PRECONDITION_REQUIRED =
+            new Status(428, "Neither a body version nor an If-Match header was supplied");
+
+    /** The codes of {@code ObjectsController.browse}. */
+    static final List<Status> BROWSE_STATUSES = List.of(
+            new Status(200, "The requested page"),
+            new Status(400, "An invalid filter/sort/facet property or operator"),
+            NOT_FOUND_TYPE);
+
+    /** The codes of {@code ObjectsController.read}. */
+    static final List<Status> READ_STATUSES = List.of(
+            new Status(200, "The matching object"),
+            new Status(
+                    400, "An unknown relationship in expand, more than three names, or more than 200 related objects"),
+            NOT_FOUND_OBJECT);
+
+    /** The codes of {@code ObjectsController.add}. */
+    static final List<Status> ADD_STATUSES = List.of(
+            new Status(201, "The created object"),
+            new Status(400, "A structural or SHACL validation failure"),
+            NOT_FOUND_TYPE);
+
+    /** The codes of {@code ObjectsController.edit}. */
+    static final List<Status> EDIT_STATUSES = List.of(
+            new Status(200, "The updated object"),
+            new Status(400, "A structural/SHACL validation failure, or a body/If-Match version mismatch"),
+            NOT_FOUND_OBJECT,
+            CONFLICT_VERSION,
+            PRECONDITION_REQUIRED);
+
+    /** The codes of {@code ObjectsController.delete}. */
+    static final List<Status> DELETE_STATUSES = List.of(new Status(204, "Deleted"), NOT_FOUND_OBJECT, CONFLICT_VERSION);
+
+    /** The codes of {@code ObjectsController.fireTransition}. */
+    static final List<Status> FIRE_STATUSES = List.of(
+            new Status(200, "The object after the transition"),
+            NOT_FOUND_OBJECT,
+            new Status(
+                    409,
+                    "The stored object is not at the expected version, or the named transition is"
+                            + " not available (no such transition, wrong current state, or its guard failed)"),
+            PRECONDITION_REQUIRED);
 
     private EntryPointLinks() {}
+
+    /**
+     * The status codes of a verb, from its constant in the status table.
+     *
+     * @param verb the kind of operation
+     * @return the statuses an operation of that verb can answer with, in table order
+     */
+    static List<Status> statusesOf(Verb verb) {
+        return switch (verb) {
+            case BROWSE -> BROWSE_STATUSES;
+            case READ -> READ_STATUSES;
+            case ADD -> ADD_STATUSES;
+            case EDIT -> EDIT_STATUSES;
+            case DELETE -> DELETE_STATUSES;
+            case FIRE -> FIRE_STATUSES;
+        };
+    }
 
     /**
      * Builds the operation links of every type in the schema, in schema order. A type or a
@@ -278,6 +294,6 @@ public final class EntryPointLinks {
             String expects,
             String returns) {
         return new OperationLink(
-                name, typeName, verb, method, iriTemplate, title, description, expects, returns, STATUSES.get(verb));
+                name, typeName, verb, method, iriTemplate, title, description, expects, returns, statusesOf(verb));
     }
 }
