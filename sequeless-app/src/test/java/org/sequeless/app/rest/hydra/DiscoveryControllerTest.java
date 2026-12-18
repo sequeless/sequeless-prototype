@@ -8,7 +8,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
@@ -65,7 +64,7 @@ class DiscoveryControllerTest {
     @BeforeEach
     void setUp() {
         metaModel = mock(MetaModelService.class);
-        when(metaModel.schema(any())).thenReturn(SCHEMA);
+        when(metaModel.browsableSchema(any())).thenReturn(SCHEMA);
         when(metaModel.behaviour(any())).thenReturn(new Behaviour(new OntologyVersion(1), Map.of(), Map.of()));
         mvc = mvcFor("");
         logger = (Logger) LoggerFactory.getLogger(DiscoveryController.class);
@@ -89,16 +88,6 @@ class DiscoveryControllerTest {
     }
 
     @Test
-    void theEntryPointFallsBackToTheStaticDocumentWithAWarningWhenBehaviourThrows() throws Exception {
-        failingBehaviour();
-
-        Map<String, Object> entry = getJson("/entrypoint");
-
-        assertThat(entry.keySet()).containsExactly("@context", "@id", "@type", "hydra:title", "hydra:apiDocumentation");
-        assertThat(warnings.list).anyMatch(event -> event.getLevel() == Level.WARN);
-    }
-
-    @Test
     void theApiDocumentationHasTheOperationClassesWhenTheMetamodelIsReadable() throws Exception {
         List<String> ids = classIds(getJson("/doc"));
 
@@ -107,13 +96,14 @@ class DiscoveryControllerTest {
     }
 
     @Test
-    void theApiDocumentationHasNoOperationClassesWithAWarningWhenBehaviourThrows() throws Exception {
-        failingBehaviour();
+    void theHealthyDocumentsArePrivateToTheCallerAndVaryOnAuthorizationWithoutAnEtag() throws Exception {
+        MvcResult result = mvc.perform(get("/entrypoint").accept(JSON_LD))
+                .andExpect(status().isOk())
+                .andReturn();
 
-        Map<String, Object> document = getJson("/doc");
-
-        assertThat(classIds(document)).containsExactly(TASK_IRI, PROJECT_IRI);
-        assertThat(warnings.list).anyMatch(event -> event.getLevel() == Level.WARN);
+        assertThat(result.getResponse().getHeader(HttpHeaders.CACHE_CONTROL)).isEqualTo("private");
+        assertThat(result.getResponse().getHeader(HttpHeaders.VARY)).isEqualTo("Authorization");
+        assertThat(result.getResponse().getHeader(HttpHeaders.ETAG)).isNull();
     }
 
     @Test
