@@ -32,6 +32,7 @@ public final class JsonLdDecorator {
             "@version", 1.1,
             "hydra", "http://www.w3.org/ns/hydra/core#",
             "api", "https://sequeless.org/ns/api#",
+            "rdfs", "http://www.w3.org/2000/01/rdf-schema#",
             "items", ordered("@id", "hydra:member", "@container", "@set"),
             "totalItems", "hydra:totalItems",
             "page", "api:page",
@@ -98,9 +99,11 @@ public final class JsonLdDecorator {
 
     /**
      * @param page a {@code QueryResultResponse} as a map
-     * @param requestedType the {@code type} path variable of the request, as the client wrote it
+     * @param requestedType the {@code type} path variable of the request, as the client wrote it: a short name or a
+     *     full IRI
      * @return the page with an inline context, {@code @id} without the query string, the {@code hydra:Collection}
-     *     type, and every item decorated as an object
+     *     type, every item decorated as an object, and {@code hydra:search}: the Browse {@link IriTemplate} of the
+     *     type, the same template the entry point lists for it
      */
     public Map<String, Object> page(Map<String, Object> page, String requestedType) {
         Map<String, Object> decorated = new LinkedHashMap<>();
@@ -114,6 +117,7 @@ public final class JsonLdDecorator {
             }
             decorated.put(entry.getKey(), value);
         }
+        decorated.put("hydra:search", IriTemplate.browse(requestedType, iris).toJsonLd());
         return decorated;
     }
 

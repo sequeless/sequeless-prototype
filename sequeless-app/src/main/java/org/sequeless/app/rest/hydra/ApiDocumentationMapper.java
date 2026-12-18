@@ -7,7 +7,6 @@ import java.util.Map;
 import java.util.Optional;
 import org.sequeless.app.rest.hydra.EntryPointLinks.OperationLink;
 import org.sequeless.app.rest.hydra.EntryPointLinks.Status;
-import org.sequeless.app.rest.hydra.EntryPointLinks.Variable;
 import org.sequeless.ontology.schema.api.AttributeDefinition;
 import org.sequeless.ontology.schema.api.PropertyDefinition;
 import org.sequeless.ontology.schema.api.RelationshipDefinition;
@@ -70,7 +69,8 @@ final class ApiDocumentationMapper {
         entry.put("@type", List.of("hydra:Resource", API_ENTRY_POINT));
         entry.put("hydra:title", TITLE);
         entry.put("hydra:apiDocumentation", reference(docPath));
-        operations.ifPresent(links -> links.forEach(link -> entry.put("api:" + link.name(), iriTemplate(link))));
+        operations.ifPresent(links -> links.forEach(
+                link -> entry.put("api:" + link.name(), link.iriTemplate().toJsonLd())));
         return entry;
     }
 
@@ -228,27 +228,6 @@ final class ApiDocumentationMapper {
         rendered.put("hydra:statusCode", status.code());
         rendered.put("hydra:title", status.title());
         return rendered;
-    }
-
-    /** The IriTemplate value of one entry point key, with one mapping per template variable. */
-    private static Map<String, Object> iriTemplate(OperationLink link) {
-        Map<String, Object> template = new LinkedHashMap<>();
-        template.put("@type", "hydra:IriTemplate");
-        template.put("hydra:template", link.template());
-        template.put("hydra:variableRepresentation", "hydra:BasicRepresentation");
-        template.put(
-                "hydra:mapping",
-                link.variables().stream().map(ApiDocumentationMapper::mapping).toList());
-        return template;
-    }
-
-    private static Map<String, Object> mapping(Variable variable) {
-        Map<String, Object> mapping = new LinkedHashMap<>();
-        mapping.put("@type", "hydra:IriTemplateMapping");
-        mapping.put("hydra:variable", variable.name());
-        mapping.put("hydra:required", variable.required());
-        mapping.put("rdfs:comment", variable.comment());
-        return mapping;
     }
 
     /**

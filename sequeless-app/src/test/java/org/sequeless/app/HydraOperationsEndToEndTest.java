@@ -76,12 +76,9 @@ class HydraOperationsEndToEndTest extends PostgresTestcontainersSupport {
                 .is2xxSuccessful();
 
         assertThat(documentedMethod(doc, "Task.browse")).isEqualTo("GET");
-        restTestClient
-                .get()
-                .uri(expand(templateOf(entry, "Task.browse"), Map.of("page", "0", "size", "20")))
-                .exchange()
-                .expectStatus()
-                .is2xxSuccessful();
+        JsonNode collection = fetchJson(expand(templateOf(entry, "Task.browse"), Map.of("page", "0", "size", "20")));
+        // The collection's hydra:search is the template the entry point lists for Task.browse: one builder, one value.
+        assertThat(collection.get("hydra:search")).isEqualTo(entry.get("api:Task.browse"));
 
         // One edit carries both value forms (D34): a list for title, a bare scalar for estimatedHours.
         assertThat(documentedMethod(doc, "Task.edit")).isEqualTo("PUT");
