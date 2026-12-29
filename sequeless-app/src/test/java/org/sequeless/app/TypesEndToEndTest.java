@@ -47,7 +47,7 @@ import org.springframework.test.web.servlet.client.RestTestClient;
  * is baked into {@code application.yaml}, so every context this module boots needs a reachable
  * Postgres, even a context that never touches {@code /api/objects}. See that class's javadoc.
  */
-@SpringBootTest(webEnvironment = RANDOM_PORT)
+@SpringBootTest(webEnvironment = RANDOM_PORT, properties = "sequeless.test.context=types-e2e")
 class TypesEndToEndTest extends PostgresTestcontainersSupport {
 
     @LocalServerPort
