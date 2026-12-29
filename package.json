@@ -4,7 +4,7 @@
   "private": true,
   "description": "This root package is deliberately not an npm workspace because npm workspace hoisting would lift node_modules to the repo root and break the Angular CLI's resolution of its own builder plugins, which must resolve next to sequeless-ui/angular.json.",
   "engines": {
-    "node": ">=20.20.2"
+    "node": ">=26.15.1"
   },
   "scripts": {
     "postinstall": "npm --prefix sequeless-ui install",
