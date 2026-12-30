@@ -207,7 +207,7 @@ public class ApiExceptionAdvice {
     }
 
     /**
-     * @param exception the missing-precondition failure {@link ObjectsController#edit} throws;
+     * @param exception the missing-precondition failure {@link ObjectsController} throws;
      *     must not be {@code null}
      * @return 428 (Precondition Required) with a {@link ProblemDetail}
      */
@@ -221,7 +221,7 @@ public class ApiExceptionAdvice {
     }
 
     /**
-     * @param exception the disagreeing-versions failure {@link ObjectsController#edit} throws;
+     * @param exception the disagreeing-versions failure {@link ObjectsController} throws;
      *     must not be {@code null}
      * @return 400 (Bad Request) with a {@link ProblemDetail}
      */

@@ -168,7 +168,8 @@ class EntryPointLinksTest {
                         "Read the Project.",
                         "Add the Project.",
                         "Edit the Project. Replaces all of its properties. Send the version you read.",
-                        "Delete the Project.",
+                        "Delete the Project. Send the version you read. If it is stale, read the object again and"
+                                + " confirm before you delete.",
                         "Fire " + label + " on the Project. Send the version you read.");
     }
 
