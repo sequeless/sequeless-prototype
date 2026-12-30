@@ -132,7 +132,10 @@ class TransitionsEndToEndTest extends PostgresTestcontainersSupport {
                 .expectStatus()
                 .isEqualTo(HttpStatus.PRECONDITION_REQUIRED)
                 .expectHeader()
-                .contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON);
+                .contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON)
+                .expectBody()
+                .jsonPath("$.detail")
+                .isEqualTo("A version is required: supply either a body 'expectedVersion' or an 'If-Match' header");
     }
 
     @Test

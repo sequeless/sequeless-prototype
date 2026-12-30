@@ -468,7 +468,7 @@ public class ObjectsController {
                     @RequestHeader(value = "If-Match", required = false)
                     String ifMatch) {
         Scope scope = currentScope();
-        long expectedVersion = resolveExpectedVersion(request.version(), ifMatch);
+        long expectedVersion = resolveExpectedVersion(request.version(), ifMatch, VersionSource.EDIT_BODY);
         BusinessObject updated =
                 businessObjectService.edit(scope, type, new ObjectId(id), expectedVersion, request.properties());
         TypeDefinition requestType = metaModelService.describeType(scope, type).type();
@@ -512,7 +512,7 @@ public class ObjectsController {
             @Parameter(description = "The version the caller expects the object to currently be at")
                     @RequestHeader(value = "If-Match", required = false)
                     String ifMatch) {
-        long expectedVersion = resolveExpectedVersion(version, ifMatch);
+        long expectedVersion = resolveExpectedVersion(version, ifMatch, VersionSource.DELETE_QUERY);
         businessObjectService.delete(currentScope(), type, new ObjectId(id), OptionalLong.of(expectedVersion));
         return ResponseEntity.noContent().build();
     }
@@ -639,7 +639,7 @@ public class ObjectsController {
                     String ifMatch) {
         Scope scope = currentScope();
         Long bodyVersion = request == null ? null : request.expectedVersion();
-        long expectedVersion = resolveExpectedVersion(bodyVersion, ifMatch);
+        long expectedVersion = resolveExpectedVersion(bodyVersion, ifMatch, VersionSource.FIRE_BODY);
         BusinessObject updated = transitionService.fire(scope, type, new ObjectId(id), name, expectedVersion);
         TypeDefinition requestType = metaModelService.describeType(scope, type).type();
         return ResponseEntity.ok()
@@ -688,15 +688,30 @@ public class ObjectsController {
         return ResponseEntity.accepted().build();
     }
 
-    private static long resolveExpectedVersion(Long bodyVersion, String ifMatch) {
+    /** Where an operation takes its version other than {@code If-Match}, as its problem details say it. */
+    private enum VersionSource {
+        EDIT_BODY("a body 'version'", "Body version"),
+        DELETE_QUERY("a 'version' query parameter", "Query parameter version"),
+        FIRE_BODY("a body 'expectedVersion'", "Body version");
+
+        private final String required;
+        private final String mismatched;
+
+        VersionSource(String required, String mismatched) {
+            this.required = required;
+            this.mismatched = mismatched;
+        }
+    }
+
+    private static long resolveExpectedVersion(Long suppliedVersion, String ifMatch, VersionSource source) {
         Long headerVersion = ifMatch == null ? null : parseVersion(ifMatch);
-        if (bodyVersion == null && headerVersion == null) {
-            throw new PreconditionRequiredException();
+        if (suppliedVersion == null && headerVersion == null) {
+            throw new PreconditionRequiredException(source.required);
         }
-        if (bodyVersion != null && headerVersion != null && !bodyVersion.equals(headerVersion)) {
-            throw new PreconditionMismatchException(bodyVersion, headerVersion);
+        if (suppliedVersion != null && headerVersion != null && !suppliedVersion.equals(headerVersion)) {
+            throw new PreconditionMismatchException(source.mismatched, suppliedVersion, headerVersion);
         }
-        return bodyVersion != null ? bodyVersion : headerVersion;
+        return suppliedVersion != null ? suppliedVersion : headerVersion;
     }
 
     private static long parseVersion(String ifMatch) {

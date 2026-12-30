@@ -311,7 +311,10 @@ class ObjectsEndToEndTest extends PostgresTestcontainersSupport {
                 .expectStatus()
                 .isEqualTo(HttpStatus.PRECONDITION_REQUIRED)
                 .expectHeader()
-                .contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON);
+                .contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON)
+                .expectBody()
+                .jsonPath("$.detail")
+                .isEqualTo("A version is required: supply either a 'version' query parameter or an 'If-Match' header");
 
         restTestClient
                 .get()
@@ -333,7 +336,17 @@ class ObjectsEndToEndTest extends PostgresTestcontainersSupport {
                 .expectStatus()
                 .isBadRequest()
                 .expectHeader()
-                .contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON);
+                .contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON)
+                .expectBody()
+                .jsonPath("$.detail")
+                .isEqualTo("Query parameter version 1 does not match If-Match version 2");
+
+        restTestClient
+                .get()
+                .uri("/api/objects/Task/" + created.id())
+                .exchange()
+                .expectStatus()
+                .isOk();
     }
 
     @Test
