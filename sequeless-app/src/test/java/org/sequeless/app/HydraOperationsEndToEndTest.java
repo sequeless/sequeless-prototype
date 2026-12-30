@@ -101,11 +101,13 @@ class HydraOperationsEndToEndTest extends PostgresTestcontainersSupport {
 
         BusinessObjectResponse doomed = addTask(entry, "Hydra delete");
         assertThat(documentedMethod(doc, "Task.delete")).isEqualTo("DELETE");
+        assertThat(templateOf(entry, "Task.delete")).endsWith("{?version}");
+        assertThat(documentedStatusCodes(doc, "Task.delete")).containsExactlyInAnyOrder(204, 400, 404, 409, 428);
         restTestClient
                 .delete()
                 .uri(expand(
                         templateOf(entry, "Task.delete"),
-                        Map.of("id", doomed.id().toString())))
+                        Map.of("id", doomed.id().toString(), "version", String.valueOf(doomed.version()))))
                 .exchange()
                 .expectStatus()
                 .is2xxSuccessful();

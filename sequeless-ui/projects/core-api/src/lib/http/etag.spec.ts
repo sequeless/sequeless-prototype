@@ -4,8 +4,8 @@
  *     answer with `ETag: "<version>"`;
  *   - PUT, DELETE and POST .../transitions/{name} accept `If-Match: "<version>"`
  *     (resolveExpectedVersion / stripQuotes). PUT also accepts a body
- *     `version`, and the server answers 428 when neither is sent and 400 when
- *     both are sent but disagree.
+ *     `version`, and DELETE a `version` query parameter. The server answers 428
+ *     when neither is sent and 400 when both are sent but disagree.
  *
  * Client design: ETagRegistry remembers the latest version per object (keyed
  * by the response body's id only, stored WITHOUT quotes), and

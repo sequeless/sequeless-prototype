@@ -87,6 +87,8 @@ public final class EntryPointLinks {
     private static final Pattern WIRE_NAME = Pattern.compile("^[A-Za-z][A-Za-z0-9_.-]*$");
     private static final String FIRE_REQUEST = "api:FireRequest";
     private static final String SEND_THE_VERSION = "Send the version you read.";
+    private static final String DELETE_VERSION =
+            "Send the version you read. If it is stale, read the object again and confirm before you delete.";
     private static final String COLLECTION = "hydra:Collection";
     private static final String EXPAND_COMMENT = "Optional. Expand the listed relations.";
 
@@ -129,7 +131,12 @@ public final class EntryPointLinks {
             PRECONDITION_REQUIRED);
 
     /** The codes of {@code ObjectsController.delete}. */
-    static final List<Status> DELETE_STATUSES = List.of(new Status(204, "Deleted"), NOT_FOUND_OBJECT, CONFLICT_VERSION);
+    static final List<Status> DELETE_STATUSES = List.of(
+            new Status(204, "Deleted"),
+            new Status(400, "A version parameter and an If-Match header that differ"),
+            NOT_FOUND_OBJECT,
+            CONFLICT_VERSION,
+            new Status(428, "Neither a version parameter nor an If-Match header was supplied"));
 
     /** The codes of {@code ObjectsController.fireTransition}. */
     static final List<Status> FIRE_STATUSES = List.of(
@@ -233,6 +240,8 @@ public final class EntryPointLinks {
         String typeIri = type.iri();
         IriTemplate.Variable id = new IriTemplate.Variable("id", true, "The id of the " + typeName + ".");
         IriTemplate.Variable expand = new IriTemplate.Variable("expand", false, EXPAND_COMMENT);
+        IriTemplate.Variable version =
+                new IriTemplate.Variable("version", true, "The version of the " + typeName + " that you read.");
         links.add(operation(
                 typeName + ".browse",
                 typeName,
@@ -280,9 +289,9 @@ public final class EntryPointLinks {
                 typeName,
                 Verb.DELETE,
                 "DELETE",
-                new IriTemplate(iris.iri(path + "/{id}"), List.of(id)),
+                new IriTemplate(iris.iri(path + "/{id}{?version}"), List.of(id, version)),
                 "Delete a " + typeName,
-                "Delete the " + typeName + ".",
+                "Delete the " + typeName + ". " + DELETE_VERSION,
                 null,
                 null));
     }

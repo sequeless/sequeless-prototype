@@ -252,7 +252,7 @@ class ObjectsEndToEndTest extends PostgresTestcontainersSupport {
 
         restTestClient
                 .delete()
-                .uri("/api/objects/Task/" + created.id())
+                .uri("/api/objects/Task/" + created.id() + "?version=1")
                 .exchange()
                 .expectStatus()
                 .isNoContent();
@@ -268,6 +268,85 @@ class ObjectsEndToEndTest extends PostgresTestcontainersSupport {
         for (JsonNode item : page.get("items")) {
             assertThat(item.get("id").asText()).isNotEqualTo(created.id().toString());
         }
+    }
+
+    @Test
+    void deleteWithStaleVersionIs409AndDeletesNothing() {
+        BusinessObjectResponse created = createTask(Map.of("title", List.of("Stale delete")));
+        Map<String, Object> updateBody = Map.of("version", 1, "properties", Map.of("title", List.of("Edited first")));
+        restTestClient
+                .put()
+                .uri("/api/objects/Task/" + created.id())
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(updateBody)
+                .exchange()
+                .expectStatus()
+                .isOk();
+
+        restTestClient
+                .delete()
+                .uri("/api/objects/Task/" + created.id() + "?version=1")
+                .exchange()
+                .expectStatus()
+                .isEqualTo(HttpStatus.CONFLICT)
+                .expectHeader()
+                .contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON);
+
+        restTestClient
+                .get()
+                .uri("/api/objects/Task/" + created.id())
+                .exchange()
+                .expectStatus()
+                .isOk();
+    }
+
+    @Test
+    void deleteWithoutVersionIs428AndDeletesNothing() {
+        BusinessObjectResponse created = createTask(Map.of("title", List.of("No version delete")));
+
+        restTestClient
+                .delete()
+                .uri("/api/objects/Task/" + created.id())
+                .exchange()
+                .expectStatus()
+                .isEqualTo(HttpStatus.PRECONDITION_REQUIRED)
+                .expectHeader()
+                .contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON);
+
+        restTestClient
+                .get()
+                .uri("/api/objects/Task/" + created.id())
+                .exchange()
+                .expectStatus()
+                .isOk();
+    }
+
+    @Test
+    void deleteWithMismatchedVersionAndIfMatchIs400() {
+        BusinessObjectResponse created = createTask(Map.of("title", List.of("Mismatch delete")));
+
+        restTestClient
+                .delete()
+                .uri("/api/objects/Task/" + created.id() + "?version=1")
+                .header("If-Match", "\"2\"")
+                .exchange()
+                .expectStatus()
+                .isBadRequest()
+                .expectHeader()
+                .contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON);
+    }
+
+    @Test
+    void deleteAcceptsIfMatchInPlaceOfVersion() {
+        BusinessObjectResponse created = createTask(Map.of("title", List.of("If-Match delete")));
+
+        restTestClient
+                .delete()
+                .uri("/api/objects/Task/" + created.id())
+                .header("If-Match", "\"1\"")
+                .exchange()
+                .expectStatus()
+                .isNoContent();
     }
 
     private BusinessObjectResponse createTask(Map<String, Object> properties) {

@@ -180,7 +180,7 @@ class AcceptanceCriteriaIT extends PostgresTestcontainersSupport {
 
         restTestClient
                 .delete()
-                .uri("/api/objects/Task/" + created.id())
+                .uri("/api/objects/Task/" + created.id() + "?version=1")
                 .exchange()
                 .expectStatus()
                 .isNoContent();
@@ -232,7 +232,7 @@ class AcceptanceCriteriaIT extends PostgresTestcontainersSupport {
         long beforeDelete = outboxCount();
         restTestClient
                 .delete()
-                .uri("/api/objects/Task/" + created.id())
+                .uri("/api/objects/Task/" + created.id() + "?version=2")
                 .exchange()
                 .expectStatus()
                 .isNoContent();
