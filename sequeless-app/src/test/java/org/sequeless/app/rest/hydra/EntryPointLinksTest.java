@@ -74,7 +74,7 @@ class EntryPointLinksTest {
                         "/api/objects/Project/{id}{?expand}",
                         "/api/objects/Project",
                         "/api/objects/Project/{id}",
-                        "/api/objects/Project/{id}",
+                        "/api/objects/Project/{id}{?version}",
                         "/api/objects/Project/{id}/transitions/hold");
         assertThat(links)
                 .extracting(OperationLink::expects)
@@ -105,9 +105,16 @@ class EntryPointLinksTest {
         assertThat(read.iriTemplate().variables().get(0).comment()).isEqualTo("The id of the Project.");
         assertThat(read.iriTemplate().variables().get(1).required()).isFalse();
         assertThat(named(links, "Project.add").iriTemplate().variables()).isEmpty();
-        assertThat(named(links, "Project.delete").iriTemplate().variables())
+        OperationLink delete = named(links, "Project.delete");
+        assertThat(delete.iriTemplate().variables())
                 .extracting(IriTemplate.Variable::name)
-                .containsExactly("id");
+                .containsExactly("id", "version");
+        assertThat(delete.iriTemplate().variables())
+                .extracting(IriTemplate.Variable::required)
+                .containsOnly(true);
+        assertThat(delete.iriTemplate().variables().get(1).comment())
+                .isEqualTo("The version of the Project that you read.");
+        assertThat(delete.description()).contains("If it is stale, read the object again and confirm before you delete.");
         assertThat(named(links, "Project.fire.hold").iriTemplate().variables())
                 .extracting(IriTemplate.Variable::name)
                 .containsExactly("id");
@@ -372,6 +379,9 @@ class EntryPointLinksTest {
         assertThat(edit.possibleStatus().get(3).title()).isEqualTo("The stored object is not at the expected version");
         assertThat(edit.possibleStatus().get(4).title())
                 .isEqualTo("Neither a body version nor an If-Match header was supplied");
+        assertThat(named(links, "Project.delete").possibleStatus())
+                .extracting(Status::code)
+                .containsExactly(204, 400, 404, 409, 428);
         OperationLink fire = named(links, "Project.fire.hold");
         assertThat(fire.possibleStatus().get(2).title())
                 .isEqualTo("The stored object is not at the expected version, or the named transition is"

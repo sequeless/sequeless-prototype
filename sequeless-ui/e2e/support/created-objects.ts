@@ -9,13 +9,20 @@ export class CreatedObjects {
 
   /**
    * Deletes in reverse order of creation. A 404 counts as done; any other failure throws with the status.
-   * Sends no If-Match, so the server deletes whichever version exists.
+   * Reads each object first and sends the version it read, since the server requires one to delete.
    */
   async deleteAll(request: APIRequestContext): Promise<void> {
     for (const { type, id } of [...this.items].reverse()) {
-      const response = await request.delete(
-        `/api/objects/${encodeURIComponent(type)}/${encodeURIComponent(id)}`,
-      );
+      const path = `/api/objects/${encodeURIComponent(type)}/${encodeURIComponent(id)}`;
+      const read = await request.get(path);
+      if (read.status() === 404) {
+        continue;
+      }
+      if (!read.ok()) {
+        throw new Error(`Cannot read ${type} ${id}: HTTP ${read.status()}`);
+      }
+      const { version } = (await read.json()) as { version: number };
+      const response = await request.delete(`${path}?version=${version}`);
       if (!response.ok() && response.status() !== 404) {
         throw new Error(`Cannot delete ${type} ${id}: HTTP ${response.status()}`);
       }

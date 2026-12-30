@@ -86,7 +86,8 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
  * </ul>
  *
  * <p>An {@code If-Match} header value arrives quoted per HTTP ETag syntax (e.g. {@code "1"});
- * {@link #stripQuotes} removes the surrounding quotes before parsing.
+ * {@link #stripQuotes} removes the surrounding quotes before parsing. {@code DELETE} resolves its
+ * version the same way, with the {@code version} query parameter in place of the body version.
  *
  * <p>Every method scopes its call to {@link TenantId#DEFAULT} and {@link Principal#ANONYMOUS}, for
  * the same reason {@link TypesController} does: no inbound identity provider is wired up yet.
@@ -479,12 +480,16 @@ public class ObjectsController {
     /**
      * @param type the type's short name or full IRI
      * @param id the id of the object to delete
-     * @param ifMatch the {@code If-Match} header, or {@code null} to delete whatever version is
-     *     currently stored
+     * @param version the version the caller read, or {@code null} if the request has no {@code version} parameter
+     * @param ifMatch the {@code If-Match} header, or {@code null} if absent
      * @return 204
      */
     @Operation(summary = "Soft-delete an existing object")
     @ApiResponse(responseCode = "204", description = "Deleted")
+    @ApiResponse(
+            responseCode = "400",
+            description = "A version parameter and an If-Match header that differ",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(
             responseCode = "404",
             description = "No such type, or no such object",
@@ -493,15 +498,22 @@ public class ObjectsController {
             responseCode = "409",
             description = "The stored object is not at the expected version",
             content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(
+            responseCode = "428",
+            description = "Neither a version parameter nor an If-Match header was supplied",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     @DeleteMapping("/objects/{type}/{id}")
     public ResponseEntity<Void> delete(
             @PathVariable("type") String type,
             @PathVariable("id") UUID id,
+            @Parameter(description = "The version the caller read, which the object must still be at")
+                    @RequestParam(value = "version", required = false)
+                    Long version,
             @Parameter(description = "The version the caller expects the object to currently be at")
                     @RequestHeader(value = "If-Match", required = false)
                     String ifMatch) {
-        OptionalLong expectedVersion = ifMatch == null ? OptionalLong.empty() : OptionalLong.of(parseVersion(ifMatch));
-        businessObjectService.delete(currentScope(), type, new ObjectId(id), expectedVersion);
+        long expectedVersion = resolveExpectedVersion(version, ifMatch);
+        businessObjectService.delete(currentScope(), type, new ObjectId(id), OptionalLong.of(expectedVersion));
         return ResponseEntity.noContent().build();
     }
 
