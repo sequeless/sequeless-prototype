@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   build:
-    uses: sequeless/sequeless-build/.github/workflows/maven-ci.yml@workflows-v0.1.5
+    uses: sequeless/sequeless-build/.github/workflows/maven-ci.yml@53d8a13b5a571efa55e153740c9663c0257ad994 # workflows-v0.1.5
     secrets: inherit
 
   ui:

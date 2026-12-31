@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   codeql:
-    uses: sequeless/sequeless-build/.github/workflows/maven-codeql.yml@workflows-v0.1.5
+    uses: sequeless/sequeless-build/.github/workflows/maven-codeql.yml@53d8a13b5a571efa55e153740c9663c0257ad994 # workflows-v0.1.5
     with:
       languages: '["actions","java-kotlin","javascript-typescript"]'
     secrets: inherit
