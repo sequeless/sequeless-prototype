@@ -114,7 +114,8 @@ class EntryPointLinksTest {
                 .containsOnly(true);
         assertThat(delete.iriTemplate().variables().get(1).comment())
                 .isEqualTo("The version of the Project that you read.");
-        assertThat(delete.description()).contains("If it is stale, read the object again and confirm before you delete.");
+        assertThat(delete.description())
+                .contains("If it is stale, read the object again and confirm before you delete.");
         assertThat(named(links, "Project.fire.hold").iriTemplate().variables())
                 .extracting(IriTemplate.Variable::name)
                 .containsExactly("id");

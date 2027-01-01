@@ -56,6 +56,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
  *   <li>{@link PreconditionRequiredException} → 428, {@code type} suffix {@code
  *       precondition-required}
  *   <li>{@link PreconditionMismatchException} → 400, {@code type} suffix {@code bad-request}
+ *   <li>{@link InvalidVersionException} → 400, {@code type} suffix {@code bad-request}
  *   <li>{@link InvalidQueryException} → 400, {@code type} suffix {@code invalid-query}, plus a
  *       {@code violations} array (see {@link #toViolationBody})
  *   <li>{@link TransitionNotAvailableException} → 409, {@code type} suffix {@code
@@ -230,6 +231,18 @@ public class ApiExceptionAdvice {
         ProblemDetail detail = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, exception.getMessage());
         detail.setType(URI.create("https://sequeless.org/problems/bad-request"));
         detail.setTitle("Conflicting version");
+        return detail;
+    }
+
+    /**
+     * @param exception the version below 1 that {@link ObjectsController} resolves; must not be {@code null}
+     * @return 400 (Bad Request) with a {@link ProblemDetail}
+     */
+    @ExceptionHandler(InvalidVersionException.class)
+    public ProblemDetail handleInvalidVersion(InvalidVersionException exception) {
+        ProblemDetail detail = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, exception.getMessage());
+        detail.setType(URI.create("https://sequeless.org/problems/bad-request"));
+        detail.setTitle("Invalid version");
         return detail;
     }
 
