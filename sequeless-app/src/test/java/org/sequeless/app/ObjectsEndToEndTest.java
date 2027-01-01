@@ -228,6 +228,54 @@ class ObjectsEndToEndTest extends PostgresTestcontainersSupport {
     }
 
     @Test
+    void updateWithBodyVersionBelowOneIs400() {
+        BusinessObjectResponse created = createTask(Map.of("title", List.of("Version zero")));
+
+        Map<String, Object> updateBody =
+                Map.of("version", 0, "properties", Map.of("title", List.of("Attempted update")));
+
+        restTestClient
+                .put()
+                .uri("/api/objects/Task/" + created.id())
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(updateBody)
+                .exchange()
+                .expectStatus()
+                .isBadRequest()
+                .expectHeader()
+                .contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON)
+                .expectBody()
+                .jsonPath("$.detail")
+                .isEqualTo("Version must be at least 1, but was 0")
+                .jsonPath("$.title")
+                .isEqualTo("Invalid version")
+                .jsonPath("$.type")
+                .isEqualTo("https://sequeless.org/problems/bad-request");
+    }
+
+    @Test
+    void updateWithIfMatchBelowOneIs400() {
+        BusinessObjectResponse created = createTask(Map.of("title", List.of("If-Match zero")));
+
+        Map<String, Object> updateBody = Map.of("properties", Map.of("title", List.of("Attempted update")));
+
+        restTestClient
+                .put()
+                .uri("/api/objects/Task/" + created.id())
+                .contentType(MediaType.APPLICATION_JSON)
+                .header("If-Match", "\"0\"")
+                .body(updateBody)
+                .exchange()
+                .expectStatus()
+                .isBadRequest()
+                .expectHeader()
+                .contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON)
+                .expectBody()
+                .jsonPath("$.detail")
+                .isEqualTo("Version must be at least 1, but was 0");
+    }
+
+    @Test
     void updateAcceptsIfMatchAloneWithNoBodyVersion() {
         BusinessObjectResponse created = createTask(Map.of("title", List.of("If-Match only")));
 
@@ -340,6 +388,30 @@ class ObjectsEndToEndTest extends PostgresTestcontainersSupport {
                 .expectBody()
                 .jsonPath("$.detail")
                 .isEqualTo("Query parameter version 1 does not match If-Match version 2");
+
+        restTestClient
+                .get()
+                .uri("/api/objects/Task/" + created.id())
+                .exchange()
+                .expectStatus()
+                .isOk();
+    }
+
+    @Test
+    void deleteWithVersionBelowOneIs400AndKeepsObject() {
+        BusinessObjectResponse created = createTask(Map.of("title", List.of("Version zero delete")));
+
+        restTestClient
+                .delete()
+                .uri("/api/objects/Task/" + created.id() + "?version=0")
+                .exchange()
+                .expectStatus()
+                .isBadRequest()
+                .expectHeader()
+                .contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON)
+                .expectBody()
+                .jsonPath("$.detail")
+                .isEqualTo("Version must be at least 1, but was 0");
 
         restTestClient
                 .get()

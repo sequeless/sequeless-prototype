@@ -82,6 +82,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
  * <ul>
  *   <li>neither present → {@link PreconditionRequiredException} → HTTP 428
  *   <li>both present but disagreeing → {@link PreconditionMismatchException} → HTTP 400
+ *   <li>the resolved version is below 1 → {@link InvalidVersionException} → HTTP 400
  *   <li>otherwise → whichever one is present
  * </ul>
  *
@@ -445,7 +446,7 @@ public class ObjectsController {
     @ApiResponse(responseCode = "200", description = "The updated object")
     @ApiResponse(
             responseCode = "400",
-            description = "A structural/SHACL validation failure, or a body/If-Match version mismatch",
+            description = "A structural/SHACL validation failure, a body/If-Match mismatch, or a version below 1",
             content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(
             responseCode = "404",
@@ -488,7 +489,7 @@ public class ObjectsController {
     @ApiResponse(responseCode = "204", description = "Deleted")
     @ApiResponse(
             responseCode = "400",
-            description = "A version parameter and an If-Match header that differ",
+            description = "A version parameter and an If-Match header that differ, or a version below 1",
             content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(
             responseCode = "404",
@@ -711,7 +712,11 @@ public class ObjectsController {
         if (suppliedVersion != null && headerVersion != null && !suppliedVersion.equals(headerVersion)) {
             throw new PreconditionMismatchException(source.mismatched, suppliedVersion, headerVersion);
         }
-        return suppliedVersion != null ? suppliedVersion : headerVersion;
+        long expectedVersion = suppliedVersion != null ? suppliedVersion : headerVersion;
+        if (expectedVersion < 1) {
+            throw new InvalidVersionException(expectedVersion);
+        }
+        return expectedVersion;
     }
 
     private static long parseVersion(String ifMatch) {
